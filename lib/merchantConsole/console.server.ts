@@ -108,7 +108,7 @@ const LEAD_CONTACT_LOCKED = 'Upgrade to see contact';
 
 /** Same public columns the app reads for any storefront, so the owner preview maps identically. */
 const STOREFRONT_SELECT =
-  'id, slug, businessName, displayName, category, location, city, state, about, profilePictureUrl, images, publicPhone, mobile, email, workEmail, website, whatsappNumber, instagramUrl, facebookUrl, youtubeUrl, review, isFinderBVerified, hasVerifiedBadge, discountRange, status, latitude, longitude, timings, serviceCategory, keywords, paymentModes, businessAddress, yearsInBusiness, emailVerified, mobileVerified, whatsappVerified';
+  'id, slug, businessName, displayName, category, location, city, state, about, profilePictureUrl, images, publicPhone, mobile, email, workEmail, website, whatsappNumber, instagramUrl, facebookUrl, youtubeUrl, review, isFinderBVerified, hasVerifiedBadge, discountRange, status, latitude, longitude, timings, serviceCategory, keywords, paymentModes, businessAddress, yearsInBusiness, emailVerified, mobileVerified, whatsappVerified, paymentStatus, selectedPlan, billingCycle, planStartedAt, planExpiresAt, updatedAt, createdAt, paymentId';
 
 async function loadBusiness(businessId: string): Promise<Business | Fail> {
   const owned = await getOwnedBusiness(businessId);
@@ -479,6 +479,14 @@ async function overview(businessId: string) {
       verifiedBadge: hasPublicTrustBadge({
         isFinderBVerified: business.isFinderBVerified as boolean,
         hasVerifiedBadge: business.hasVerifiedBadge as boolean,
+        paymentStatus: business.paymentStatus as string,
+        selectedPlan: business.selectedPlan as string,
+        billingCycle: business.billingCycle as string,
+        planStartedAt: business.planStartedAt as string,
+        planExpiresAt: business.planExpiresAt as string,
+        updatedAt: business.updatedAt as string,
+        createdAt: business.createdAt as string,
+        paymentId: business.paymentId as string,
       }),
       registrationNumber: text(business.registrationNumber) || null,
       deletionScheduledAt: (business.deletionScheduledAt as string) || null,

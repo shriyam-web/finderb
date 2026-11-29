@@ -1,33 +1,6 @@
 import Link from 'next/link';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
 
-const roles = [
-  {
-    title: 'Senior Product Designer',
-    department: 'Design',
-    location: 'Bengaluru, India',
-    type: 'Full-time',
-  },
-  {
-    title: 'Full Stack Developer',
-    department: 'Engineering',
-    location: 'Remote or Mumbai',
-    type: 'Full-time',
-  },
-  {
-    title: 'Growth Marketing Manager',
-    department: 'Marketing',
-    location: 'Delhi, India',
-    type: 'Full-time',
-  },
-  {
-    title: 'Customer Success Lead',
-    department: 'Operations',
-    location: 'Hyderabad, India',
-    type: 'Full-time',
-  },
-] as const;
-
 const reasons = [
   {
     title: 'Work people actually use',
@@ -51,34 +24,8 @@ const benefits = [
 ] as const;
 
 export default function HiringsPage() {
-  const schema = {
-    '@context': 'https://schema.org',
-    '@graph': roles.map((role) => ({
-      '@type': 'JobPosting',
-      title: role.title,
-      description: `${role.title} at FinderB. ${role.department} team. ${role.location}. ${role.type}.`,
-      employmentType: 'FULL_TIME',
-      jobLocationType: role.location.startsWith('Remote') ? 'TELECOMMUTE' : undefined,
-      jobLocation: {
-        '@type': 'Place',
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: role.location,
-          addressCountry: 'IN',
-        },
-      },
-      hiringOrganization: {
-        '@type': 'Organization',
-        name: LEGAL_COMPANY.brand,
-        sameAs: LEGAL_COMPANY.website,
-      },
-      directApply: false,
-    })),
-  };
-
   return (
     <div className="finderb-single-font min-h-[calc(100dvh-6.75rem)] bg-[#fafaf9] lg:min-h-screen">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       <main className="mx-auto max-w-3xl px-5 pt-28 pb-20 sm:px-6 lg:pt-32">
         <header className="border-b border-neutral-200 pb-8">
           <p className="text-sm font-medium text-[#215481]">Careers</p>
@@ -86,16 +33,8 @@ export default function HiringsPage() {
             Jobs at FinderB
           </h1>
           <p className="mt-4 text-base leading-7 text-neutral-600">
-            FinderB is a local business directory for India. These are the roles open with {LEGAL_COMPANY.name}. Apply from this page if one of them fits.
+            FinderB is a local business directory for India. {LEGAL_COMPANY.name} lists open roles on this page when it is hiring.
           </p>
-          <div className="mt-6">
-            <a
-              href="#open-roles"
-              className="inline-flex items-center justify-center rounded-lg bg-[#153551] px-5 py-3 text-sm font-semibold text-white hover:bg-[#215481]"
-            >
-              See open roles
-            </a>
-          </div>
         </header>
 
         <section className="mt-10">
@@ -112,28 +51,11 @@ export default function HiringsPage() {
 
         <section id="open-roles" className="mt-12 scroll-mt-28">
           <h2 className="text-xl font-semibold tracking-tight text-neutral-900">Open roles</h2>
-          <p className="mt-3 text-[15px] leading-7 text-neutral-700">
-            Four roles are open. Each application goes to the FinderB team.
-          </p>
-          <div className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
-            {roles.map((role) => (
-              <article key={role.title} className="py-5">
-                <h3 className="text-base font-semibold text-neutral-900">{role.title}</h3>
-                <p className="mt-1 text-sm text-neutral-600">
-                  {role.department}
-                  <span aria-hidden="true"> · </span>
-                  {role.location}
-                  <span aria-hidden="true"> · </span>
-                  {role.type}
-                </p>
-                <Link
-                  href={`/contact?topic=${encodeURIComponent(role.title)}`}
-                  className="mt-3 inline-flex text-sm font-medium text-[#215481] underline underline-offset-2"
-                >
-                  Apply for {role.title}
-                </Link>
-              </article>
-            ))}
+          <div className="mt-4 rounded-xl border border-neutral-200 bg-white p-6">
+            <p className="text-base font-semibold text-neutral-900">No openings currently</p>
+            <p className="mt-2 text-[15px] leading-7 text-neutral-700">
+              FinderB is not hiring for any role right now. Check this page again when a new role is posted.
+            </p>
           </div>
         </section>
 

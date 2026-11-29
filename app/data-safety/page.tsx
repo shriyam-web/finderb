@@ -38,11 +38,12 @@ export default function DataSafetyPage() {
         <LegalList
           items={[
             'Name and email — account, support, and to show you as the author of reviews',
-            'Phone number — Truecaller sign-in and optional enquiry forms',
-            'Approximate and precise location — only if you allow it, to show nearby businesses',
+            'Name, email, and phone number — account, Truecaller or WhatsApp sign-in, support, reviews, and enquiry forms',
+            'Approximate and precise location — only after permission, for nearby businesses and to confirm a merchant is at the shop during verification',
             'App activity — searches, saved places, and enquiries you send to merchants',
-            'Photos — a profile photo you pick from your gallery, or your Google profile photo; business photos are merchant-uploaded',
-            'Device identifiers — push token (Expo / Firebase Cloud Messaging) so we can send account and announcement notifications',
+            'Photos and videos — optional gallery profile photo; live camera photos of a business certificate and a selfie for verification; merchant listing photos; an optional promotion video',
+            'Purchase history — when a business buys a plan in the app or on the website. Card and UPI details stay with Razorpay',
+            'Device identifiers — a push token (Firebase Cloud Messaging). The Android advertising ID is not collected',
             'User content — reviews you post are shown publicly with your name',
           ]}
         />
@@ -53,14 +54,15 @@ export default function DataSafetyPage() {
         <LegalList
           items={[
             'Personal info: Name, Email address, Phone number — collected, required for account, not sold',
-            'Location: Approximate location, Precise location — collected, optional (permission), for nearby search, not sold',
+            'Location: Approximate location, Precise location — collected, optional (permission), for nearby search and shop verification, not sold',
             'App activity: App interactions / in-app search history — collected, for discovery and saved places, not sold',
             'App info and performance: Crash logs / diagnostics if the store or Expo reports them — not used for advertising',
-            'Device or other IDs: collected for push notifications and fraud prevention, not sold',
-            'Photos and videos: Photos — collected, optional (profile photo, merchant listing images), for app functionality, not sold',
-            'Messages / user content: Other user-generated content (reviews) — collected, optional, shown publicly, not sold',
-            'Audio: Not collected — voice search uses the phone speech service and only the resulting text is sent as a search',
-            'Financial info: Not collected in the consumer app. Merchant payments happen on the website via Razorpay.',
+            'Device or other IDs: Device or other IDs (push token) — collected for notifications, not sold. Advertising ID — not collected',
+            'Photos and videos: Photos and Videos — collected, optional, for app functionality (profile photo, listing photos, verification camera photos, promotion video), not sold',
+            'Messages / user content: Other user-generated content (reviews and enquiries) — collected, optional, reviews are public, not sold',
+            'Audio: Not collected. The microphone permission is used only for voice search. Audio is not uploaded or stored; only the resulting search text is sent',
+            'Financial info: Purchase history — collected when a business buys a plan, shared with Razorpay for payment processing, not sold. Card, UPI PIN, and net-banking credentials are not stored by FinderB',
+            'Device or other IDs: Advertising ID — not collected',
             'Encryption in transit: Yes',
             'Users can request data deletion: Yes — in-app Delete account and https://finderb.com/account-deletion',
             'Account required: Optional to browse; required to save places, review, or reveal some contact details',
@@ -76,15 +78,17 @@ export default function DataSafetyPage() {
             'Analytics — improve search and listing quality (aggregated usage, not ads resale)',
           ]}
         />
-        <p>We do not use this consumer-app data to show third-party ads, and we do not sell personal information.</p>
+        <p>
+          FinderB is not directed at children under 13, and we do not knowingly collect their personal
+          information. We do not show third-party ads, and we do not sell personal information.
+        </p>
       </LegalSection>
 
       <LegalSection title="Sharing">
         <p>
           We share data only with processors that run FinderB: hosting (Vercel), database (Supabase),
-          email (Resend, when configured), maps (Google), sign-in (Google / Truecaller), and push
-          delivery (Expo and Google Firebase Cloud Messaging). Merchant subscription payments are processed by Razorpay on the website,
-          not in the consumer app checkout.
+          email (Resend, when configured), maps (Google), sign-in (Google, Truecaller, or WhatsApp), and push
+          delivery (Google Firebase Cloud Messaging). Merchant plan payments in the app and on the website are processed by Razorpay.
         </p>
       </LegalSection>
 

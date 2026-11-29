@@ -195,7 +195,7 @@ function DashboardContent() {
     review: business?.review || {},
     reviewReply: business?.reviewReply || {},
     rating: business?.rating || 0,
-    isFinderBVerified: business?.isFinderBVerified || false,
+    isFinderBVerified: hasPublicTrustBadge(business || {}),
   });
 
   const businessId = business?.id;
@@ -280,7 +280,7 @@ function DashboardContent() {
           city: resBusiness.city || '',
           state: resBusiness.state || '',
           country: resBusiness.country || '',
-          isFinderBVerified: resBusiness.isFinderBVerified || false,
+          isFinderBVerified: hasPublicTrustBadge(resBusiness),
           review: resBusiness.review || {},
           reviewReply: resBusiness.reviewReply || {},
           latitude: resBusiness.latitude || 0,
@@ -753,10 +753,7 @@ function DashboardContent() {
   });
   const isPlanActive = subscriptionStatus.isActive;
   const isPaymentPending = !isPlanActive;
-  const hasTrustBadge = hasPublicTrustBadge({
-    isFinderBVerified: business?.isFinderBVerified,
-    hasVerifiedBadge: business?.hasVerifiedBadge,
-  });
+  const hasTrustBadge = hasPublicTrustBadge(business || {});
   const listingStatus = String(business?.status || 'Pending');
   const isListingLiveOnPlatform = isListingLive(listingStatus);
   const hasPublicPhotos = businessHasPublicPhoto({

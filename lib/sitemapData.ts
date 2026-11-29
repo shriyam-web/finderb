@@ -75,7 +75,6 @@ const STATIC_PAGES: Array<{
   { path: '/categories', changeFrequency: 'daily', priority: 0.9 },
   { path: '/categories/job', changeFrequency: 'daily', priority: 0.7 },
   { path: '/categories/education', changeFrequency: 'daily', priority: 0.75 },
-  { path: '/movies', changeFrequency: 'daily', priority: 0.7 },
   { path: '/tourist-places', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/blog', changeFrequency: 'daily', priority: 0.8 },
   { path: '/news', changeFrequency: 'daily', priority: 0.8 },

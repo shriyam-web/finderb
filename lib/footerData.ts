@@ -75,7 +75,6 @@ export const FOOTER_NAV_COLUMNS = [
       { label: 'Top Picks Near You', href: '/#top-picks' },
       { label: 'AI Search Assistant', href: '/?tab=ai' },
       { label: 'Latest Local News', href: '/news' },
-      { label: 'Movies & Showtimes', href: '/movies' },
       { label: 'Tourist Places', href: '/tourist-places' },
       { label: 'Blog & City Guides', href: '/blog' },
       { label: 'Job Listings', href: '/categories/job' },

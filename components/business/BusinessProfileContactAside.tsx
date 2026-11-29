@@ -64,11 +64,11 @@ function getMaskedEmail(value: string): string {
 }
 
 const CONTACT_TONE = {
-  phone: { row: 'bg-blue-50', icon: 'bg-blue-100 text-blue-700', hint: 'Tap to call' },
-  email: { row: 'bg-red-50', icon: 'bg-red-100 text-red-600', hint: 'Tap to email' },
-  whatsapp: { row: 'bg-green-50', icon: 'bg-green-100 text-green-700', hint: 'Tap to chat' },
-  address: { row: 'bg-yellow-50', icon: 'bg-yellow-100 text-yellow-700', hint: 'Tap for directions' },
-  website: { row: 'bg-white', icon: 'bg-stone-50 text-[#153551]', hint: 'Tap to open' },
+  phone: { icon: 'text-blue-600', action: 'Tap to call' },
+  email: { icon: 'text-red-600', action: 'Tap to email' },
+  whatsapp: { icon: 'text-[#25D366]', action: 'Tap to chat' },
+  address: { icon: 'text-amber-600', action: 'Tap for directions' },
+  website: { icon: 'text-sky-600', action: '' },
 } as const;
 
 function ContactRow({
@@ -91,17 +91,19 @@ function ContactRow({
   const look = CONTACT_TONE[tone];
   const content = (
     <>
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${look.icon}`}>
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white ${look.icon}`}>
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-medium text-stone-500">{label}</span>
-        <span className="flex items-center gap-1.5">
-          <span className="block truncate text-sm font-semibold text-[#153551]">{value}</span>
+        <span className="block text-[11px] font-medium text-stone-400">{label}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-sm font-semibold text-[#153551]">{value}</span>
           {verified ? <Check size={14} className="shrink-0 text-green-600" aria-label="Verified" /> : null}
+          {note ? <span className="shrink-0 text-[11px] font-medium text-[#9a3412]">{note}</span> : null}
+          {onClick && look.action && !note ? (
+            <span className="shrink-0 text-[11px] font-medium text-stone-400">· {look.action}</span>
+          ) : null}
         </span>
-        {note ? <span className="mt-0.5 block text-[11px] leading-4 text-[#9a3412]">{note}</span> : null}
-        {onClick ? <span className="mt-0.5 block text-[11px] font-medium text-stone-500">• {look.hint}</span> : null}
       </span>
       {onClick ? <ChevronRight size={16} className="shrink-0 text-stone-300" /> : null}
     </>
@@ -112,14 +114,14 @@ function ContactRow({
       <button
         type="button"
         onClick={onClick}
-        className={`flex w-full items-center gap-3 px-3 py-3 text-left ${look.row}`}
+        className="flex w-full items-center gap-3 bg-white px-3 py-3 text-left"
       >
         {content}
       </button>
     );
   }
 
-  return <div className={`flex items-center gap-3 px-3 py-3 ${look.row}`}>{content}</div>;
+  return <div className="flex items-center gap-3 bg-white px-3 py-3">{content}</div>;
 }
 
 export default function BusinessProfileContactAside({

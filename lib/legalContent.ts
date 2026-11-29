@@ -29,7 +29,7 @@ export const SHOW_COMPANY_PHONE = false;
 /** Hide company office address on contact, legal pages, and policy until re-enabled. */
 export const SHOW_COMPANY_ADDRESS = false;
 
-export const LEGAL_LAST_UPDATED = 'September 1, 2026';
+export const LEGAL_LAST_UPDATED = 'November 29, 2026';
 
 export const LEGAL_FOOTER_LINKS = [
   { label: 'Privacy Policy', href: '/privacy' },

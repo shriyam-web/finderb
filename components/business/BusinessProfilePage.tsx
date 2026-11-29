@@ -852,7 +852,7 @@ export default function BusinessProfilePage({
               </div>
             </div>
 
-            <div className="mt-2.5 space-y-2">
+            <div className="mt-2.5 flex flex-col gap-2">
               <p className="text-[13px] font-medium text-stone-500">
                 {categoryYearsLine(business.category, business.yearsInBusiness)}
               </p>
@@ -867,7 +867,7 @@ export default function BusinessProfilePage({
                   onClick={() =>
                     setSignalNote({ title: BADGE_LABEL.bestInCategory, body: BADGE_HINT.bestInCategory })
                   }
-                  className="inline-flex items-center gap-1.5 text-left text-xs font-semibold text-stone-500"
+                  className="inline-flex min-h-4 items-center gap-1 text-left text-[12px] font-semibold leading-4 text-stone-500"
                 >
                   <LivingFire />
                   Best in Category
@@ -880,7 +880,7 @@ export default function BusinessProfilePage({
                   onClick={() =>
                     setSignalNote({ title: 'Usually replies in', body: REPLY_PACE_HINT })
                   }
-                  className="text-left text-xs font-medium text-stone-500"
+                  className="inline-flex min-h-4 items-center text-left text-[12px] font-semibold leading-4 text-[#8A5A32]"
                 >
                   Usually replies in {business.averageResponse}
                 </button>

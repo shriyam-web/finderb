@@ -43,7 +43,8 @@ grant select (
   rating, "googleRating", "isFinderBVerified", "hasVerifiedBadge", "discountRange", status,
   latitude, longitude, timings, "serviceCategory", keywords, "paymentModes",
   "businessAddress", "yearsInBusiness", "createdAt", "updatedAt",
-  "emailVerified", "mobileVerified", "whatsappVerified"
+  "emailVerified", "mobileVerified", "whatsappVerified",
+  "paymentStatus", "selectedPlan", "billingCycle", "planExpiresAt"
 ) on public."Business" to anon, authenticated;
 drop policy if exists business_public_read on public."Business";
 create policy business_public_read on public."Business"

@@ -43,9 +43,10 @@ export default function TermsPage() {
 
       <LegalSection title="3. Eligibility">
         <p>
-          You must be at least 18 years old and capable of entering into a binding contract under
-          Indian law to register a business or purchase a paid plan. By using the Platform, you
-          represent that the information you provide is accurate and complete.
+          FinderB, including the Android app, is a general local directory and is not directed at
+          children under 13. You must be at least 18 years old and capable of entering into a binding
+          contract under Indian law to register a business or purchase a paid plan. By using the
+          Platform, you represent that the information you provide is accurate and complete.
         </p>
       </LegalSection>
 
@@ -77,7 +78,7 @@ export default function TermsPage() {
 
       <LegalSection title="6. Payments">
         <p>
-          All online payments on FinderB are processed through Razorpay, our authorized payment
+          All online payments on the FinderB website and in the FinderB Android app are processed through Razorpay, our authorized payment
           gateway partner. By making a payment, you also agree to Razorpay&apos;s terms and
           applicable payment network rules. Prices are shown in Indian Rupees (INR) and include
           applicable taxes unless stated otherwise.

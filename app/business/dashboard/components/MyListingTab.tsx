@@ -20,6 +20,7 @@ import FormattedAbout from '@/components/business/FormattedAbout';
 import StackedPhotoGallery from '@/components/business/StackedPhotoGallery';
 import BusinessProfileOfferBanner from '@/components/business/BusinessProfileOfferBanner';
 import { getBusinessLocationLabel } from '@/lib/businessBreadcrumb';
+import { categoryDisplayTags } from '@/lib/alsoServes';
 import BusinessLocationMap from '@/components/business/BusinessLocationMap';
 import { directionsHref, mapEmbedSrc, phoneHref } from '@/lib/businessContact';
 import { getBusinessOpenStatus } from '@/lib/businessHours';
@@ -363,9 +364,18 @@ export default function MyListingTab({
               <div className="flex flex-col gap-2 md:border-l md:border-zinc-100 md:pl-6">
                 <h2 className="text-xl font-bold leading-snug text-[#27272A] sm:text-2xl">{businessName}</h2>
 
-                {profileData.category && (
-                  <p className="text-sm font-medium text-[#3F3F46]">{profileData.category}</p>
-                )}
+                {categoryDisplayTags(profileData.category).length ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {categoryDisplayTags(profileData.category).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-semibold text-[#3F3F46]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
 
                 {locationLabel && <p className="text-sm text-zinc-600">{locationLabel}</p>}
 

@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         <LegalList
           items={[
             'Identity & contact details: name, email address, phone number, business name, and address',
-            'Account & profile data: login credentials, business category, photos, descriptions, and verification documents submitted for KYC',
+            'Account & profile data: login credentials, business category, photos, descriptions, and verification documents submitted for KYC, including a live camera photo of a certificate and a selfie when a business asks to be verified',
             'Transaction data: plan selected, billing cycle, payment status, order IDs, and invoices for merchant subscriptions',
             'Payment information: payments are processed by Razorpay. We do not store full card, UPI PIN, or net-banking credentials on our servers',
             'Usage data: pages visited, searches, clicks, device type, browser, IP address, and approximate location for local discovery',
@@ -60,11 +60,12 @@ export default function PrivacyPage() {
 
       <LegalSection title="4. Payment Processing">
         <p>
-          Online payments on FinderB are facilitated through Razorpay Software Private Limited, a
-          third-party payment gateway. When you make a payment, Razorpay may collect and process
-          payment information in accordance with its own privacy policy and RBI guidelines. We
-          receive limited payment confirmation details such as transaction ID, amount, status, and
-          billing metadata required to activate your plan.
+          Online payments on the website and in the FinderB Android app are facilitated through
+          Razorpay Software Private Limited. When a business buys a plan, Razorpay collects and
+          processes payment information under its own privacy policy and RBI guidelines. FinderB
+          receives only confirmation details such as transaction ID, amount, status, and billing
+          metadata needed to activate the plan. We do not store full card numbers, UPI PINs, or
+          net-banking passwords.
         </p>
       </LegalSection>
 
@@ -123,12 +124,15 @@ export default function PrivacyPage() {
         </p>
         <LegalList
           items={[
-            'Precise or approximate location, only if you grant permission, to show nearby businesses',
-            'A push-notification token, delivered through Google Firebase Cloud Messaging, so we can send announcements and account alerts',
+            'Precise or approximate location, only after you allow it, to show nearby businesses and, for a business being verified, to confirm the person is at the shop',
+            'A push-notification token, delivered through Google Firebase Cloud Messaging, so we can send announcements and account alerts. FinderB does not collect the Android advertising ID',
             'Google account name, email, and profile photo if you sign in with Google',
-            'Phone number and name if you sign in with Truecaller',
-            'Microphone audio while you use voice search, processed on-device / by the OS speech service and not stored by FinderB',
-            'A profile photo, only if you pick one from your gallery',
+            'Phone number and name if you sign in with Truecaller or WhatsApp',
+            'Microphone use only while voice search is running. Speech is turned into search text by the phone. FinderB does not upload or store the audio',
+            'Camera photos of a business certificate and a selfie, only when a merchant starts verification. A saved gallery photo is not used for that step',
+            'A profile photo, only if you choose one from your gallery',
+            'A short promotion video, only if a merchant uploads one for an advertisement',
+            'Purchase history when a business buys a plan in the app or on the website. Card, UPI, and net-banking details are entered on Razorpay and are not stored by FinderB',
             'Reviews you post, which are shown publicly with your name on the business listing',
           ]}
         />

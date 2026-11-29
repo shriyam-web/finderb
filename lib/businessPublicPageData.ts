@@ -138,7 +138,7 @@ async function fetchRelatedForProfile(business: {
   const categoryQuery = supabase
     .from('Business')
     .select(
-      'id, businessName, displayName, slug, category, city, status, profilePictureUrl, images, isFinderBVerified, updatedAt'
+      'id, businessName, displayName, slug, category, city, status, profilePictureUrl, images, isFinderBVerified, hasVerifiedBadge, paymentStatus, selectedPlan, billingCycle, planStartedAt, planExpiresAt, updatedAt, createdAt, paymentId'
     )
     .eq('status', 'Active')
     .neq('id', business.id)
@@ -151,7 +151,7 @@ async function fetchRelatedForProfile(business: {
     const { data } = await supabase
       .from('Business')
       .select(
-        'id, businessName, displayName, slug, category, city, status, profilePictureUrl, images, isFinderBVerified, updatedAt'
+        'id, businessName, displayName, slug, category, city, status, profilePictureUrl, images, isFinderBVerified, hasVerifiedBadge, paymentStatus, selectedPlan, billingCycle, planStartedAt, planExpiresAt, updatedAt, createdAt, paymentId'
       )
       .eq('status', 'Active')
       .neq('id', business.id)

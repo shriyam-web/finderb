@@ -14,6 +14,7 @@ import {
   HiOutlineSparkles,
 } from 'react-icons/hi2';
 import { FaWhatsapp } from 'react-icons/fa';
+import { categoryDisplayTags } from '@/lib/alsoServes';
 import {
   getBusinessLeads,
   markLeadRead,
@@ -89,7 +90,7 @@ function getLeadEnquiryDisplay(lead: BusinessLead) {
   }
 
   return {
-    primary: lead.message || lead.category,
+    primary: lead.message || categoryDisplayTags(lead.category).join(' · ') || lead.category,
     secondary: null as string | null,
   };
 }

@@ -1,3 +1,5 @@
+import { getMerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
+
 /** Listing visibility — admin approval for appearing on FinderB search & public URLs. */
 export function isListingLive(status?: string | null): boolean {
   return (status || '').trim().toLowerCase() === 'active';
@@ -24,13 +26,30 @@ export function isKycInReview(kycStatus?: string | null): boolean {
 
 /**
  * Public trust badge (profile tick / “FinderB Verified”).
+ * Identity can be confirmed on any plan. The green tick is a paid-plan benefit,
+ * so Starter and lapsed plans do not show it.
  * Must NOT use admin listing approval (`isVerified` or `status`).
  */
 export function hasPublicTrustBadge(business: {
   isFinderBVerified?: boolean | null;
   hasVerifiedBadge?: boolean | null;
+  paymentStatus?: string | null;
+  selectedPlan?: string | null;
+  billingCycle?: string | null;
+  planStartedAt?: string | Date | null;
+  planExpiresAt?: string | Date | null;
+  updatedAt?: string | Date | null;
+  createdAt?: string | Date | null;
+  paymentId?: string | null;
 }): boolean {
-  return Boolean(business.isFinderBVerified || business.hasVerifiedBadge);
+  const identity = Boolean(business.isFinderBVerified || business.hasVerifiedBadge);
+  if (!identity) return false;
+  const knowsPlan =
+    business.paymentStatus !== undefined ||
+    business.selectedPlan !== undefined ||
+    business.planExpiresAt !== undefined;
+  if (!knowsPlan) return false;
+  return getMerchantSubscriptionStatus(business).isActive;
 }
 
 export const KYC_OUTSOURCED_MESSAGE =

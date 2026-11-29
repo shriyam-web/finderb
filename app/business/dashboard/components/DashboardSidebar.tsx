@@ -6,6 +6,7 @@ import PreviewProfileLink from '@/components/business/PreviewProfileLink';
 import Image from 'next/image';
 import MerchantRechargeButton from '@/components/business/MerchantRechargeButton';
 import { PricingPlanIcon } from '@/components/pricing/PricingPlanIcon';
+import { categoryDisplayTags } from '@/lib/alsoServes';
 import {
   HiOutlineArrowLeftOnRectangle,
   HiOutlineArrowTopRightOnSquare,
@@ -175,10 +176,14 @@ export default function DashboardSidebar({
             )}
           </div>
         ) : (
-          <p className="truncate text-xs text-zinc-500">{businessCategory || 'Merchant account'}</p>
+          <p className="truncate text-xs text-zinc-500">
+            {categoryDisplayTags(businessCategory).join(' · ') || businessCategory || 'Merchant account'}
+          </p>
         )}
         {registrationNumber && businessCategory && (
-          <p className="truncate text-xs text-zinc-500">{businessCategory}</p>
+          <p className="truncate text-xs text-zinc-500">
+            {categoryDisplayTags(businessCategory).join(' · ') || businessCategory}
+          </p>
         )}
       </div>
     </div>
