@@ -60,7 +60,8 @@ export default function PrivacyPage() {
 
       <LegalSection title="4. Payment Processing">
         <p>
-          Online payments on the website and in the FinderB Android app are facilitated through
+          Online payments for FinderB plans and promotions are made on the FinderB website, not
+          inside the Android app. They are facilitated through
           Razorpay Software Private Limited. When a business buys a plan, Razorpay collects and
           processes payment information under its own privacy policy and RBI guidelines. FinderB
           receives only confirmation details such as transaction ID, amount, status, and billing
@@ -132,7 +133,7 @@ export default function PrivacyPage() {
             'Camera photos of a business certificate and a selfie, only when a merchant starts verification. A saved gallery photo is not used for that step',
             'A profile photo, only if you choose one from your gallery',
             'A short promotion video, only if a merchant uploads one for an advertisement',
-            'Purchase history when a business buys a plan in the app or on the website. Card, UPI, and net-banking details are entered on Razorpay and are not stored by FinderB',
+            'Purchase history when a business buys a plan or promotion on the website. The Android app shows the plan that is already active and does not open a payment screen. Card, UPI, and net-banking details are entered on Razorpay and are not stored by FinderB',
             'Reviews you post, which are shown publicly with your name on the business listing',
           ]}
         />

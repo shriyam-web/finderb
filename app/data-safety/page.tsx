@@ -42,7 +42,7 @@ export default function DataSafetyPage() {
             'Approximate and precise location — only after permission, for nearby businesses and to confirm a merchant is at the shop during verification',
             'App activity — searches, saved places, and enquiries you send to merchants',
             'Photos and videos — optional gallery profile photo; live camera photos of a business certificate and a selfie for verification; merchant listing photos; an optional promotion video',
-            'Purchase history — when a business buys a plan in the app or on the website. Card and UPI details stay with Razorpay',
+            'Purchase history — when a business buys a plan or promotion on the website. The Android app does not take payment. Card and UPI details stay with Razorpay',
             'Device identifiers — a push token (Firebase Cloud Messaging). The Android advertising ID is not collected',
             'User content — reviews you post are shown publicly with your name',
           ]}
@@ -61,7 +61,7 @@ export default function DataSafetyPage() {
             'Photos and videos: Photos and Videos — collected, optional, for app functionality (profile photo, listing photos, verification camera photos, promotion video), not sold',
             'Messages / user content: Other user-generated content (reviews and enquiries) — collected, optional, reviews are public, not sold',
             'Audio: Not collected. The microphone permission is used only for voice search. Audio is not uploaded or stored; only the resulting search text is sent',
-            'Financial info: Purchase history — collected when a business buys a plan, shared with Razorpay for payment processing, not sold. Card, UPI PIN, and net-banking credentials are not stored by FinderB',
+            'Financial info: Purchase history — collected when a business buys a plan on the website, shared with Razorpay for payment processing, not sold. The Android app does not collect card or UPI details. Card, UPI PIN, and net-banking credentials are not stored by FinderB',
             'Device or other IDs: Advertising ID — not collected',
             'Encryption in transit: Yes',
             'Users can request data deletion: Yes — in-app Delete account and https://finderb.com/account-deletion',
@@ -88,7 +88,7 @@ export default function DataSafetyPage() {
         <p>
           We share data only with processors that run FinderB: hosting (Vercel), database (Supabase),
           email (Resend, when configured), maps (Google), sign-in (Google, Truecaller, or WhatsApp), and push
-          delivery (Google Firebase Cloud Messaging). Merchant plan payments in the app and on the website are processed by Razorpay.
+          delivery (Google Firebase Cloud Messaging). Merchant plan and promotion payments are made on the website and processed by Razorpay. The Android app does not open a checkout.
         </p>
       </LegalSection>
 

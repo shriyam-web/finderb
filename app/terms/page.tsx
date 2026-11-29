@@ -78,7 +78,7 @@ export default function TermsPage() {
 
       <LegalSection title="6. Payments">
         <p>
-          All online payments on the FinderB website and in the FinderB Android app are processed through Razorpay, our authorized payment
+          All online payments for FinderB plans and promotions are made on the FinderB website and processed through Razorpay, our authorized payment
           gateway partner. By making a payment, you also agree to Razorpay&apos;s terms and
           applicable payment network rules. Prices are shown in Indian Rupees (INR) and include
           applicable taxes unless stated otherwise.
