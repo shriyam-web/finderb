@@ -299,7 +299,7 @@ const useStyles = createThemedStyles((colors) => ({
   },
   bottomBlock: {
     gap: 10,
-    marginTop: 26,
+    marginTop: 40,
   },
   headline: {
     fontFamily: fonts.extraBold,

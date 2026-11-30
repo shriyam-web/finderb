@@ -67,9 +67,11 @@ export function SignInSecurity({ business, isOwner, run, notify, refresh }: Prop
       alignItems: 'center' as const,
       gap: 12,
     },
+    flex: { flex: 1, minWidth: 0 },
     methodRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginTop: 4 },
     methodName: { fontFamily: fonts.bold, fontSize: 16, color: c.ink },
     need: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: c.warning, marginTop: 8 },
+    switchWrap: { flexShrink: 0 },
   };
   const [step, setStep] = useState<'idle' | 'code' | 'password'>('idle');
   const [code, setCode] = useState('');
@@ -233,6 +235,7 @@ export function SignInSecurity({ business, isOwner, run, notify, refresh }: Prop
               </Text>
             ) : null}
           </View>
+          <View style={styles.switchWrap}>
             <Switch
               value={factorOn}
               onValueChange={(value) => void toggleTwoFactor(value)}
@@ -241,6 +244,7 @@ export function SignInSecurity({ business, isOwner, run, notify, refresh }: Prop
               thumbColor="#FFFFFF"
               accessibilityLabel="Two-Factor Authentication"
             />
+          </View>
         </View>
       </Panel>
     </Section>

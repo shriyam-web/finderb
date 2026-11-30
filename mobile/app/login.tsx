@@ -344,7 +344,7 @@ const useStyles = createThemedStyles((colors) => ({
   },
   bottomBlock: {
     gap: 10,
-    marginTop: 26,
+    marginTop: 40,
   },
   underButtons: {
     marginTop: 12,

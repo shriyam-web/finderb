@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dimensions, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,7 +26,6 @@ import {
   createConsoleStyles,
   timeAgo,
   leadWhen,
-  useConsoleScroll,
 } from '../../../components/console/kit';
 import { LEAD_STATUS_TONE, pipelineOf } from '../../../components/console/leadStatus';
 import { ShiningNew } from '../../../components/console/ShiningNew';
@@ -749,7 +748,7 @@ function RecentLeadRow({
             </View>
             <View style={styles.leadCats}>
               {categoryTags(lead.category).map((tag) => (
-                <View key={tag} style={styles.leadCat}>
+                <View key={tag} style={[styles.leadCat, waiting && styles.leadCatOnHot]}>
                   <Text style={[styles.leadCatText, waiting && styles.leadMetaOnHot]}>{tag}</Text>
                 </View>
               ))}
@@ -966,16 +965,13 @@ function manageCircle(width: number) {
 function QuickActions({
   go,
   isOwner,
-  promoteRef,
 }: {
   go: Go;
   isOwner: boolean;
-  promoteRef: RefObject<View | null>;
 }) {
   const styles = useStyles();
   const c = useConsoleColors();
   const { preference, setPreference } = useTheme();
-  const { scrollToTarget } = useConsoleScroll();
   const themeAnchor = useRef<View>(null);
   const [themeMenu, setThemeMenu] = useState<{ x: number; y: number; up: boolean } | null>(null);
   const openTheme = () => {
@@ -989,14 +985,7 @@ function QuickActions({
   const actions: { label: string; kind: ManageKind; href?: Href; onPress?: () => void }[] = [
     { label: 'Profile', kind: 'profile', href: '/business-console/listing' },
     { label: 'Offers', kind: 'offers', href: editHref('offers') },
-    {
-      label: 'Advertise',
-      kind: 'advertise',
-      onPress: () => {
-        if (promoteRef.current) scrollToTarget(promoteRef.current);
-        else go('/business-console/promote' as Href);
-      },
-    },
+    { label: 'Advertise', kind: 'advertise', href: '/business-console/promote' },
     { label: 'Job Hiring', kind: 'hiring', href: '/business-console/jobs' },
     ...(isOwner
       ? [{
@@ -1226,7 +1215,6 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
     setPickedPlan((current) => (adPlans.some((plan) => plan.id === current) ? current : defaultAdPlan(adPlans)));
   }, [adPlans]);
   const [qrOpen, setQrOpen] = useState(false);
-  const promoteRef = useRef<View>(null);
   const go: Go = (href) => openConsolePath(router, href);
   const slides = bannersFor(o, go, () => setQrOpen(true));
   const picked = adPlans.find((plan) => plan.id === pickedPlan) || adPlans.find((plan) => plan.id === defaultAdPlan(adPlans));
@@ -1288,13 +1276,13 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
       <ShopHero>
         <ShopCard o={o} go={go} onQr={() => setQrOpen(true)} />
       </ShopHero>
-      <QuickActions go={go} isOwner={o.actor?.isOwner !== false} promoteRef={promoteRef} />
+      <QuickActions go={go} isOwner={o.actor?.isOwner !== false} />
       {slides.length ? <AlertCarousel slides={slides} /> : null}
       <RecentLeads o={o} go={go} />
       <Performance o={o} go={go} />
       <MissingInfo o={o} go={go} />
       {o.promoteOnline ? (
-        <View ref={promoteRef} style={styles.promoteCard}>
+        <View style={styles.promoteCard}>
           <View style={styles.promoteTop}>
             <View style={styles.promoteCopy}>
               <Text style={styles.promoteTitle}>Customers live nearby. They still haven't seen you.</Text>
@@ -1691,6 +1679,7 @@ const useStyles = createConsoleStyles((c) => ({
   shopMeta: { marginTop: 2, fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
   leadCats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 2 },
   leadCat: { borderRadius: 999, backgroundColor: c.sunken, paddingHorizontal: 7, paddingVertical: 2 },
+  leadCatOnHot: { backgroundColor: 'rgba(255,255,255,0.16)' },
   leadCatText: { fontFamily: fonts.semiBold, fontSize: 11, color: c.muted },
   shopChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   shopChip: {

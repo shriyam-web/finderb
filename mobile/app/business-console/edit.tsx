@@ -357,15 +357,17 @@ function PhoneVerifySheet({
   const [sending, setSending] = useState(false);
   const [checking, setChecking] = useState(false);
   const [note, setNote] = useState('');
+  const [sheetError, setSheetError] = useState('');
   const sent = otp.isSentTo(mobile);
   const waiting = otp.isWaiting(mobile);
 
   const send = async () => {
+    setSheetError('');
     setSending(true);
     const result = await run<{ success: true; message: string }>('sendOwnerMobileCode', { value: mobile });
     setSending(false);
     if (isFailure(result)) {
-      notify(result.error, 'bad');
+      setSheetError(result.error);
       return;
     }
     otp.markSent(mobile);
@@ -375,11 +377,12 @@ function PhoneVerifySheet({
 
   const confirm = async (entered = code) => {
     if (entered.length !== 6) return;
+    setSheetError('');
     setChecking(true);
     const result = await run<OwnerProof>('confirmOwnerMobile', { value: mobile, code: entered });
     setChecking(false);
     if (isFailure(result)) {
-      notify(result.error, 'bad');
+      setSheetError(result.error);
       setCode('');
       return;
     }
@@ -406,6 +409,7 @@ function PhoneVerifySheet({
         {reason} We’ll send a 6-digit code on WhatsApp to
         <Text style={styles.strong}> +91 {mobile}</Text>.
       </Text>
+      {sheetError ? <Text style={styles.sheetError}>{sheetError}</Text> : null}
       {sent ? (
         <View style={styles.otp}>
           {note ? <Text style={styles.otpNote}>{note}</Text> : null}
@@ -1127,6 +1131,13 @@ const useStyles = createConsoleStyles((c) => ({
   optionText: { fontFamily: fonts.regular, fontSize: 15.5, color: c.ink },
   inlineLink: { alignSelf: 'flex-start', marginTop: -12 },
   sheetLead: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: c.body },
+  sheetError: {
+    marginTop: 12,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: c.danger,
+  },
   strong: { fontFamily: fonts.semiBold, color: c.ink },
   otp: { gap: 14, alignItems: 'stretch' },
   otpNote: { fontFamily: fonts.regular, fontSize: 13, color: c.success, textAlign: 'center' },

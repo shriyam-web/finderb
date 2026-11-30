@@ -76,7 +76,7 @@ export function useTabBack() {
 
 const ConsoleScrollContext = createContext({
   scrollTo: (_y: number) => {},
-  scrollToTarget: (_target: View | null) => {},
+  scrollToTarget: (_target: View | null, _onFail?: () => void) => {},
 });
 
 /** Scroll the current console page body. Used when search opens a section mid-page. */
@@ -379,25 +379,46 @@ export function ConsolePage({
   const footerLift = (docked ? DOCK_HEIGHT : 0) + bottomInset + 12;
   const bottomPad = docked ? dockPad + (footer ? 72 : 0) : footer ? 24 : bottomInset + 28;
   const scrollRef = useRef<ScrollView>(null);
+  const offsetRef = useRef(0);
   const scrollTo = useCallback((y: number) => {
     scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
   }, []);
-  const scrollToTarget = useCallback((target: View | null) => {
+  const scrollToTarget = useCallback((target: View | null, onFail?: () => void) => {
     const scroller = scrollRef.current;
-    if (!target || !scroller) return;
+    if (!target || !scroller) {
+      onFail?.();
+      return;
+    }
     if (Platform.OS === 'web') {
       const node = target as unknown as { scrollIntoView?: (options: ScrollIntoViewOptions) => void };
       if (typeof node.scrollIntoView === 'function') {
         node.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
+      onFail?.();
+      return;
     }
+    const jump = (y: number) => scroller.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    const byWindow = () => {
+      target.measureInWindow((_x, targetY, width, height) => {
+        if (width <= 0 && height <= 0) {
+          onFail?.();
+          return;
+        }
+        scroller.measureInWindow((_sx, scrollY) => {
+          jump(offsetRef.current + (targetY - scrollY));
+        });
+      });
+    };
     const relative = findNodeHandle(scroller);
-    if (relative == null) return;
+    if (relative == null) {
+      byWindow();
+      return;
+    }
     target.measureLayout(
       relative,
-      (_x, y) => scroller.scrollTo({ y: Math.max(0, y - 12), animated: true }),
-      () => {},
+      (_x, y) => jump(y),
+      () => byWindow(),
     );
   }, []);
   const onPlan = /\/(plan|subscription)\b/.test(pathname || '');
@@ -436,6 +457,10 @@ export function ConsolePage({
       ref={scrollRef}
       contentOffset={{ x: 0, y: 0 }}
       alwaysBounceVertical
+      scrollEventThrottle={16}
+      onScroll={(event) => {
+        offsetRef.current = event.nativeEvent.contentOffset.y;
+      }}
       contentContainerStyle={[styles.body, form && styles.formBody, { paddingBottom: bottomPad, flexGrow: 1 }, bodyStyle]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}

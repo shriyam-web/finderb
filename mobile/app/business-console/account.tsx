@@ -89,6 +89,7 @@ function ContactSheet({
   const [sending, setSending] = useState(false);
   const [checking, setChecking] = useState(false);
   const [note, setNote] = useState('');
+  const [sheetError, setSheetError] = useState('');
 
   const clean = kind === 'email' ? value.trim().toLowerCase() : value;
   const original = kind === 'email' ? current.trim().toLowerCase() : current;
@@ -99,11 +100,12 @@ function ContactSheet({
 
   const send = async () => {
     if (!kind || !valid || unchangedVerified) return;
+    setSheetError('');
     setSending(true);
     const result = await run<{ success: true; message: string }>('sendContactCode', { kind, value: clean });
     setSending(false);
     if (isFailure(result)) {
-      notify(result.error, 'bad');
+      setSheetError(result.error);
       return;
     }
     otp.markSent(clean);
@@ -113,11 +115,12 @@ function ContactSheet({
 
   const confirm = async (entered = code) => {
     if (!kind || entered.length !== 6) return;
+    setSheetError('');
     setChecking(true);
     const result = await run<ConsoleOverview & { message?: string }>('confirmContact', { kind, value: clean, code: entered });
     setChecking(false);
     if (isFailure(result)) {
-      notify(result.error, 'bad');
+      setSheetError(result.error);
       setCode('');
       return;
     }
@@ -136,6 +139,7 @@ function ContactSheet({
           ? 'We’ll email a 6-digit code. Once verified, this becomes the email you log in with.'
           : 'We’ll send a 6-digit code on WhatsApp. Once verified, you can log in with this number.'}
       </Text>
+      {sheetError ? <Text style={styles.sheetError}>{sheetError}</Text> : null}
       {kind === 'email' ? (
         <Field
           boxed
@@ -692,6 +696,13 @@ const useStyles = createConsoleStyles((c) => ({
   flex: { flex: 1, minWidth: 0 },
   line: { borderBottomWidth: 0.5, borderBottomColor: c.line },
   sheetLead: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: c.body },
+  sheetError: {
+    marginTop: 12,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: c.danger,
+  },
   strong: { fontFamily: fonts.semiBold, color: c.ink },
   note: { fontFamily: fonts.regular, fontSize: 13, color: c.success, textAlign: 'center' },
   otp: { gap: 14, alignItems: 'stretch' },

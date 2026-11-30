@@ -108,6 +108,7 @@ export default function BusinessRegisterScreen() {
   const [reached, setReached] = useState<1 | 2 | 3>(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [whatsappError, setWhatsappError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [passwordStep, setPasswordStep] = useState<'password' | 'confirm'>('password');
   const [catalogState, setCatalogState] = useState<{ categories: HomeCategory[]; error?: string } | null>(null);
@@ -366,12 +367,13 @@ export default function BusinessRegisterScreen() {
   const sendWhatsappCode = async () => {
     if (useMobileForWhatsApp || !whatsappOk || whatsappVerified || whatsappCodeWaiting || whatsappOtpSending) return;
     setError('');
+    setWhatsappError('');
     setWhatsappCode('');
     setWhatsappOtpSending(true);
     const result = await requestBusinessPhoneOtp(whatsappDigits);
     setWhatsappOtpSending(false);
     if (!result.success) {
-      setError(result.error);
+      setWhatsappError(result.error);
       return;
     }
     whatsappOtp.markSent(whatsappDigits);
@@ -1199,6 +1201,7 @@ export default function BusinessRegisterScreen() {
                   setWhatsappProof('');
                   setWhatsappProofFor('');
                   setError('');
+                  setWhatsappError('');
                 }}
                 placeholder="WhatsApp number"
                 keyboardType="phone-pad"
@@ -1233,6 +1236,11 @@ export default function BusinessRegisterScreen() {
                   )
                 }
               />
+              {whatsappError ? (
+                <View style={styles.alert}>
+                  <AuthAlert message={whatsappError} />
+                </View>
+              ) : null}
               {whatsappVerified ? (
                 <Text style={styles.otpHint}>
                   {useMobileForWhatsApp
