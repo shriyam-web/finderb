@@ -29,6 +29,7 @@ import {
   withBusinessProfile,
 } from '@/lib/auth/merchantPortal.server';
 import { syncOAuthUserToAppSession } from '@/lib/auth/syncOAuthUser.server';
+import { beginBusinessTwoFactor } from '@/lib/auth/businessLoginSecurity.server';
 import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
 import { escapeIlikePattern } from '@/lib/searchMatch';
 import {
@@ -73,6 +74,14 @@ export type MobileAuthSuccess = {
   isNewUser?: boolean;
 };
 
+export type MobileTwoFactorChallenge = {
+  success: true;
+  twoFactorRequired: true;
+  email: string;
+  message: string;
+  ticket: string;
+};
+
 export type MobileAuthFailure = {
   success: false;
   error: string;
@@ -82,6 +91,38 @@ export type MobileAuthFailure = {
 
 function dbClient() {
   return createServiceClient();
+}
+
+async function finishLogin(
+  user: MobileAuthUser,
+  isNewUser = false,
+  skipTwoFactor = false,
+): Promise<MobileAuthSuccess | MobileTwoFactorChallenge | MobileAuthFailure> {
+  if (!skipTwoFactor) {
+    const gate = await beginBusinessTwoFactor({
+      subjectId: user.id,
+      ticketKind: 'user',
+      email: user.email,
+      isBusinessAccount: user.isBusinessAccount,
+      businessId: user.businessId,
+    });
+    if (gate.required) {
+      if ('error' in gate) return { success: false, error: gate.error };
+      return {
+        success: true,
+        twoFactorRequired: true,
+        email: gate.email,
+        message: gate.message,
+        ticket: gate.ticket,
+      };
+    }
+  }
+  return {
+    success: true,
+    token: createMobileSessionToken(user.id),
+    user,
+    isNewUser,
+  };
 }
 
 async function loadPublicUser(userId: string): Promise<MobileAuthUser | null> {
@@ -320,7 +361,7 @@ async function ensureUserFromMerchantPhone(
 export async function mobileLoginWithPassword(
   email: string,
   password: string
-): Promise<MobileAuthSuccess | MobileAuthFailure> {
+): Promise<MobileAuthSuccess | MobileTwoFactorChallenge | MobileAuthFailure> {
   const normalizedPassword = password.trim();
   if (!email.trim() || !normalizedPassword) {
     return { success: false, error: 'Email or mobile number and password are required' };
@@ -338,12 +379,9 @@ export async function mobileLoginWithPassword(
   if (!normalizedEmail.includes('@')) {
     const linkedByPhone = await ensureUserFromMerchantPhone(email, normalizedPassword);
     if (linkedByPhone) {
-      return {
-        success: true,
-        token: createMobileSessionToken(linkedByPhone.id),
-        user: linkedByPhone,
-        isNewUser: false,
-      };
+      const publicUser = await loadPublicUser(linkedByPhone.id);
+      if (!publicUser) return { success: false, error: 'Could not load your account.' };
+      return finishLogin(publicUser);
     }
     return { success: false, error: 'No business account found with this mobile number.' };
   }
@@ -368,22 +406,15 @@ export async function mobileLoginWithPassword(
       if (!publicUser) {
         return { success: false, error: 'Could not load your account.' };
       }
-      return {
-        success: true,
-        token: createMobileSessionToken(user.id),
-        user: publicUser,
-      };
+      return finishLogin(publicUser);
     }
 
     // Consumer password failed — accept Business password and sync the User row.
     const linked = await ensureUserFromMerchantEmail(normalizedEmail, normalizedPassword);
     if (linked) {
-      return {
-        success: true,
-        token: createMobileSessionToken(linked.id),
-        user: linked,
-        isNewUser: false,
-      };
+      const publicUser = await loadPublicUser(linked.id);
+      if (!publicUser) return { success: false, error: 'Could not load your account.' };
+      return finishLogin(publicUser);
     }
 
     if (user.authProvider) {
@@ -406,12 +437,9 @@ export async function mobileLoginWithPassword(
   // No User row — try merchant bridge, then classify remaining failures.
   const linked = await ensureUserFromMerchantEmail(normalizedEmail, normalizedPassword);
   if (linked) {
-    return {
-      success: true,
-      token: createMobileSessionToken(linked.id),
-      user: linked,
-      isNewUser: false,
-    };
+    const publicUser = await loadPublicUser(linked.id);
+    if (!publicUser) return { success: false, error: 'Could not load your account.' };
+    return finishLogin(publicUser);
   }
 
   const accountTypes = await lookupEmailAccountTypes(supabase, normalizedEmail);
@@ -484,7 +512,7 @@ export async function mobileRegisterWithPassword(formData: {
 
 export async function mobileLoginWithSupabaseAccessToken(
   accessToken: string
-): Promise<MobileAuthSuccess | MobileAuthFailure> {
+): Promise<MobileAuthSuccess | MobileTwoFactorChallenge | MobileAuthFailure> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anon) {
@@ -514,12 +542,7 @@ export async function mobileLoginWithSupabaseAccessToken(
     return { success: false, error: 'Could not load your account.' };
   }
 
-  return {
-    success: true,
-    token: createMobileSessionToken(sync.userId),
-    user: publicUser,
-    isNewUser: sync.isNewUser,
-  };
+  return finishLogin(publicUser, sync.isNewUser);
 }
 
 export async function mobileGetUserFromToken(
@@ -533,18 +556,14 @@ export async function mobileGetUserFromToken(
 
 export async function mobileAuthSuccessForUserId(
   userId: string,
-  isNewUser = false
-): Promise<MobileAuthSuccess | MobileAuthFailure> {
+  isNewUser = false,
+  options?: { skipTwoFactor?: boolean }
+): Promise<MobileAuthSuccess | MobileTwoFactorChallenge | MobileAuthFailure> {
   const publicUser = await loadPublicUser(userId);
   if (!publicUser) {
     return { success: false, error: 'Could not load your account.' };
   }
-  return {
-    success: true,
-    token: createMobileSessionToken(userId),
-    user: publicUser,
-    isNewUser,
-  };
+  return finishLogin(publicUser, isNewUser, options?.skipTwoFactor);
 }
 
 async function isAllowedAvatarUrl(url: unknown) {
@@ -701,5 +720,9 @@ export async function mobileUpdateProfile(
     return { success: false, error: 'Could not update your profile.' };
   }
 
-  return mobileAuthSuccessForUserId(userId, false);
+  const session = await mobileAuthSuccessForUserId(userId, false, { skipTwoFactor: true });
+  if (!session.success || 'twoFactorRequired' in session) {
+    return { success: false, error: 'Could not update your profile.' };
+  }
+  return session;
 }

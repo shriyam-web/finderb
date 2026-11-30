@@ -13,6 +13,15 @@ type AuthSuccess = {
   token: string;
   user: AuthUser;
   isNewUser?: boolean;
+  twoFactorRequired?: false;
+};
+
+export type AuthTwoFactor = {
+  success: true;
+  twoFactorRequired: true;
+  email: string;
+  message: string;
+  ticket: string;
 };
 
 type AuthFailure = {
@@ -21,7 +30,11 @@ type AuthFailure = {
   suggestedLoginPath?: string;
 };
 
-export type AuthResult = AuthSuccess | AuthFailure;
+export type AuthResult = AuthSuccess | AuthTwoFactor | AuthFailure;
+
+export function isTwoFactorChallenge(result: AuthResult): result is AuthTwoFactor {
+  return result.success === true && result.twoFactorRequired === true;
+}
 
 /**
  * App deep-link AuthSession waits for.
@@ -204,6 +217,10 @@ export async function loginWithPassword(
   password: string,
 ): Promise<AuthResult> {
   return postJson('/api/auth/mobile/login', { email, password });
+}
+
+export async function completeLoginTwoFactor(ticket: string, code: string): Promise<AuthResult> {
+  return postJson('/api/auth/mobile/login/2fa', { ticket, code });
 }
 
 export type PasswordResetRequestResult =
@@ -703,7 +720,21 @@ async function pollTruecallerStatus(requestId: string): Promise<AuthResult> {
         user?: AuthUser;
         error?: string;
         isNewUser?: boolean;
+        twoFactorRequired?: boolean;
+        email?: string;
+        message?: string;
+        ticket?: string;
       };
+
+      if (data.status === 'completed' && data.twoFactorRequired && data.ticket && data.email) {
+        return {
+          success: true,
+          twoFactorRequired: true,
+          email: data.email,
+          message: data.message || `Enter the 6-digit code sent to ${data.email}.`,
+          ticket: data.ticket,
+        };
+      }
 
       if (data.status === 'completed' && data.token && data.user) {
         return {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { AuthAlert, AuthField, PasswordToggle } from '../../components/AuthField';
 import { AuthDivider, SocialAuthButtons } from '../../components/SocialAuthButtons';
 import { bizColors, useBizColors } from '../../constants/businessColors';
@@ -26,14 +27,22 @@ import { setPreferredShell } from '../../lib/preferredShell';
 export default function BusinessLoginScreen() {
   const styles = useStyles();
   const biz = useBizColors();
+  const light = biz.page === '#FFFFFF';
+  const ink = light ? '#000000' : biz.ink;
   const router = useRouter();
-  const { signIn, signInWithGoogle, signInWithTruecaller, signOut } = useAuth();
+  const { user, signIn, signInWithGoogle, signInWithTruecaller, signOut } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<'google' | 'truecaller' | null>(null);
+
+  useEffect(() => {
+    if (!user?.isBusinessAccount) return;
+    void setPreferredShell('business');
+    router.replace('/merchant-welcome');
+  }, [router, user]);
 
   const acceptMerchant = async (account: AuthUser | null | undefined) => {
     if (!account?.isBusinessAccount) {
@@ -62,6 +71,7 @@ export default function BusinessLoginScreen() {
       setError(result.error);
       return;
     }
+    if (result.twoFactorRequired) return;
     await acceptMerchant(result.user);
   };
 
@@ -74,6 +84,7 @@ export default function BusinessLoginScreen() {
         setError(result.error);
         return;
       }
+      if (result.twoFactorRequired) return;
       await acceptMerchant(result.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed. Please try again.');
@@ -89,7 +100,14 @@ export default function BusinessLoginScreen() {
   const bottomPad = useTabScrollPadding(16);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <View style={styles.root}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={light ? ['#D4EAFF', '#EEF6FF', '#FFFFFF'] : ['#2A455C', '#243038', '#1F1C1A']}
+        locations={[0, 0.42, 1]}
+        style={styles.wash}
+      />
+      <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -99,7 +117,7 @@ export default function BusinessLoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.brand}>
+          <View style={styles.topBar}>
             <Pressable
               onPress={() => goBackOrHome(router, '/(tabs)/business')}
               hitSlop={10}
@@ -109,12 +127,15 @@ export default function BusinessLoginScreen() {
             >
               <Ionicons name="chevron-back" size={22} color={biz.ink} />
             </Pressable>
-            <Image
-              source={require('../../assets/fb-mark-240.png')}
-              style={styles.mark}
-              contentFit="contain"
-            />
-            <Text style={styles.brandText}>Business</Text>
+            <View style={[styles.brand, light ? styles.brandLight : styles.brandDark]}>
+              <Image
+                source={require('../../assets/fb-mark-240.png')}
+                style={styles.mark}
+                contentFit="contain"
+              />
+              <Text style={[styles.pipe, { color: light ? '#B7B2AC' : '#8A837C' }]}>|</Text>
+              <Text style={[styles.brandText, { color: ink }]}>Business</Text>
+            </View>
           </View>
           <Text style={styles.title}>Business login</Text>
           <Text style={styles.sub}>
@@ -205,21 +226,35 @@ export default function BusinessLoginScreen() {
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const useStyles = createThemedStyles((colors) => {
   const b = bizColors(colors);
   return {
-  safe: { flex: 1, backgroundColor: b.page },
+  root: { flex: 1, backgroundColor: b.page },
+  wash: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 148,
+  },
+  safe: { flex: 1 },
   flex: { flex: 1 },
   scroll: { paddingHorizontal: 18, paddingTop: 4 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    marginBottom: 18,
+  },
   back: {
     width: 36,
     height: 36,
-    marginLeft: -8,
-    marginRight: -2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -227,14 +262,31 @@ const useStyles = createThemedStyles((colors) => {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginTop: 4,
-    marginBottom: 16,
+    paddingLeft: 8,
+    paddingRight: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  brandLight: {
+    backgroundColor: 'rgba(255,255,255,0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(33,84,129,0.12)',
+  },
+  brandDark: {
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
   mark: { width: 28, height: 28 },
+  pipe: {
+    fontFamily: fonts.medium,
+    fontSize: 20,
+    lineHeight: 24,
+  },
   brandText: {
     fontFamily: fonts.medium,
-    fontSize: 15,
-    color: b.blue,
+    fontSize: 24,
+    lineHeight: 27,
   },
   title: {
     fontFamily: fonts.medium,

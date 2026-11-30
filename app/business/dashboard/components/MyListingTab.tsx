@@ -4,14 +4,17 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
-  HiOutlineArrowTopRightOnSquare,
+  HiOutlineCamera,
   HiOutlineClock,
   HiOutlineEnvelope,
+  HiOutlineEye,
   HiOutlineGlobeAlt,
   HiOutlineMapPin,
+  HiOutlinePaperAirplane,
   HiOutlinePencilSquare,
   HiOutlinePhone,
   HiOutlineShieldCheck,
+  HiCheckCircle,
   HiOutlineStar,
 } from 'react-icons/hi2';
 import { FaFacebook, FaInstagram, FaWhatsapp, FaYoutube } from 'react-icons/fa';
@@ -19,7 +22,6 @@ import { Navigation, Tag } from 'lucide-react';
 import FormattedAbout from '@/components/business/FormattedAbout';
 import StackedPhotoGallery from '@/components/business/StackedPhotoGallery';
 import BusinessProfileOfferBanner from '@/components/business/BusinessProfileOfferBanner';
-import { getBusinessLocationLabel } from '@/lib/businessBreadcrumb';
 import { categoryDisplayTags } from '@/lib/alsoServes';
 import BusinessLocationMap from '@/components/business/BusinessLocationMap';
 import { directionsHref, mapEmbedSrc, phoneHref } from '@/lib/businessContact';
@@ -211,12 +213,6 @@ export default function MyListingTab({
   );
   const displayRating = getPublicReviewRating(reviews);
 
-  const locationLabel = getBusinessLocationLabel({
-    city: profileData.city ?? null,
-    state: profileData.state ?? null,
-    location: profileData.businessAddress ?? '',
-  });
-
   const fullAddress =
     profileData.businessAddress?.trim() ||
     [profileData.city, profileData.state, profileData.country].filter(Boolean).join(', ') ||
@@ -295,7 +291,12 @@ export default function MyListingTab({
               Matches live page
             </span>
           </div>
-          <p className="mt-1 truncate text-lg font-bold text-zinc-900">{businessName}</p>
+          <p className="mt-1 line-clamp-2 text-lg font-bold leading-snug text-zinc-900">
+            {businessName}
+            {profileData.isFinderBVerified ? (
+              <HiCheckCircle className="ml-1 inline align-[-2px] text-emerald-600" size={16} aria-label="Verified" />
+            ) : null}
+          </p>
           <p className="mt-0.5 text-xs text-zinc-500">
             This is how customers see your business on FinderB — including map and location.
           </p>
@@ -322,20 +323,64 @@ export default function MyListingTab({
             </div>
             <span className="text-xs font-medium text-zinc-600">Complete</span>
           </div>
-          {Boolean(profilePictureUrl?.trim()) || images.some((url) => Boolean(url?.trim())) ? (
-            <PreviewProfileLink href={businessProfilePath ?? '/'} className={`${dashboard.btnSecondary} inline-flex items-center gap-1`}>
-              View live
-              <HiOutlineArrowTopRightOnSquare size={14} />
-            </PreviewProfileLink>
-          ) : (
-            <span className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
-              Hidden until photos added
-            </span>
-          )}
-          <button type="button" onClick={onEditProfile} className={dashboard.btnPrimary}>
-            <HiOutlinePencilSquare size={14} />
-            Edit listing
-          </button>
+          {(
+            [
+              {
+                label: 'Preview',
+                icon: HiOutlineEye,
+                wash: 'bg-teal-100 text-teal-800',
+                href: businessProfilePath ?? '/',
+                disabled: !(Boolean(profilePictureUrl?.trim()) || images.some((url) => Boolean(url?.trim()))),
+              },
+              { label: 'Share', icon: HiOutlinePaperAirplane, wash: 'bg-blue-100 text-blue-800' },
+              { label: 'Edit', icon: HiOutlinePencilSquare, wash: 'bg-amber-100 text-amber-800' },
+              { label: 'Photos', icon: HiOutlineCamera, wash: 'bg-violet-100 text-violet-800' },
+            ] as const
+          ).map((action) => {
+            const Icon = action.icon;
+            const className =
+              'group flex min-w-[64px] flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-zinc-800 transition hover:bg-zinc-50 active:scale-95 disabled:opacity-40';
+            const inner = (
+              <>
+                <span className={`flex h-8 w-8 items-center justify-center rounded-lg transition group-hover:scale-105 ${action.wash}`}>
+                  <Icon size={16} />
+                </span>
+                {action.label}
+              </>
+            );
+            if (action.label === 'Preview') {
+              return action.disabled ? (
+                <span key={action.label} className={className} title="Hidden until photos are added">
+                  {inner}
+                </span>
+              ) : (
+                <PreviewProfileLink key={action.label} href={action.href || '/'} className={className}>
+                  {inner}
+                </PreviewProfileLink>
+              );
+            }
+            return (
+              <button
+                key={action.label}
+                type="button"
+                className={className}
+                onClick={() => {
+                  if (action.label === 'Edit') onEditProfile();
+                  if (action.label === 'Photos') onOpenSettingsField?.('media');
+                  if (action.label === 'Share') {
+                    const url = `${window.location.origin}${businessProfilePath || ''}`;
+                    if (navigator.share) {
+                      void navigator.share({ title: businessName, url }).catch(() => undefined);
+                      return;
+                    }
+                    void navigator.clipboard.writeText(url);
+                  }
+                }}
+              >
+                {inner}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -362,7 +407,12 @@ export default function MyListingTab({
               />
 
               <div className="flex flex-col gap-2 md:border-l md:border-zinc-100 md:pl-6">
-                <h2 className="text-xl font-bold leading-snug text-[#27272A] sm:text-2xl">{businessName}</h2>
+                <h2 className="line-clamp-2 text-xl font-bold leading-snug text-[#27272A] sm:text-2xl">
+                  {businessName}
+                  {profileData.isFinderBVerified ? (
+                    <HiCheckCircle className="ml-1.5 inline align-[-3px] text-emerald-600" size={20} aria-label="Verified" />
+                  ) : null}
+                </h2>
 
                 {categoryDisplayTags(profileData.category).length ? (
                   <div className="flex flex-wrap gap-1.5">
@@ -376,8 +426,6 @@ export default function MyListingTab({
                     ))}
                   </div>
                 ) : null}
-
-                {locationLabel && <p className="text-sm text-zinc-600">{locationLabel}</p>}
 
                 {(() => {
                   const label = formatEstablishmentYearsLabel(profileData.yearsInBusiness);

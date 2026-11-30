@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { syncOAuthUserToAppSession } from '@/lib/auth/syncOAuthUser.server';
-import { openMerchantPortalForUser } from '@/lib/auth/merchantPortal.server';
+import { isTwoFactorHold, openMerchantPortalForUser } from '@/lib/auth/merchantPortal.server';
 import { userNeedsMobile } from '@/lib/auth/phoneVerify.server';
 import { VERIFY_MOBILE_PATH } from '@/lib/mobileGate';
 import {
@@ -54,6 +54,15 @@ export async function GET(request: Request) {
 
   const merchantLogin = isMerchantPortalPath(next);
   const linked = await openMerchantPortalForUser(syncResult.userId);
+  if (linked && isTwoFactorHold(linked)) {
+    if (linked.error || !linked.ticket) {
+      return NextResponse.redirect(
+        `${origin}/business/login?error=${encodeURIComponent(linked.error || 'Could not email the sign-in code.')}`,
+      );
+    }
+    const params = new URLSearchParams({ ticket: linked.ticket, email: linked.email || '' });
+    return NextResponse.redirect(`${origin}/business/login?${params.toString()}`);
+  }
   if (merchantLogin && !linked) {
     const message =
       'This Google account is not linked to a FinderB business. Register your business, or sign in with your work email.';

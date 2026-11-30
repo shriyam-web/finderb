@@ -69,6 +69,7 @@ import { getBusinessProfilePath } from '@/lib/businessSlug';
 import { broadcastIsHeld, broadcastTargetsMerchants } from '@/lib/broadcastAudience';
 import { buildGoogleMapsUrl } from '@/lib/googleMapsLocation';
 import { pickPublicBusinessEmail } from '@/lib/placeholderEmail';
+import { loadBusinessLoginSecurity } from '@/lib/auth/businessLoginSecurity.server';
 import { extractIndianMobileDigits } from '@/lib/indianPhone';
 import { ABOUT_BUSINESS_MAX_WORDS } from '@/lib/businessAbout';
 import {
@@ -510,6 +511,19 @@ async function overview(businessId: string) {
         mobileVerified: Boolean(business.mobileVerified),
       }),
       createdAt: (business.createdAt as string) || null,
+      ...(await (async () => {
+        const security = await loadBusinessLoginSecurity(
+          businessId,
+          pickPublicBusinessEmail(business.workEmail as string, business.email as string) || '',
+          extractIndianMobileDigits(business.mobile) || '',
+        );
+        return {
+          signInMethod: security.method,
+          signInMethodLabel: security.label,
+          hasPassword: security.hasPassword,
+          twoFactorEnabled: security.twoFactorEnabled,
+        };
+      })()),
     },
     profile: profileOf(business),
     photos,
@@ -1151,6 +1165,25 @@ export async function runConsoleAction(userId: string, businessId: string, body:
       return confirmMerchantOwnerMobileCode(body.value, String(body.code || '').trim());
     case 'changePassword':
       return changePassword(businessId, body);
+    case 'requestPasswordOtp':
+      return (await import('@/lib/auth/businessLoginSecurity.server')).requestBusinessPasswordOtp(businessId);
+    case 'confirmPasswordOtp':
+      return (await import('@/lib/auth/businessLoginSecurity.server')).confirmBusinessPasswordOtp(
+        businessId,
+        String(body.code || ''),
+      );
+    case 'saveLoginPassword':
+      return (await import('@/lib/auth/businessLoginSecurity.server')).saveBusinessLoginPassword(
+        businessId,
+        String(body.proof || ''),
+        String(body.password || ''),
+        String(body.confirm || ''),
+      );
+    case 'setTwoFactor':
+      return (await import('@/lib/auth/businessLoginSecurity.server')).setBusinessTwoFactor(
+        businessId,
+        Boolean(body.enabled),
+      );
     case 'verifyKyb': {
       const method = body.method;
       if (method !== 'pan' && method !== 'udyam' && method !== 'gstin') {

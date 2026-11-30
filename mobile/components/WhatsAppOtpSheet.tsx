@@ -89,6 +89,10 @@ export function WhatsAppOtpSheet({ visible, audience, onClose, onSuccess }: Prop
       setCode('');
       return;
     }
+    if (result.twoFactorRequired) {
+      onClose();
+      return;
+    }
     onSuccess(result.user);
   };
 

@@ -130,10 +130,35 @@ export function withBusinessProfile<
 export const BUSINESS_PROFILE_LOCKED_MESSAGE =
   'This is a business account. Update the name, email, mobile and photo from your business dashboard.';
 
+export type MerchantTwoFactorHold = {
+  twoFactorRequired: true;
+  email?: string;
+  message?: string;
+  ticket?: string;
+  error?: string;
+};
+
+function isTwoFactorHold(value: LinkedBusiness | MerchantTwoFactorHold): value is MerchantTwoFactorHold {
+  return 'twoFactorRequired' in value && value.twoFactorRequired === true;
+}
+
+async function holdForTwoFactor(businessId: string): Promise<MerchantTwoFactorHold | null> {
+  const { beginBusinessTwoFactor } = await import('@/lib/auth/businessLoginSecurity.server');
+  const gate = await beginBusinessTwoFactor({
+    subjectId: businessId,
+    ticketKind: 'business',
+    businessId,
+    isBusinessAccount: true,
+  });
+  if (!gate.required) return null;
+  if ('error' in gate) return { twoFactorRequired: true, error: gate.error };
+  return { twoFactorRequired: true, email: gate.email, message: gate.message, ticket: gate.ticket };
+}
+
 /** Open the website merchant panel session when this user owns a business. */
 export async function openMerchantPortalForUser(
   userId: string,
-): Promise<LinkedBusiness | null> {
+): Promise<LinkedBusiness | MerchantTwoFactorHold | null> {
   const { data: user } = await (await db())
     .from('User')
     .select('email, phone')
@@ -145,12 +170,18 @@ export async function openMerchantPortalForUser(
   const phone = (user as { phone?: string | null }).phone;
   const owned = await findBusinessForIdentity({ email, phone }, { includeTeam: false });
   if (owned) {
+    const hold = await holdForTwoFactor(owned.id);
+    if (hold) return hold;
     await setBusinessSessionCookie(owned.id);
     return owned;
   }
   const { findActiveTeamMembership } = await import('@/lib/businessTeam/teamInvites.server');
   const team = await findActiveTeamMembership({ email, phone });
   if (!team) return null;
+  const hold = await holdForTwoFactor(team.business.id);
+  if (hold) return hold;
   await setBusinessSessionCookie(team.business.id, { teamMemberId: team.memberId });
   return team.business;
 }
+
+export { isTwoFactorHold };

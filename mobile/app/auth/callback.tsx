@@ -22,10 +22,16 @@ export default function AuthCallbackScreen() {
   const styles = useStyles();
   const router = useRouter();
   const routeParams = useLocalSearchParams<Record<(typeof CALLBACK_PARAMS)[number], string>>();
-  const { applyAuthResult } = useAuth();
+  const { applyAuthResult, user } = useAuth();
   const [message, setMessage] = useState('Finishing sign-in…');
+  const [awaitingCode, setAwaitingCode] = useState(false);
   const started = useRef(false);
   const mounted = useRef(true);
+
+  useEffect(() => {
+    if (!awaitingCode || !user) return;
+    router.replace(user.isBusinessAccount ? '/merchant-welcome' : '/(tabs)/home');
+  }, [awaitingCode, router, user]);
 
   useEffect(() => {
     mounted.current = true;
@@ -100,8 +106,17 @@ export default function AuthCallbackScreen() {
           return;
         }
 
-        await applyAuthResult(result);
-        leave(result.user.isBusinessAccount ? '/merchant-welcome' : '/(tabs)/home');
+        const applied = await applyAuthResult(result);
+        if (applied.success && applied.twoFactorRequired) {
+          if (mounted.current) setMessage(applied.message || 'Enter the code sent to your email.');
+          setAwaitingCode(true);
+          return;
+        }
+        if (!applied.success) {
+          await fail(applied.error || 'Could not complete sign-in.');
+          return;
+        }
+        leave(applied.user.isBusinessAccount ? '/merchant-welcome' : '/(tabs)/home');
       } catch (error) {
         await fail('Could not complete sign-in.');
       }

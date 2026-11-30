@@ -22,12 +22,19 @@ export async function sendEmailOtpEmail(
 
   const userFacing = purposeLabel === 'user';
   const account = userFacing || purposeLabel === 'account';
+  const login = purposeLabel === 'login';
   const logoSrc = 'https://finderb.com/brands/fb-mark-240.png';
   const logoAlt = userFacing ? 'FinderB' : 'FinderB Business';
-  const headline = account ? 'Confirm your email' : 'Confirm your business email';
-  const lead = account
-    ? 'Enter this code in FinderB to save this address on your account.'
-    : 'Thank you for registering your business with FinderB. Enter this code in the app to verify your email and continue.';
+  const headline = login
+    ? 'Your FinderB sign-in code'
+    : account
+      ? 'Confirm your email'
+      : 'Confirm your business email';
+  const lead = login
+    ? 'Enter this code to finish signing in to FinderB Business. If you did not try to sign in, you can ignore this email.'
+    : account
+      ? 'Enter this code in FinderB to save this address on your account.'
+      : 'Thank you for registering your business with FinderB. Enter this code in the app to verify your email and continue.';
   const subject = `${digits} is your FinderB code`;
   const text = [
     'FinderB',

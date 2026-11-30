@@ -28,6 +28,7 @@ import { askStorefrontPreview } from '../../../lib/consoleNav';
 import { shareMessage } from '../../../lib/shareMessage';
 import { isFailure } from '../../../lib/merchantConsoleApi';
 import { AlsoServesPicker } from '../../../components/console/AlsoServesPicker';
+import { SignInSecurity } from '../../../components/console/SignInSecurity';
 
 function categoryTags(value?: string | null) {
   const tags: string[] = [];
@@ -58,6 +59,7 @@ function ListingBody({ o }: { o: ConsoleOverview }) {
   const pct = o.completion.percent;
   const publicUrl = `${PUBLIC_SITE}${o.business.profilePath}`;
   const photoCount = o.photos.images.length;
+  const categories = categoryTags(o.business.category);
   const missing = o.completion.missing.length;
 
   const share = () =>
@@ -246,28 +248,43 @@ function ListingBody({ o }: { o: ConsoleOverview }) {
 
       <Section title="Needs FinderB approval">
         <Panel flush>
-          <Row
-            icon="pricetag-outline"
-            label="Category"
+          <Pressable
             onPress={() => router.push('/business-console/account')}
-            right={
-              <View style={styles.categoryTagWrap}>
-                {(categoryTags(o.business.category).length ? categoryTags(o.business.category) : ['Not set']).map((tag) => (
-                  <View key={tag} style={styles.miniTag}>
-                    <Text style={styles.miniTagText}>{tag}</Text>
+            style={({ pressed }) => [styles.categoryBlock, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={`Category, ${categories.join(', ') || 'Not set'}`}
+          >
+            <View style={styles.categoryHead}>
+              <View style={styles.sectionIcon}>
+                <Ionicons name="pricetag-outline" size={18} color={c.accent} />
+              </View>
+              <Text style={[styles.sectionTitle, styles.flex]}>Category</Text>
+              <Ionicons name="chevron-forward" size={18} color={c.faint} />
+            </View>
+            {categories.length ? (
+              <View style={styles.tagWrap}>
+                {categories.map((tag) => (
+                  <View key={tag} style={styles.chip}>
+                    <Text style={styles.chipText}>{tag}</Text>
                   </View>
                 ))}
               </View>
-            }
-          />
-          <View style={styles.alsoBtnWrap}>
-            <Btn
-              small
-              tone="outline"
-              label="Business works in more categories? Add it here."
-              onPress={() => setAlsoOpen(true)}
-            />
-          </View>
+            ) : (
+              <Text style={styles.sectionSummary}>Not set</Text>
+            )}
+          </Pressable>
+          <Pressable
+            onPress={() => setAlsoOpen(true)}
+            style={({ pressed }) => [styles.alsoRow, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Add more categories"
+          >
+            <View style={styles.flex}>
+              <Text style={styles.sectionTitle}>More categories</Text>
+              <Text style={styles.sectionSummary}>Add other work you do in this category</Text>
+            </View>
+            <Ionicons name="add-circle-outline" size={20} color={c.accent} />
+          </Pressable>
           <Row
             icon="document-text-outline"
             label="Legal business name"
@@ -283,6 +300,14 @@ function ListingBody({ o }: { o: ConsoleOverview }) {
           />
         </Panel>
       </Section>
+
+      <SignInSecurity
+        business={o.business}
+        isOwner={isOwner}
+        run={run}
+        notify={notify}
+        refresh={refresh}
+      />
 
       {isOwner ? (
         <Section title="Delete account">
@@ -405,15 +430,17 @@ const useStyles = createConsoleStyles((c) => ({
     backgroundColor: c.sunken,
   },
   copyText: { fontFamily: fonts.semiBold, fontSize: 12.5, color: c.ink },
-  categoryTagWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, maxWidth: 180, justifyContent: 'flex-end' },
-  miniTag: {
-    borderRadius: 999,
-    backgroundColor: c.sunken,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+  categoryBlock: { paddingHorizontal: 16, paddingTop: 13, paddingBottom: 14 },
+  categoryHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  alsoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderTopWidth: 0.5,
+    borderTopColor: c.line,
   },
-  miniTagText: { fontFamily: fonts.semiBold, fontSize: 11, color: c.ink },
-  alsoBtnWrap: { paddingHorizontal: 14, paddingBottom: 12 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   photos: {
     padding: 8,
@@ -457,6 +484,7 @@ const useStyles = createConsoleStyles((c) => ({
   sectionSummary: { marginTop: 2, fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   tagWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   chip: {
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,

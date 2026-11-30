@@ -8,14 +8,18 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  completeLoginTwoFactor,
   fetchSessionUser,
+  isTwoFactorChallenge,
   loginWithGoogle,
   loginWithPassword,
   loginWithTruecaller,
   registerWithPassword,
   updateMobileProfile,
   type AuthResult,
+  type AuthTwoFactor,
 } from '../lib/authApi';
+import { LoginTwoFactorSheet } from '../components/LoginTwoFactorSheet';
 import { clearGuestMode } from '../lib/onboarding';
 import {
   clearSession,
@@ -131,8 +135,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const [pendingTwoFactor, setPendingTwoFactor] = useState<AuthTwoFactor | null>(null);
+
   const applySuccess = useCallback(async (result: AuthResult, announceRole = false): Promise<AuthResult> => {
     if (!result.success) return result;
+    if (isTwoFactorChallenge(result)) {
+      setPendingTwoFactor(result);
+      return result;
+    }
     try {
       await saveSession(result.token, result.user);
     } catch {
@@ -186,7 +196,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, loading, loginRoleNotice, clearLoginRoleNotice, applySuccess, refresh],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const submitTwoFactor = useCallback(
+    async (code: string) => {
+      if (!pendingTwoFactor) return { success: false as const, error: 'Sign in again.' };
+      const result = await completeLoginTwoFactor(pendingTwoFactor.ticket, code);
+      const applied = await applySuccess(result, true);
+      if (applied.success && !isTwoFactorChallenge(applied)) setPendingTwoFactor(null);
+      return applied;
+    },
+    [pendingTwoFactor, applySuccess],
+  );
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      <LoginTwoFactorSheet
+        pending={pendingTwoFactor}
+        onSubmit={submitTwoFactor}
+        onDismiss={() => setPendingTwoFactor(null)}
+      />
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

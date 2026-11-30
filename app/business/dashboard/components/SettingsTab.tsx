@@ -81,6 +81,7 @@ import { ContactVerifyCard, type VerifiedContact } from './MerchantContactVerify
 import OwnerMobileVerify from './OwnerMobileVerify';
 import { pickPublicBusinessEmail } from '@/lib/placeholderEmail';
 import { isBusinessWhatsappVerified } from '@/lib/unverifiedContact';
+import BusinessSignInPanel from './BusinessSignInPanel';
 import {
   businessHasPublicPhoto,
   syncBusinessImagesWithCover,
@@ -1473,6 +1474,11 @@ export default function SettingsTab({
         return (
           <section key={section.id}>
             <h2 className={dashboard.sectionTitle}>{section.title}</h2>
+            {section.id === 'account' && isOwner && business?.id ? (
+              <div className={`mt-2 overflow-hidden ${dashboard.surface}`}>
+                <BusinessSignInPanel businessId={business.id} />
+              </div>
+            ) : null}
             <ul className={`mt-2 ${dashboard.surface}`}>
               {sectionFields.map((field) => {
                 const isMissing = checkIsMissing(field);

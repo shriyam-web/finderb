@@ -10,7 +10,7 @@ import { mobileAuthSuccessForUserId } from '@/lib/auth/mobileAuth.server';
 import { isValidTruecallerRequestId } from '@/lib/auth/truecallerConfig';
 import { getTruecallerAuthRequest } from '@/lib/auth/truecallerPendingStore.server';
 import { setUserSessionCookie } from '@/lib/security/session';
-import { openMerchantPortalForUser } from '@/lib/auth/merchantPortal.server';
+import { isTwoFactorHold, openMerchantPortalForUser } from '@/lib/auth/merchantPortal.server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -47,6 +47,15 @@ export async function GET(request: Request) {
             error: auth.error,
           });
         }
+        if ('twoFactorRequired' in auth) {
+          return NextResponse.json({
+            status: 'completed',
+            twoFactorRequired: true,
+            email: auth.email,
+            message: auth.message,
+            ticket: auth.ticket,
+          });
+        }
         return NextResponse.json({
           status: 'completed',
           token: auth.token,
@@ -59,6 +68,19 @@ export async function GET(request: Request) {
       const merchantLogin = isMerchantPortalPath(redirectPath);
       if (!merchantLogin) await setUserSessionCookie(record.userId);
       const linked = await openMerchantPortalForUser(record.userId);
+      if (linked && isTwoFactorHold(linked)) {
+        if (linked.error || !linked.ticket) {
+          return NextResponse.json({
+            status: 'error',
+            error: linked.error || 'Could not email the sign-in code.',
+          });
+        }
+        const params = new URLSearchParams({ ticket: linked.ticket, email: linked.email || '' });
+        return NextResponse.json({
+          status: 'completed',
+          redirectUrl: `/business/login?${params.toString()}`,
+        });
+      }
       if (merchantLogin && !linked) {
         return NextResponse.json({
           status: 'error',

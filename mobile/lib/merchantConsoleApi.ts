@@ -154,6 +154,10 @@ export type ConsoleBusiness = {
   mobileVerified: boolean;
   whatsappVerified: boolean;
   createdAt: string | null;
+  signInMethod?: 'google' | 'truecaller' | 'whatsapp' | 'password' | 'unknown';
+  signInMethodLabel?: string;
+  hasPassword?: boolean;
+  twoFactorEnabled?: boolean;
 };
 
 export type ConsoleOverview = {

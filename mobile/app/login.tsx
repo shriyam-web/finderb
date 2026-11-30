@@ -12,25 +12,24 @@ import {
   Text,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthAlert } from '../components/AuthField';
-import { LoginHeroArt } from '../components/LoginHeroArt';
+import { AuthSkyHeader } from '../components/AuthSkyHeader';
+import { useAuthScale } from '../components/authScale';
+import { FinderBLogo } from '../components/BrandMark';
 import { SocialAuthButtons } from '../components/SocialAuthButtons';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { fonts } from '../constants/typography';
 import { useBottomInset } from '../hooks/useAppSafeArea';
 import { goBackOrHome } from '../lib/navigation';
 import { createThemedStyles } from '../hooks/useThemedStyles';
-import { markGuestMode } from '../lib/onboarding';
+import { markGuestMode, passLaunchLogin } from '../lib/onboarding';
 import { SITE_URL } from '../lib/supabase';
 import { getStoredToken, getStoredUser, type AuthUser } from '../lib/session';
 
 export default function LoginScreen() {
-  const { colors, gradients, isDark } = useTheme();
   const styles = useStyles();
+  const type = useAuthScale();
   const router = useRouter();
   const { returnTo, fromPrompt } = useLocalSearchParams<{
     returnTo?: string;
@@ -88,6 +87,7 @@ export default function LoginScreen() {
   }, [user]);
 
   const skipAsGuest = async () => {
+    passLaunchLogin();
     await markGuestMode();
     if (fromPrompt === '1') {
       goBackOrHome(router);
@@ -110,6 +110,7 @@ export default function LoginScreen() {
     setSocialLoading(kind);
     try {
       const result = kind === 'google' ? await signInWithGoogle() : await signInWithTruecaller();
+      if (result.success && result.twoFactorRequired) return;
       if (result.success) {
         finishOk(result.user);
         return;
@@ -139,42 +140,20 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style={colors.statusBarStyle} />
-      <LinearGradient
-        colors={[...gradients.warmWash]}
-        locations={[0, 0.45, 1]}
-        start={{ x: 0.15, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <LinearGradient
-        colors={[
-          isDark ? 'rgba(249,184,100,0.14)' : 'rgba(249,184,100,0.22)',
-          'transparent',
-          isDark ? 'rgba(15,118,110,0.1)' : 'rgba(15,118,110,0.08)',
-        ]}
-        locations={[0, 0.5, 1]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
+      <StatusBar style="dark" />
 
-      <SafeAreaView style={styles.safeTop} edges={['top']}>
-        <View style={styles.skipRow}>
+      <AuthSkyHeader
+        corner={
           <Pressable
             onPress={() => void skipAsGuest()}
             style={({ pressed }) => [styles.skipBtn, pressed && styles.pressed]}
             hitSlop={8}
             accessibilityLabel="Skip login"
           >
-            <Text style={styles.skipText}>Skip</Text>
+            <Text style={[styles.skipText, { fontSize: type.skip }]}>Skip</Text>
           </Pressable>
-        </View>
-        <View style={styles.hero}>
-          <LoginHeroArt />
-        </View>
-      </SafeAreaView>
+        }
+      />
 
       <KeyboardAvoidingView
         style={styles.sheetFlex}
@@ -185,6 +164,7 @@ export default function LoginScreen() {
           style={[
             styles.sheet,
             {
+              marginTop: type.overlap,
               paddingBottom: bottomInset,
               opacity: sheetFade,
               transform: [{ translateY: sheetRise }],
@@ -193,6 +173,7 @@ export default function LoginScreen() {
         >
           <ScrollView
             ref={formScrollRef}
+            style={styles.sheetBody}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
@@ -203,8 +184,8 @@ export default function LoginScreen() {
             contentInsetAdjustmentBehavior="automatic"
           >
             <View style={styles.sheetHandle} />
-            <Text style={styles.headline}>Welcome back</Text>
-            <Text style={styles.subhead}>
+            <Text style={[styles.headline, { fontSize: type.headline, lineHeight: type.headlineLine }]}>Welcome to FinderB</Text>
+            <Text style={[styles.subhead, { fontSize: type.subhead }]}>
               Pick up your saved places, reviews, and local searches.
             </Text>
 
@@ -217,6 +198,7 @@ export default function LoginScreen() {
             <SocialAuthButtons
               mode="login"
               audience="user"
+              density={type.compact ? 'compact' : 'regular'}
               loading={socialLoading}
               disabled={busy}
               onGoogle={() => void handleGoogle()}
@@ -224,6 +206,37 @@ export default function LoginScreen() {
               onBeforeWhatsApp={requireAgreement}
               onWhatsAppSuccess={(account) => finishOk(account)}
             />
+
+            <View style={styles.underButtons}>
+              <View style={styles.footerRow}>
+                <Text style={[styles.footerText, { fontSize: type.footer, lineHeight: type.footerLine }]}>New User? </Text>
+                <Pressable onPress={() => router.push('/signup')} hitSlop={6}>
+                  <Text style={[styles.accountLink, { fontSize: type.footer }]}>Create FinderB account</Text>
+                </Pressable>
+              </View>
+            </View>
+          </ScrollView>
+
+          <View style={styles.bottomBlock}>
+            <Pressable
+              onPress={() => {
+                passLaunchLogin();
+                router.replace('/(tabs)/business' as never);
+              }}
+              hitSlop={6}
+              accessibilityRole="link"
+              accessibilityLabel="Grow your business, login or register"
+              style={[styles.businessLine, { paddingVertical: type.businessPad }]}
+            >
+              <View style={styles.businessBrand}>
+                <FinderBLogo size={type.mark} />
+                <Text style={[styles.businessWord, { fontSize: type.business }]}>Business</Text>
+              </View>
+              <Text style={[styles.footerText, { fontSize: type.footer, lineHeight: type.footerLine }]}>
+                Grow your business?{' '}
+                <Text style={[styles.businessLink, { fontSize: type.footer }]}>Login / Register</Text>
+              </Text>
+            </Pressable>
 
             <View style={styles.termsRow}>
               <Pressable
@@ -237,25 +250,18 @@ export default function LoginScreen() {
                   {agreed ? <Text style={styles.checkMark}>✓</Text> : null}
                 </View>
               </Pressable>
-              <Text style={styles.termsText} onPress={() => setAgreed((v) => !v)}>
+              <Text style={[styles.termsText, { fontSize: type.terms, lineHeight: type.termsLine }]} onPress={() => setAgreed((v) => !v)}>
                 I agree to the{' '}
-                <Text style={styles.link} onPress={() => openLink('/terms')}>
+                <Text style={[styles.link, { fontSize: type.terms }]} onPress={() => openLink('/terms')}>
                   Terms and Conditions
                 </Text>{' '}
                 and{' '}
-                <Text style={styles.link} onPress={() => openLink('/privacy')}>
+                <Text style={[styles.link, { fontSize: type.terms }]} onPress={() => openLink('/privacy')}>
                   Privacy Policy
                 </Text>
               </Text>
             </View>
-
-            <View style={styles.footerRow}>
-              <Text style={styles.footerText}>New here? </Text>
-              <Pressable onPress={() => router.push('/signup')} hitSlop={6}>
-                <Text style={styles.footerLink}>Create account</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
+          </View>
         </Animated.View>
       </KeyboardAvoidingView>
     </View>
@@ -265,28 +271,19 @@ export default function LoginScreen() {
 const useStyles = createThemedStyles((colors) => ({
   root: {
     flex: 1,
-    backgroundColor: colors.canvasWarm,
-  },
-  safeTop: {
-    flex: 0.34,
-  },
-  skipRow: {
-    alignItems: 'flex-end',
-    paddingHorizontal: 18,
-    paddingTop: 4,
+    backgroundColor: '#E8F4FF',
   },
   skipBtn: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 999,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
   },
   skipText: {
-    fontFamily: fonts.semiBold,
-    fontSize: 13,
-    color: colors.heading,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(15, 40, 70, 0.55)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   hero: {
     flex: 1,
@@ -304,7 +301,7 @@ const useStyles = createThemedStyles((colors) => ({
     color: colors.heading,
   },
   sheetFlex: {
-    flex: 0.66,
+    flex: 1,
   },
   sheetFlexExpanded: {
     flex: 1,
@@ -314,9 +311,9 @@ const useStyles = createThemedStyles((colors) => ({
     backgroundColor: colors.surface,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
-    marginTop: -18,
+    marginTop: -16,
     paddingHorizontal: 22,
-    paddingTop: 10,
+    paddingTop: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     shadowColor: colors.ink,
@@ -325,9 +322,20 @@ const useStyles = createThemedStyles((colors) => ({
     shadowOffset: { width: 0, height: -8 },
     elevation: 16,
   },
+  sheetBody: {
+    flex: 1,
+  },
   sheetScroll: {
-    paddingBottom: 48,
+    paddingBottom: 4,
     flexGrow: 1,
+  },
+  bottomBlock: {
+    gap: 6,
+    paddingTop: 2,
+  },
+  underButtons: {
+    marginTop: 4,
+    gap: 8,
   },
   sheetScrollForm: {
     paddingBottom: 160,
@@ -338,22 +346,22 @@ const useStyles = createThemedStyles((colors) => ({
     height: 4,
     borderRadius: 2,
     backgroundColor: colors.borderStrong,
-    marginBottom: 16,
+    marginBottom: 6,
     opacity: 0.7,
   },
   headline: {
     fontFamily: fonts.extraBold,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 19,
+    lineHeight: 24,
     letterSpacing: -0.4,
     color: colors.heading,
     textAlign: 'center',
   },
   subhead: {
-    marginTop: 6,
-    marginBottom: 18,
+    marginTop: 2,
+    marginBottom: 14,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 13,
     color: colors.textMuted,
     textAlign: 'center',
   },
@@ -365,14 +373,12 @@ const useStyles = createThemedStyles((colors) => ({
     alignItems: 'center',
     gap: 10,
     justifyContent: 'center',
-    marginTop: 18,
-    marginBottom: 14,
     paddingHorizontal: 4,
   },
   checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 5,
+    width: 16,
+    height: 16,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     alignItems: 'center',
@@ -385,19 +391,20 @@ const useStyles = createThemedStyles((colors) => ({
   },
   checkMark: {
     color: colors.frost,
-    fontSize: 12,
+    fontSize: 10,
     fontFamily: fonts.bold,
-    lineHeight: 14,
+    lineHeight: 12,
   },
   termsText: {
     flexShrink: 1,
     fontFamily: fonts.medium,
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: 11,
+    lineHeight: 15,
     color: colors.textMuted,
   },
   link: {
     fontFamily: fonts.semiBold,
+    fontSize: 11,
     color: colors.heading,
     textDecorationLine: 'underline',
   },
@@ -435,17 +442,44 @@ const useStyles = createThemedStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 14,
-    marginBottom: 8,
+    flexWrap: 'wrap',
+  },
+  businessLine: {
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#C5D4EA',
+    backgroundColor: '#FFFFFF',
+  },
+  businessBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  businessWord: {
+    fontFamily: fonts.semiBold,
+    fontSize: 14,
+    letterSpacing: -0.2,
+    color: colors.heading,
   },
   footerText: {
     fontFamily: fonts.regular,
     fontSize: 13,
+    lineHeight: 18,
     color: colors.textMuted,
+    textAlign: 'center',
   },
-  footerLink: {
+  accountLink: {
     fontFamily: fonts.semiBold,
-    color: colors.brand,
+    color: '#2563EB',
+    fontSize: 13,
+  },
+  businessLink: {
+    fontFamily: fonts.semiBold,
+    color: '#1D4ED8',
     fontSize: 13,
   },
   pressed: { opacity: 0.9 },

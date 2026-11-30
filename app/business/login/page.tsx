@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
-import { loginBusiness } from '@/app/actions/business';
+import { confirmBusinessLoginTwoFactor, loginBusiness } from '@/app/actions/business';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AuthRedirectScreen from '@/components/auth/AuthRedirectScreen';
 import SocialAuthButtons from '@/components/auth/SocialAuthButtons';
@@ -39,6 +39,9 @@ function supportLoginErrorMessage(raw: string): string {
 export default function BusinessLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [ticket, setTicket] = useState('');
+  const [code, setCode] = useState('');
+  const [notice, setNotice] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -50,6 +53,12 @@ export default function BusinessLoginPage() {
   useEffect(() => {
     const fromQuery = supportLoginErrorMessage(searchParams.get('error') || '');
     if (fromQuery) setError(fromQuery);
+    const fromTicket = searchParams.get('ticket') || '';
+    if (fromTicket) {
+      setTicket(fromTicket);
+      const mailed = searchParams.get('email') || '';
+      setNotice(mailed ? `Enter the 6-digit code sent to ${mailed}.` : 'Enter the 6-digit code sent to your email.');
+    }
   }, [searchParams]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -65,6 +74,12 @@ export default function BusinessLoginPage() {
 
     try {
       const result = await loginBusiness(email, password);
+
+      if (result.success && result.twoFactorRequired && result.ticket) {
+        setTicket(result.ticket);
+        setNotice(result.message || 'Enter the 6-digit code sent to your email.');
+        return;
+      }
 
       if (result.success) {
         const params = new URLSearchParams();
@@ -102,6 +117,44 @@ export default function BusinessLoginPage() {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred';
       setError(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const finishTwoFactor = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (code.trim().length < 6) {
+      setError('Enter the 6-digit code from your email.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const result = await confirmBusinessLoginTwoFactor(ticket, code.trim());
+      if (!result.success) {
+        setError(result.error || 'That code is incorrect or expired.');
+        return;
+      }
+      const params = new URLSearchParams();
+      if (result.businessId) params.set('id', result.businessId);
+      if (result.businessId && !hasCompletedBusinessOnboarding(result.businessId)) {
+        markNewBusinessOnboarding();
+        params.set('welcome', '1');
+      }
+      const qs = params.toString();
+      const destination = withLoginRole(
+        qs ? `/business/dashboard?${qs}` : '/business/dashboard',
+        'business',
+      );
+      if (typeof window !== 'undefined') {
+        markLoginRole('business');
+        window.dispatchEvent(new CustomEvent('finderb-session-change', { detail: { type: 'business' } }));
+      }
+      router.refresh();
+      router.replace(destination);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not finish sign-in.');
     } finally {
       setLoading(false);
     }
@@ -193,7 +246,26 @@ export default function BusinessLoginPage() {
                     </div>
                   )}
 
-                  <form onSubmit={handleLogin} className="space-y-4">
+                  {ticket ? (
+                    <form onSubmit={finishTwoFactor} className="space-y-4">
+                      <p className="text-sm leading-relaxed text-[#3d4f63]">{notice}</p>
+                      <MerchantAuthField
+                        id="login-code"
+                        label="Email code"
+                        type="text"
+                        value={code}
+                        onChange={setCode}
+                        placeholder="6-digit code"
+                        icon={Mail}
+                        autoComplete="one-time-code"
+                      />
+                      <MerchantAuthSubmitButton type="submit" loading={loading}>
+                        Continue
+                      </MerchantAuthSubmitButton>
+                    </form>
+                  ) : null}
+
+                  <form onSubmit={handleLogin} className={ticket ? 'hidden' : 'space-y-4'}>
                     <MerchantAuthField
                       id="email"
                       label="Email or mobile number"

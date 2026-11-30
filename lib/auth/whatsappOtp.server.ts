@@ -10,6 +10,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { mobileAuthSuccessForUserId } from '@/lib/auth/mobileAuth.server';
 import {
   findBusinessForIdentity,
+  isTwoFactorHold,
   openMerchantPortalForUser,
 } from '@/lib/auth/merchantPortal.server';
 import {
@@ -325,6 +326,13 @@ export async function completeWhatsAppLogin(input: {
     const merchantLogin = audience === 'business' || isMerchantPortalPath(redirectPath);
     if (!merchantLogin) await setUserSessionCookie(established.userId);
     const linked = await openMerchantPortalForUser(established.userId);
+    if (linked && isTwoFactorHold(linked)) {
+      if (linked.error || !linked.ticket) {
+        return { success: false, error: linked.error || 'Could not email the sign-in code.' };
+      }
+      const params = new URLSearchParams({ ticket: linked.ticket, email: linked.email || '' });
+      return { success: true, redirectUrl: `/business/login?${params.toString()}` };
+    }
     if (merchantLogin && !linked) {
       return {
         success: false,
@@ -342,7 +350,7 @@ export async function completeWhatsAppLogin(input: {
   }
 
   const auth = await mobileAuthSuccessForUserId(established.userId, established.isNewUser);
-  if (!auth.success) return auth;
+  if (!auth.success || 'twoFactorRequired' in auth) return auth;
   if (audience === 'business' && !auth.user.isBusinessAccount) {
     const linked = await findBusinessForIdentity({ phone });
     if (!linked) {

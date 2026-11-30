@@ -918,6 +918,25 @@ export async function loginBusiness(email: string, password: string) {
       return { success: false, error: 'Incorrect password. Please try again.' };
     }
 
+    const { beginBusinessTwoFactor } = await import('@/lib/auth/businessLoginSecurity.server');
+    const gate = await beginBusinessTwoFactor({
+      subjectId: matchedBusiness.id,
+      ticketKind: 'business',
+      businessId: matchedBusiness.id,
+      isBusinessAccount: true,
+    });
+    if (gate.required) {
+      if ('error' in gate) return { success: false, error: gate.error };
+      return {
+        success: true,
+        twoFactorRequired: true,
+        businessId: matchedBusiness.id,
+        email: gate.email,
+        message: gate.message,
+        ticket: gate.ticket,
+      };
+    }
+
     await setBusinessSessionCookie(matchedBusiness.id);
     void import('@/lib/businessUserLinks.server').then(({ linkUsersMatchingBusiness }) =>
       linkUsersMatchingBusiness(matchedBusiness.id)
@@ -927,6 +946,24 @@ export async function loginBusiness(email: string, password: string) {
   } catch (error: any) {
     const errorMessage = handleError(error, 'Login');
     return { success: false, error: errorMessage };
+  }
+}
+
+export async function confirmBusinessLoginTwoFactor(ticket: string, code: string) {
+  try {
+    const { completeBusinessTwoFactor } = await import('@/lib/auth/businessLoginSecurity.server');
+    const done = await completeBusinessTwoFactor(ticket, code);
+    if (!done.success) return done;
+    if (done.kind !== 'business') {
+      return { success: false as const, error: 'Sign in again.' };
+    }
+    await setBusinessSessionCookie(done.id);
+    void import('@/lib/businessUserLinks.server').then(({ linkUsersMatchingBusiness }) =>
+      linkUsersMatchingBusiness(done.id)
+    );
+    return { success: true as const, businessId: done.id };
+  } catch (error: any) {
+    return { success: false as const, error: handleError(error, 'Login') };
   }
 }
 
@@ -1872,6 +1909,74 @@ export async function hideOwnBusinessListing(businessId: string) {
     const msg = error instanceof Error ? error.message : 'Could not schedule deletion.';
     return { success: false as const, error: msg };
   }
+}
+
+async function ownerOnly(businessId: string) {
+  if (!businessId) return { success: false as const, error: 'Business ID is required' };
+  const auth = await assertBusinessOwner(businessId);
+  if (!auth.ok) return { success: false as const, error: auth.error };
+  return { success: true as const };
+}
+
+export async function getBusinessSignInSecurity(businessId: string) {
+  const allowed = await ownerOnly(businessId);
+  if (!allowed.success) return allowed;
+  const { pickPublicBusinessEmail } = await import('@/lib/placeholderEmail');
+  const { loadBusinessLoginSecurity } = await import('@/lib/auth/businessLoginSecurity.server');
+  const { isBusinessWhatsappVerified } = await import('@/lib/unverifiedContact');
+  const supabase = createServiceClient() ?? (await createDataClient());
+  const { data } = await supabase
+    .from('Business')
+    .select('workEmail, email, mobile, emailVerified, mobileVerified, whatsappVerified, whatsappNumber, publicPhone')
+    .eq('id', businessId)
+    .maybeSingle();
+  const email = pickPublicBusinessEmail(data?.workEmail as string, data?.email as string) || '';
+  const security = await loadBusinessLoginSecurity(businessId, email, extractIndianMobileDigits(data?.mobile) || '');
+  return {
+    success: true as const,
+    method: security.method,
+    label: security.label,
+    hasPassword: security.hasPassword,
+    twoFactorEnabled: security.twoFactorEnabled,
+    loginEmail: email,
+    emailVerified: Boolean(data?.emailVerified),
+    mobileVerified: Boolean(data?.mobileVerified),
+    whatsappVerified: isBusinessWhatsappVerified({
+      whatsappVerified: data?.whatsappVerified as boolean,
+      whatsappNumber: data?.whatsappNumber as string,
+      publicPhone: data?.publicPhone as string,
+      mobile: data?.mobile as string,
+      mobileVerified: Boolean(data?.mobileVerified),
+    }),
+  };
+}
+
+export async function requestBusinessSignInPasswordOtp(businessId: string) {
+  const allowed = await ownerOnly(businessId);
+  if (!allowed.success) return allowed;
+  const { requestBusinessPasswordOtp } = await import('@/lib/auth/businessLoginSecurity.server');
+  return requestBusinessPasswordOtp(businessId);
+}
+
+export async function confirmBusinessSignInPasswordOtp(businessId: string, code: string) {
+  const allowed = await ownerOnly(businessId);
+  if (!allowed.success) return allowed;
+  const { confirmBusinessPasswordOtp } = await import('@/lib/auth/businessLoginSecurity.server');
+  return confirmBusinessPasswordOtp(businessId, code);
+}
+
+export async function saveBusinessSignInPassword(businessId: string, proof: string, password: string, confirm: string) {
+  const allowed = await ownerOnly(businessId);
+  if (!allowed.success) return allowed;
+  const { saveBusinessLoginPassword } = await import('@/lib/auth/businessLoginSecurity.server');
+  return saveBusinessLoginPassword(businessId, proof, password, confirm);
+}
+
+export async function setBusinessSignInTwoFactor(businessId: string, enabled: boolean) {
+  const allowed = await ownerOnly(businessId);
+  if (!allowed.success) return allowed;
+  const { setBusinessTwoFactor } = await import('@/lib/auth/businessLoginSecurity.server');
+  return setBusinessTwoFactor(businessId, enabled);
 }
 
 export async function cancelOwnBusinessDeletion(businessId: string) {

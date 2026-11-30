@@ -76,7 +76,7 @@ export default function BusinessInviteScreen() {
       if (loginId) {
         const login = await signIn(loginId, password);
         setSaving(false);
-        if (!login.success) {
+        if (!login.success || login.twoFactorRequired) {
           router.replace('/(tabs)/business-login' as Href);
           return;
         }

@@ -9,6 +9,7 @@ import { useConsoleColors } from '../../../constants/consoleColors';
 import { useMerchantConsole } from '../../../context/MerchantConsoleContext';
 import { useTheme, type ThemePreference } from '../../../context/ThemeContext';
 import { getRatingDisplay, ratingBoxColor } from '../../../lib/ratingDisplay';
+import { categoryTags } from '../../../lib/categoryTags';
 import type { ConsoleLead, ConsoleOverview, MissingField, SubscriptionStatus } from '../../../lib/merchantConsoleApi';
 import { ConsoleGate } from '../../../components/console/ConsoleGate';
 import { AlertCarousel, BANNER_ART, type AlertSlide } from '../../../components/console/AlertCarousel';
@@ -40,7 +41,7 @@ import { LAUNCH_PACKAGES, peekPromotionDesk, primePromotionDesk, type PromotionP
 type IconName = keyof typeof Ionicons.glyphMap;
 type Go = (href: Href) => void;
 
-const n = (value: number) => value.toLocaleString('en-IN');
+const n = (value: number) => (Number(value) || 0).toLocaleString('en-IN');
 
 function editHref(section: string): Href {
   return { pathname: '/business-console/edit', params: { section } } as Href;
@@ -78,7 +79,7 @@ function missingIcon(key: string): IconName {
 }
 
 function shopPhotoCount(photos: ConsoleOverview['photos']) {
-  const gallery = photos.images.filter(Boolean);
+  const gallery = (photos?.images || []).filter(Boolean);
   if (photos.cover && !gallery.includes(photos.cover)) return gallery.length + 1;
   return gallery.length;
 }
@@ -225,7 +226,7 @@ type PlanChip = {
 
 /** Starter is the plain free listing. Growth is the paid step up. Pro is the top plan. */
 function planChip(subscription: SubscriptionStatus): PlanChip {
-  const name = subscription.planName.trim().toLowerCase();
+  const name = (subscription?.planName || '').trim().toLowerCase();
   const tier =
     subscription.isActive && (name === 'pro' || subscription.billingCycle === 'annual')
       ? 'pro'
@@ -248,7 +249,7 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
   const { notify } = useMerchantConsole();
   const { business, photos, subscription, stats } = o;
   const cover = photos.cover || photos.images[0] || null;
-  const place = [business.category, business.city].filter(Boolean).join(' · ');
+  const categories = categoryTags(business.category);
   const rating = getRatingDisplay(stats.rating, stats.reviewCount);
   const initials =
     business.name
@@ -292,15 +293,19 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
   });
   const reviewUrl = buildReviewInviteUrl(business.slug || business.id, PUBLIC_SITE);
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(reviewUrl)}`;
-  const actions: { label: string; icon: IconName; onPress: () => void }[] = [
+  const actions: { label: string; icon: IconName; tint: string; wash: string; onPress: () => void }[] = [
     {
       label: 'Preview',
-      icon: 'eye-outline',
+      icon: 'eye',
+      tint: '#0F766E',
+      wash: '#CCFBF1',
       onPress: () => askStorefrontPreview(router, business.id),
     },
     {
       label: 'Share',
-      icon: 'share-social-outline',
+      icon: 'paper-plane',
+      tint: '#1D4ED8',
+      wash: '#DBEAFE',
       onPress: () => {
         const url = `${PUBLIC_SITE}${business.profilePath}`;
         void shareMessage({
@@ -312,8 +317,8 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
         });
       },
     },
-    { label: 'Edit', icon: 'create-outline', onPress: () => go('/business-console/listing') },
-    { label: 'Photos', icon: 'images-outline', onPress: () => go('/business-console/photos') },
+    { label: 'Edit', icon: 'create', tint: '#B45309', wash: '#FEF3C7', onPress: () => go('/business-console/listing') },
+    { label: 'Photos', icon: 'camera', tint: '#6D28D9', wash: '#EDE9FE', onPress: () => go('/business-console/photos') },
   ];
 
   return (
@@ -336,16 +341,23 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
           </View>
         )}
         <View style={styles.flex}>
-          <View style={styles.nameRow}>
-            <Text style={styles.shopName} numberOfLines={2}>
-              {business.name}
-            </Text>
-            {business.verifiedBadge ? <Ionicons name="checkmark-circle" size={16} color={c.success} /> : null}
-          </View>
-          {place ? (
-            <Text style={styles.shopMeta} numberOfLines={1}>
-              {place}
-            </Text>
+          <Text style={styles.shopName} numberOfLines={2} ellipsizeMode="tail">
+            {business.name}
+            {business.verifiedBadge ? (
+              <Text>
+                {' '}
+                <Ionicons name="checkmark-circle" size={15} color={c.success} />
+              </Text>
+            ) : null}
+          </Text>
+          {categories.length ? (
+            <View style={styles.shopCats}>
+              {categories.map((tag) => (
+                <View key={tag} style={styles.shopCat}>
+                  <Text style={styles.shopCatText}>{tag}</Text>
+                </View>
+              ))}
+            </View>
           ) : null}
           <View style={styles.shopChips}>
             {rating.rated ? (
@@ -397,11 +409,17 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
           <Pressable
             key={action.label}
             onPress={action.onPress}
-            style={({ pressed }) => [styles.shopAction, index > 0 && styles.shopActionLine, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.shopAction,
+              index > 0 && styles.shopActionLine,
+              pressed && { backgroundColor: action.wash, transform: [{ scale: 0.97 }] },
+            ]}
             accessibilityRole="button"
             accessibilityLabel={action.label}
           >
-            <Ionicons name={action.icon} size={16} color={c.ink} />
+            <View style={[styles.actionIcon, { backgroundColor: action.wash }]}>
+              <Ionicons name={action.icon} size={15} color={action.tint} />
+            </View>
             <Text style={styles.shopActionText}>{action.label}</Text>
           </Pressable>
         ))}
@@ -786,10 +804,19 @@ function RecentLeadRow({
               </Text>
               {waiting ? <ShiningNew /> : null}
             </View>
-            <Text style={[styles.leadMeta, waiting && styles.leadMetaOnHot]} numberOfLines={1}>
-              {lead.locked ? 'Upgrade to see contact' : lead.category || 'Customer enquiry'}
-              {lead.created_at ? ` · ${leadWhen(lead.created_at)}` : ''}
-            </Text>
+            <View style={styles.leadCats}>
+              {categoryTags(lead.category).map((tag) => (
+                <View key={tag} style={styles.leadCat}>
+                  <Text style={[styles.leadCatText, waiting && styles.leadMetaOnHot]}>{tag}</Text>
+                </View>
+              ))}
+              {lead.locked ? (
+                <Text style={[styles.leadMeta, waiting && styles.leadMetaOnHot]}>Upgrade to see contact</Text>
+              ) : null}
+              {lead.created_at ? (
+                <Text style={[styles.leadMeta, waiting && styles.leadMetaOnHot]}>{leadWhen(lead.created_at)}</Text>
+              ) : null}
+            </View>
           </View>
         </Pressable>
         <View style={styles.leadBadges}>
@@ -999,26 +1026,27 @@ function QuickActions({ go, isOwner }: { go: Go; isOwner: boolean }) {
   const c = useConsoleColors();
   const { preference, setPreference } = useTheme();
   const [themeOpen, setThemeOpen] = useState(false);
-  const themeIcon = THEME_CHOICES.find((theme) => theme.key === preference)?.icon ?? 'phone-portrait-outline';
-  const actions: { label: string; icon: IconName; href?: Href; color: string; onPress?: () => void }[] = [
-    { label: 'Details', icon: 'create-outline', href: '/business-console/listing', color: '#153551' },
-    { label: 'Timings', icon: 'time-outline', href: editHref('hours'), color: '#C2410C' },
-    { label: 'Offers', icon: 'pricetags-outline', href: editHref('offers'), color: '#BE185D' },
-    { label: 'Jobs', icon: 'briefcase-outline', href: '/business-console/jobs', color: '#1D4ED8' },
+  const actions: { label: string; icon: IconName; href?: Href; color: string; wash: string; onPress?: () => void }[] = [
+    { label: 'Details', icon: 'storefront', href: '/business-console/listing', color: '#1D4ED8', wash: '#DBEAFE' },
+    { label: 'Timings', icon: 'time', href: editHref('hours'), color: '#C2410C', wash: '#FFEDD5' },
+    { label: 'Offers', icon: 'gift', href: editHref('offers'), color: '#BE185D', wash: '#FCE7F3' },
+    { label: 'Jobs', icon: 'briefcase', href: '/business-console/jobs', color: '#3730A3', wash: '#E0E7FF' },
     ...(isOwner
       ? [{
           label: 'Team access',
-          icon: 'person-add-outline' as IconName,
+          icon: 'people' as IconName,
           href: { pathname: '/business-console/account', params: { focus: 'team' } } as Href,
           color: '#0F766E',
+          wash: '#CCFBF1',
         }]
       : []),
-    { label: 'Security', icon: 'shield-checkmark-outline', href: '/business-console/account', color: '#6D28D9' },
-    { label: 'Theme', icon: themeIcon, color: '#0369A1', onPress: () => setThemeOpen((open) => !open) },
+    { label: 'Security', icon: 'lock-closed', href: '/business-console/account', color: '#6D28D9', wash: '#EDE9FE' },
+    { label: 'Theme', icon: 'color-palette', color: '#0369A1', wash: '#E0F2FE', onPress: () => setThemeOpen((open) => !open) },
     {
       label: 'Contact FinderB',
-      icon: 'mail-outline' as IconName,
+      icon: 'headset' as IconName,
       color: '#15803D',
+      wash: '#DCFCE7',
       onPress: () => {
         void Linking.openURL(`mailto:support@finderb.com?subject=${encodeURIComponent('FinderB business support')}`);
       },
@@ -1031,12 +1059,14 @@ function QuickActions({ go, isOwner }: { go: Go; isOwner: boolean }) {
           <Pressable
             key={action.label}
             onPress={() => (action.onPress ? action.onPress() : action.href ? go(action.href) : undefined)}
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
             accessibilityRole="button"
             accessibilityLabel={action.label === 'Theme' ? `Theme, ${preference}` : action.label}
             accessibilityState={action.label === 'Theme' ? { expanded: themeOpen } : undefined}
           >
-            <Ionicons name={action.icon} size={22} color={action.color} />
+            <View style={[styles.actionWell, { backgroundColor: action.wash }]}>
+              <Ionicons name={action.icon} size={20} color={action.color} />
+            </View>
             <Text style={styles.actionLabel} numberOfLines={2}>
               {action.label}
             </Text>
@@ -1091,7 +1121,7 @@ function hoursReady(timings: ConsoleOverview['profile']['timings']) {
 }
 
 function shopBasics(o: ConsoleOverview) {
-  const phone = (o.profile.publicPhone || o.business.loginMobile || '').replace(/\D/g, '');
+  const phone = String(o.profile?.publicPhone || o.business?.loginMobile || '').replace(/\D/g, '');
   return {
     photo: o.hasPublicPhoto,
     phone: phone.length >= 10,
@@ -1240,7 +1270,7 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
         <HeaderIcon
           icon="notifications-outline"
           label="Notifications"
-          badge={o.notifications.unread}
+          badge={o.notifications?.unread || 0}
           onPress={() => go('/business-console/alerts')}
         />
       }
@@ -1592,9 +1622,22 @@ const useStyles = createConsoleStyles((c) => ({
   shopPhoto: { width: 72, height: 72, borderRadius: 16, backgroundColor: c.sunken },
   shopInitials: { alignItems: 'center', justifyContent: 'center' },
   shopInitialsText: { fontFamily: fonts.semiBold, fontSize: 20, color: c.primary },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  shopName: { flexShrink: 1, fontFamily: fonts.semiBold, fontSize: 17, letterSpacing: -0.3, color: c.ink },
+  shopName: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    fontFamily: fonts.semiBold,
+    fontSize: 17,
+    lineHeight: 22,
+    letterSpacing: -0.3,
+    color: c.ink,
+  },
   shopMeta: { marginTop: 2, fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
+  shopCats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
+  shopCat: { borderRadius: 999, backgroundColor: c.sunken, paddingHorizontal: 8, paddingVertical: 3 },
+  shopCatText: { fontFamily: fonts.semiBold, fontSize: 11, color: c.ink },
+  leadCats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 2 },
+  leadCat: { borderRadius: 999, backgroundColor: c.sunken, paddingHorizontal: 7, paddingVertical: 2 },
+  leadCatText: { fontFamily: fonts.semiBold, fontSize: 11, color: c.muted },
   shopChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   shopChip: {
     flexDirection: 'row',
@@ -1618,8 +1661,9 @@ const useStyles = createConsoleStyles((c) => ({
   qrImage: { width: 58, height: 58 },
   qrCaption: { fontFamily: fonts.semiBold, fontSize: 10, letterSpacing: 0.3, color: c.muted },
   shopActions: { flexDirection: 'row', backgroundColor: c.sunken },
-  shopAction: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  shopAction: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   shopActionLine: { borderLeftWidth: 1, borderLeftColor: c.line },
+  actionIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   shopActionText: { fontFamily: fonts.semiBold, fontSize: 12.5, color: c.ink },
 
   perfHead: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -1735,7 +1779,9 @@ const useStyles = createConsoleStyles((c) => ({
     gap: 8,
     paddingVertical: 14,
   },
-  actionLabel: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: c.body, textAlign: 'center' },
+  actionPressed: { transform: [{ scale: 0.94 }], opacity: 0.82 },
+  actionWell: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { fontFamily: fonts.semiBold, fontSize: 12, lineHeight: 16, color: c.body, textAlign: 'center' },
   themeChoices: { flexDirection: 'row', gap: 8, paddingLeft: 12, paddingRight: 68, paddingBottom: 14 },
   themeChoice: {
     flex: 1,
