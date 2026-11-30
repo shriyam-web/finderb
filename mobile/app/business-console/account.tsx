@@ -9,6 +9,7 @@ import { useOtpCooldown, otpSendLabel } from '../../hooks/useOtpCooldown';
 import { fetchAllCategories, type HomeCategory } from '../../lib/api';
 import { mobileInputDigits } from '../../lib/phoneInput';
 import { isFailure, type ChangeRequest, type ConsoleOverview } from '../../lib/merchantConsoleApi';
+import { categoryTagLine } from '../../lib/categoryTags';
 import { OtpCodeBoxes } from '../../components/OtpCodeBoxes';
 import { BusinessKybCard } from '../../components/console/BusinessKybCard';
 import { ConsoleGate } from '../../components/console/ConsoleGate';
@@ -323,7 +324,7 @@ function RequestSheet({
         Now:{' '}
         <Text style={styles.strong}>
           {field === 'category'
-            ? o.business.category
+            ? categoryTagLine(o.business.category)
             : field === 'displayName'
               ? o.profile.displayName || o.business.name
               : o.business.legalName}
@@ -412,6 +413,31 @@ function RequestRow({
   tags?: string[];
 }) {
   const styles = useStyles();
+  if (tags?.length) {
+    return (
+      <View style={[styles.requestStack, !last && styles.line]}>
+        <View style={styles.requestHead}>
+          <Text style={styles.requestLabel}>{label}</Text>
+          {allowChange && !request ? <Btn small tone="outline" label="Request change" onPress={onPress} /> : null}
+        </View>
+        <View style={styles.tagRow}>
+          {tags.map((tag) => (
+            <View key={tag} style={styles.miniTag}>
+              <Text style={styles.miniTagText}>{tag}</Text>
+            </View>
+          ))}
+        </View>
+        {request ? (
+          <View style={styles.pending}>
+            <Tag label="Waiting for approval" tone="warning" icon="time-outline" />
+            <Text style={styles.pendingText}>
+              Requested: {categoryTags(request.requested_value).join(' · ') || request.requested_value} · {shortDate(request.created_at)}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={[styles.requestRow, !last && styles.line]}>
       <View style={styles.flex}>
@@ -589,14 +615,20 @@ function AccountBody({ o }: { o: ConsoleOverview }) {
             onPress={() => setRequestField('category')}
             allowChange={canEditSettings}
           />
-          <View style={styles.alsoBtnWrap}>
-            <Btn
-              small
-              tone="outline"
-              label="Business works in more categories? Add it here."
-              onPress={() => setAlsoOpen(true)}
-            />
-          </View>
+          <Pressable
+            onPress={() => setAlsoOpen(true)}
+            style={({ pressed }) => [styles.alsoRow, pressed && styles.alsoPressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Business works in more categories? Add it here."
+          >
+            <View style={styles.flex}>
+              <View style={styles.alsoHead}>
+                <Text style={styles.alsoTitle}>More categories</Text>
+                <Ionicons name="add-circle-outline" size={22} color={c.accent} />
+              </View>
+              <Text style={styles.alsoBody}>Business works in more categories? Add it here.</Text>
+            </View>
+          </Pressable>
           <RequestRow
             label="Legal business name"
             current={b.legalName}
@@ -690,6 +722,8 @@ const useStyles = createConsoleStyles((c) => ({
   warnText: { flex: 1, fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 18, color: c.body },
   warnStrong: { fontFamily: fonts.semiBold, color: c.ink },
   requestRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
+  requestStack: { paddingHorizontal: 16, paddingVertical: 14, gap: 8 },
+  requestHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   requestLabel: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
   requestValue: { marginTop: 2, fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
   pending: { marginTop: 8, gap: 5 },
@@ -707,7 +741,22 @@ const useStyles = createConsoleStyles((c) => ({
   optionPressed: { backgroundColor: c.sunken },
   optionText: { fontFamily: fonts.regular, fontSize: 15, color: c.ink },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  miniTag: { borderRadius: 999, backgroundColor: c.sunken, paddingHorizontal: 8, paddingVertical: 3 },
+  miniTag: { maxWidth: '100%', borderRadius: 999, backgroundColor: c.sunken, paddingHorizontal: 8, paddingVertical: 3 },
   miniTagText: { fontFamily: fonts.semiBold, fontSize: 12, color: c.ink },
-  alsoBtnWrap: { paddingHorizontal: 16, paddingBottom: 14 },
+  alsoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 16,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: c.line,
+  },
+  alsoHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  alsoTitle: { flex: 1, fontFamily: fonts.semiBold, fontSize: 14, color: c.ink },
+  alsoBody: { marginTop: 2, fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 18, color: c.muted },
+  alsoPressed: { backgroundColor: c.sunken },
 }));

@@ -16,7 +16,7 @@ export function adProgress(order: {
   if (order.paymentStatus !== 'paid' && !closed && !running && order.campaignStatus !== 'completed') {
     const review = order.adReviewStatus || (order.videoReady ? 'pending' : 'none');
     if (review === 'denied') return { percent: 50, step: 'Change requested', next: 'Send another video', canContinue: true };
-    if (review === 'approved') return { percent: 75, step: 'Ad approved', next: 'Pay for this ad', canContinue: true };
+    if (review === 'approved') return { percent: 75, step: 'Ad approved', next: 'Pay on finderb.com', canContinue: true };
     if (review === 'pending') return { percent: 50, step: 'Video sent', next: 'FinderB checks this ad', canContinue: true };
     return { percent: 25, step: 'Ad details saved', next: 'Add the video', canContinue: true };
   }

@@ -7,8 +7,8 @@ import { fonts } from '../constants/typography';
 import { useTheme } from '../context/ThemeContext';
 import { LivingFire } from './LivingFire';
 
-/** Same clock, color, and shine as the business profile. `scale` shrinks the home-card badge. */
-export function ReplyPace({ label, scale = 1 }: { label: string; scale?: number }) {
+/** Same size on profile and list cards. */
+export function ReplyPace({ label }: { label: string }) {
   const { isDark } = useTheme();
   const replyBrown = isDark ? '#C4A484' : '#8A5A32';
   const tick = useRef(new Animated.Value(0)).current;
@@ -63,10 +63,10 @@ export function ReplyPace({ label, scale = 1 }: { label: string; scale?: number 
         onClose={() => setOpen(false)}
       />
       <Animated.View style={{ transform: [{ rotate }, { scale: iconScale }] }}>
-        <Ionicons name="time-outline" size={Math.max(11, Math.round(15 * 1.1 * scale))} color={replyBrown} />
+        <Ionicons name="time-outline" size={13} color={replyBrown} />
       </Animated.View>
       <View style={styles.responseShineWrap}>
-        <Text style={[styles.responseValue, { color: replyBrown, fontSize: 13 * 1.1 * scale }]}>
+        <Text style={[styles.responseValue, { color: replyBrown }]}>
           Usually replies in {label}
         </Text>
         <Animated.View pointerEvents="none" style={[styles.responseShine, { transform: [{ translateX }] }]}>
@@ -110,18 +110,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 6,
+    gap: 4,
+    minHeight: 16,
   },
   trendingText: {
     fontFamily: fonts.semiBold,
     fontSize: 12,
+    lineHeight: 16,
   },
   responseChip: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
     maxWidth: '100%',
+    minHeight: 16,
     backgroundColor: 'transparent',
   },
   responseShineWrap: {
@@ -130,7 +133,8 @@ const styles = StyleSheet.create({
   },
   responseValue: {
     fontFamily: fonts.semiBold,
-    fontSize: 14.3,
+    fontSize: 12,
+    lineHeight: 16,
   },
   responseShine: {
     position: 'absolute',

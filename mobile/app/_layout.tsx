@@ -33,6 +33,7 @@ import * as Notifications from 'expo-notifications';
 import { ensureWebFonts } from '../lib/webFonts';
 import { warmupHomeSession } from '../lib/homeBootstrap';
 import { isMobileGateSkipped } from '../lib/mobileGate';
+import { hasPassedLaunchLogin } from '../lib/onboarding';
 import { getPreferredShell } from '../lib/preferredShell';
 
 configureNotificationHandler();
@@ -45,6 +46,24 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 void warmupHomeSession().catch(() => undefined);
+
+/** Screens an unsigned person can stay on before they log in or skip. */
+const LAUNCH_LOGIN_OPEN = new Set([
+  'index',
+  'welcome',
+  'login',
+  'signup',
+  'auth',
+  'forgot-password',
+  'reset-password',
+  'verify-phone',
+  'delete-account',
+  'merchant-welcome',
+  'business-app',
+  'business-login',
+  'business-register',
+  'business-invite',
+]);
 
 /** Screens a signed-in customer without a verified mobile can still reach. */
 const MOBILE_GATE_OPEN = new Set([
@@ -101,6 +120,14 @@ function RootNavigator() {
     router.replace('/verify-phone' as Href);
   }, [gateOpen, loading, needsMobile, router, user?.id]);
 
+  useEffect(() => {
+    if (loading || user || hasPassedLaunchLogin()) return;
+    const onEntry =
+      segments.length === 0 || segments.some((segment) => LAUNCH_LOGIN_OPEN.has(segment));
+    if (onEntry) return;
+    router.replace('/login' as Href);
+  }, [loading, router, segments, user]);
+
   const isMerchant = Boolean(user?.isBusinessAccount);
 
   useEffect(() => {
@@ -132,8 +159,12 @@ function RootNavigator() {
 
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as Record<string, unknown> | undefined;
-      router.push(notificationTarget(data));
+      try {
+        const data = response.notification.request.content.data as Record<string, unknown> | undefined;
+        router.push(notificationTarget(data));
+      } catch (error) {
+        console.warn('Notification open skipped:', error);
+      }
     });
     return () => sub.remove();
   }, [router]);
@@ -216,7 +247,8 @@ function RootNavigator() {
   );
 }
 
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  console.error(error);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#F7F4EF' }}>
       <Text style={{ fontSize: 18, fontWeight: '600', color: '#1C1917', textAlign: 'center' }}>

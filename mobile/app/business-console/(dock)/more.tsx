@@ -33,7 +33,6 @@ function MoreBody({ o }: { o: ConsoleOverview }) {
   const verified = o.business.emailVerified && o.business.mobileVerified;
   const [qrOpen, setQrOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
-  const selectedTheme = THEMES.find((theme) => theme.key === preference) ?? THEMES[2];
   const isOwner = o.actor?.isOwner !== false;
   const can = (tab: Parameters<typeof canViewTeamTab>[1]) => canViewTeamTab(o.actor?.access, tab, isOwner);
   const lastTool = can('jobs') ? 'jobs' : can('reviews') ? 'qr' : can('subscription') ? 'plan' : null;
@@ -181,10 +180,10 @@ function MoreBody({ o }: { o: ConsoleOverview }) {
           style={styles.themeTrigger}
           accessibilityRole="button"
           accessibilityState={{ expanded: themeOpen }}
-          accessibilityLabel={`Theme, ${selectedTheme.label}`}
+          accessibilityLabel="Theme"
         >
-          <Ionicons name={selectedTheme.icon} size={18} color={c.ink} />
-          <Text style={styles.themeValue}>{selectedTheme.label}</Text>
+          <Ionicons name="color-palette-outline" size={18} color={c.ink} />
+          <Text style={styles.themeValue}>Theme</Text>
           <Ionicons name={themeOpen ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
         </Pressable>
         {themeOpen ? (

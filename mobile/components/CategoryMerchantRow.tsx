@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { getBusinessOpenStatus } from '../lib/businessHours';
 import { getDiscountOfferDisplay } from '../lib/discountOffer';
 import { getRatingDisplay, UNRATED_LABEL } from '../lib/ratingDisplay';
+import { RatingBadge } from './RatingBadge';
 import { useDrivingDistanceLabel } from '../lib/drivingDistance';
 import { listingThumbUrl, type Merchant } from '../lib/merchants';
 import { ListSignalChips } from './ListSignalChips';
@@ -98,11 +99,10 @@ export function CategoryMerchantRow({
           ) : null}
           {rating.rated ? (
             <View style={styles.rating}>
-              <Ionicons name="star" size={11} color={colors.star} />
-              <Text style={styles.metaText}>
-                {rating.label}
-                {rating.showCount ? ` (${rating.reviewCount})` : ''}
-              </Text>
+              <RatingBadge rating={rating.rating} label={rating.label} />
+              {rating.showCount ? (
+                <Text style={styles.metaText}>({rating.reviewCount})</Text>
+              ) : null}
             </View>
           ) : (
             <Text style={styles.metaText}>{UNRATED_LABEL}</Text>

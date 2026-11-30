@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { listingThumbUrl, type Merchant } from '../lib/merchants';
 import { getRatingDisplay, UNRATED_LABEL } from '../lib/ratingDisplay';
+import { RatingBadge } from './RatingBadge';
 import { fonts } from '../constants/typography';
 import { useTheme } from '../context/ThemeContext';
 import { createThemedStyles } from '../hooks/useThemedStyles';
@@ -99,11 +100,10 @@ export function MerchantCard({
         <View style={styles.metaRow}>
           {rating.rated ? (
             <View style={styles.rating}>
-              <Ionicons name="star" size={11} color={colors.star} />
-              <Text style={styles.metaText}>
-                {rating.label}
-                {rating.showCount ? ` (${rating.reviewCount})` : ''}
-              </Text>
+              <RatingBadge rating={rating.rating} label={rating.label} />
+              {rating.showCount ? (
+                <Text style={styles.metaText}>({rating.reviewCount})</Text>
+              ) : null}
             </View>
           ) : (
             <Text style={styles.metaText}>{UNRATED_LABEL}</Text>

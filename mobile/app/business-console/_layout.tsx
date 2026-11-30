@@ -1,30 +1,32 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { BackHandler, View } from 'react-native';
-import { Stack, useRouter, type Href } from 'expo-router';
+import { Stack, useRouter, useSegments, type Href } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
-import { MerchantConsoleProvider, useMerchantConsole } from '../../context/MerchantConsoleContext';
+import { MerchantConsoleProvider } from '../../context/MerchantConsoleContext';
 import { useConsoleColors } from '../../constants/consoleColors';
 import { StackConsoleDock } from '../../components/console/ConsoleDock';
 import { BusinessSplash } from '../../components/console/BusinessSplash';
-import { finishConsoleSplash, useConsoleSplash } from '../../components/console/consoleSplash';
+import { finishConsoleSplash, useConsoleSplash, useConsoleSplashPlayId } from '../../components/console/consoleSplash';
 import { ToastHost } from '../../components/console/kit';
 import { useConsoleBackAction } from '../../lib/consoleNav';
 import { setPreferredShell } from '../../lib/preferredShell';
 
-const MIN_SPLASH_MS = 2200;
+const MIN_SPLASH_MS = 3200;
 
 function ConsoleSplashOverlay() {
   const splashOn = useConsoleSplash();
-  const { overview, loading, error } = useMerchantConsole();
-  const started = useRef(Date.now());
+  const playId = useConsoleSplashPlayId();
+  const segments = useSegments();
+  const onConsole = segments[0] === 'business-console';
 
+  // Count time only while the dashboard is the screen in front. A timer started
+  // on a hidden screen was finishing before the splash could be seen.
   useEffect(() => {
-    if (!splashOn) return;
-    if (loading && !overview && !error) return;
-    const wait = Math.max(0, MIN_SPLASH_MS - (Date.now() - started.current));
-    const timer = setTimeout(() => finishConsoleSplash(), wait);
+    if (!splashOn || !onConsole) return;
+    const id = playId;
+    const timer = setTimeout(() => finishConsoleSplash(id), MIN_SPLASH_MS);
     return () => clearTimeout(timer);
-  }, [splashOn, loading, overview, error]);
+  }, [onConsole, playId, splashOn]);
 
   if (!splashOn) return null;
   return (

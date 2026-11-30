@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { Href, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthAlert, AuthField, PasswordToggle } from '../../components/AuthField';
@@ -98,6 +99,8 @@ function passwordMeter(password: string) {
 export default function BusinessRegisterScreen() {
   const styles = useStyles();
   const biz = useBizColors();
+  const light = biz.page === '#FFFFFF';
+  const ink = light ? '#000000' : biz.ink;
   const { user: signedInUser, signOut } = useAuth();
   const meterColors = [biz.meterOff, biz.danger, biz.warn, biz.successBright, biz.success];
   const router = useRouter();
@@ -772,7 +775,14 @@ export default function BusinessRegisterScreen() {
     },
   ];
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <View style={styles.root}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={light ? ['#D4EAFF', '#EEF6FF', '#FFFFFF'] : ['#2A455C', '#243038', '#1F1C1A']}
+        locations={[0, 0.42, 1]}
+        style={styles.wash}
+      />
+      <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -791,13 +801,14 @@ export default function BusinessRegisterScreen() {
             <Pressable onPress={goBack} hitSlop={10} style={styles.back}>
               <Ionicons name="chevron-back" size={22} color={biz.ink} />
             </Pressable>
-            <View style={styles.brand}>
+            <View style={[styles.brand, light ? styles.brandLight : styles.brandDark]}>
               <Image
                 source={require('../../assets/fb-mark-240.png')}
                 style={styles.mark}
                 contentFit="contain"
               />
-              <Text style={styles.brandText}>Business</Text>
+              <Text style={[styles.pipe, { color: light ? '#B7B2AC' : '#8A837C' }]}>|</Text>
+              <Text style={[styles.brandText, { color: ink }]}>Business</Text>
             </View>
           </View>
 
@@ -1613,7 +1624,8 @@ export default function BusinessRegisterScreen() {
           </ScrollView>
         </View>
       </Modal>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -1756,13 +1768,22 @@ function Status({
 const useStyles = createThemedStyles((colors) => {
   const b = bizColors(colors);
   return {
-  safe: { flex: 1, backgroundColor: b.page },
+  root: { flex: 1, backgroundColor: b.page },
+  wash: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 148,
+  },
+  safe: { flex: 1 },
   flex: { flex: 1 },
   scroll: { paddingHorizontal: 20, paddingTop: 4 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
+    marginTop: 8,
     marginBottom: 18,
   },
   back: {
@@ -1775,12 +1796,31 @@ const useStyles = createThemedStyles((colors) => {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingLeft: 8,
+    paddingRight: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
-  mark: { width: 26, height: 26 },
+  brandLight: {
+    backgroundColor: 'rgba(255,255,255,0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(33,84,129,0.12)',
+  },
+  brandDark: {
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  mark: { width: 28, height: 28 },
+  pipe: {
+    fontFamily: UI,
+    fontSize: 20,
+    lineHeight: 24,
+  },
   brandText: {
     fontFamily: UI,
-    fontSize: 15,
-    color: b.blue,
+    fontSize: 24,
+    lineHeight: 27,
   },
   stepper: {
     flexDirection: 'row',

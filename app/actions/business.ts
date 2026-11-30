@@ -1939,6 +1939,7 @@ export async function getBusinessSignInSecurity(businessId: string) {
     hasPassword: security.hasPassword,
     twoFactorEnabled: security.twoFactorEnabled,
     loginEmail: email,
+    loginMobile: extractIndianMobileDigits(data?.mobile) || '',
     emailVerified: Boolean(data?.emailVerified),
     mobileVerified: Boolean(data?.mobileVerified),
     whatsappVerified: isBusinessWhatsappVerified({

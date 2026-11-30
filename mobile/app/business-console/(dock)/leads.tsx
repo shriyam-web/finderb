@@ -7,6 +7,7 @@ import { fonts } from '../../../constants/typography';
 import { useConsoleColors } from '../../../constants/consoleColors';
 import { useMerchantConsole } from '../../../context/MerchantConsoleContext';
 import { isFailure, type ConsoleLead } from '../../../lib/merchantConsoleApi';
+import { categoryTags } from '../../../lib/categoryTags';
 import { ConsoleGate } from '../../../components/console/ConsoleGate';
 import {
   Btn,
@@ -133,9 +134,14 @@ function LeadCard({
             </Text>
             {pipeline === 'To be contacted' ? <ShiningNew /> : null}
           </View>
-          <Text style={styles.meta} numberOfLines={2}>
-            {[lead.category, leadWhen(lead.created_at)].filter(Boolean).join(' · ')}
-          </Text>
+          <View style={styles.catRow}>
+            {categoryTags(lead.category).map((tag) => (
+              <View key={tag} style={styles.catTag}>
+                <Text style={styles.catTagText}>{tag}</Text>
+              </View>
+            ))}
+            {lead.created_at ? <Text style={styles.meta}>{leadWhen(lead.created_at)}</Text> : null}
+          </View>
         </View>
         <View style={styles.sideCol}>
           <LeadId id={lead.id} />
@@ -534,7 +540,7 @@ function LeadsBody() {
           <HeaderIcon
             icon="notifications-outline"
             label="Notifications"
-            badge={overview?.notifications.unread}
+            badge={overview?.notifications?.unread || 0}
             onPress={() => router.push('/business-console/alerts')}
           />
         </ConsoleHeaderActions>
@@ -904,6 +910,9 @@ const useStyles = createConsoleStyles((c) => ({
   nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1, fontFamily: fonts.semiBold, fontSize: 14, color: c.ink },
   meta: { marginTop: 0, fontFamily: fonts.regular, fontSize: 11, color: c.muted },
+  catRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 3 },
+  catTag: { borderRadius: 999, backgroundColor: c.sunken, paddingHorizontal: 7, paddingVertical: 2 },
+  catTagText: { fontFamily: fonts.semiBold, fontSize: 11, color: c.ink },
   message: {
     fontFamily: fonts.regular,
     fontSize: 12,

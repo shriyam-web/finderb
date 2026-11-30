@@ -102,14 +102,9 @@ export function useBusinessSignals(id: string | null | undefined): ListSignals |
 export function ListSignalChips({
   id,
   compact = true,
-  tight = false,
-  replyScale = 1,
 }: {
   id: string;
   compact?: boolean;
-  tight?: boolean;
-  /** Home cards draw the reply-time line smaller than the profile. */
-  replyScale?: number;
 }) {
   const signals = useBusinessSignals(id);
   if (!signals) return null;
@@ -117,11 +112,11 @@ export function ListSignalChips({
   const trusted = signals.badges.filter((badge) => badge.id === 'trusted');
   const others = signals.badges.filter((badge) => badge.id !== 'trusted');
   return (
-    <View style={[styles.wrap, tight && styles.wrapTight]}>
+    <View style={styles.wrap}>
       {trusted.length ? <PublicBadgeRow badges={trusted} compact={compact} /> : null}
       {signals.bestInCategory ? <BestInCategoryMark /> : null}
       {signals.averageResponse ? (
-        <ReplyPace label={signals.averageResponse} scale={replyScale} />
+        <ReplyPace label={signals.averageResponse} />
       ) : null}
       {others.length ? <PublicBadgeRow badges={others} compact={compact} /> : null}
     </View>
@@ -130,5 +125,4 @@ export function ListSignalChips({
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 4, gap: 4 },
-  wrapTight: { marginTop: 1, gap: 2 },
 });

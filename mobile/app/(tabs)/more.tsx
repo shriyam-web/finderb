@@ -19,7 +19,7 @@ import {
   type JobListing,
 } from '../../lib/jobs';
 import { goBackOrHome } from '../../lib/navigation';
-import { fetchHomeNews, type NewsArticle } from '../../lib/news';
+import { fetchNewsArticles, peekNewsArticles, type NewsArticle } from '../../lib/news';
 import { openNewsArticle } from '../../lib/openNewsArticle';
 import { TabSwipeHost } from '../../lib/tabSwipe';
 import {
@@ -79,42 +79,84 @@ export default function MoreScreen() {
   useScrollToTop(scrollRef);
 
   const cachedJobs = peekActiveJobs();
+  const cachedNews = peekNewsArticles({ category: 'local', lang: 'hi', limit: 4 });
   const [jobs, setJobs] = useState<JobListing[]>(cachedJobs?.jobs.slice(0, 4) ?? []);
   const [jobsLoading, setJobsLoading] = useState(!cachedJobs);
   const [places, setPlaces] = useState<TouristPlace[]>([]);
   const [placesLoading, setPlacesLoading] = useState(true);
-  const [articles, setArticles] = useState<NewsArticle[]>([]);
-  const [newsLoading, setNewsLoading] = useState(true);
+  const [articles, setArticles] = useState<NewsArticle[]>(cachedNews?.articles.slice(0, 4) ?? []);
+  const [newsLoading, setNewsLoading] = useState(!cachedNews?.articles.length);
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [blogsLoading, setBlogsLoading] = useState(true);
 
   useEffect(() => {
     let live = true;
-    const locationCtx = {
-      city: location.city,
-      state: location.region,
-      coords: location.coords,
-    };
-    void Promise.all([
-      fetchActiveJobs(),
-      fetchTouristPlaces(8, locationCtx),
-      fetchHomeNews({ limit: 8 }),
-      fetchBlogs(8),
-    ]).then(([jobsRes, placesRes, newsRes, blogsRes]) => {
-      if (!live) return;
-      setJobs(jobsRes.jobs.slice(0, 4));
-      setJobsLoading(false);
-      setPlaces((placesRes.places || []).slice(0, 8));
-      setPlacesLoading(false);
-      setArticles((newsRes.articles || []).slice(0, 4));
-      setNewsLoading(false);
-      setBlogs((blogsRes.blogs || []).slice(0, 8));
-      setBlogsLoading(false);
-    });
+    void fetchActiveJobs()
+      .then((jobsRes) => {
+        if (!live) return;
+        setJobs(jobsRes.jobs.slice(0, 4));
+        setJobsLoading(false);
+      })
+      .catch(() => {
+        if (live) setJobsLoading(false);
+      });
     return () => {
       live = false;
     };
-  }, [location.city, location.coords, location.region]);
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    void fetchBlogs(8)
+      .then((blogsRes) => {
+        if (!live) return;
+        setBlogs((blogsRes.blogs || []).slice(0, 8));
+        setBlogsLoading(false);
+      })
+      .catch(() => {
+        if (live) setBlogsLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    void fetchNewsArticles({ category: 'local', lang: 'hi', limit: 4 })
+      .then((newsRes) => {
+        if (!live) return;
+        setArticles((newsRes.articles || []).slice(0, 4));
+        setNewsLoading(false);
+      })
+      .catch(() => {
+        if (live) setNewsLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    // City match is local and instant. Passing GPS coords geocodes every place
+    // before the first card can render, which held the whole screen.
+    void fetchTouristPlaces(8, {
+      city: location.city,
+      state: location.region,
+    })
+      .then((placesRes) => {
+        if (!live) return;
+        setPlaces((placesRes.places || []).slice(0, 8));
+        setPlacesLoading(false);
+      })
+      .catch(() => {
+        if (live) setPlacesLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [location.city, location.region]);
 
   const featuredWidth = width - GUTTER * 2;
   const [featured, ...morePlaces] = places;

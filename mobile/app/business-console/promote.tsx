@@ -17,11 +17,9 @@ import { Btn, Chip, ConsolePage, Field, Panel, PickField, Sheet, createConsoleSt
 import { citiesInState, INDIAN_STATES } from '../../lib/indianPlaces';
 import { mobileInputDigits } from '../../lib/phoneInput';
 import { LAUNCH_PACKAGES, peekPromotionDesk, storePromotionDesk } from '../../lib/promotionDeskCache';
-import { RazorpayCheckout } from '../../components/console/RazorpayCheckout';
 import { ProgressPie } from '../../components/console/ProgressPie';
 import { adProgress } from '../../lib/adProgress';
 import { NextAction } from '../../components/console/NextAction';
-import type { CheckoutStart } from '../../lib/merchantConsoleApi';
 
 const COVERAGE_PRESETS = ['5–8 KM around the shop', '15–20 KM / City', 'District / Regional'] as const;
 const AD_TARGETS = [
@@ -463,7 +461,6 @@ export default function PromoteScreen() {
   const [adContent, setAdContent] = useState('');
   const [targetOpen, setTargetOpen] = useState(false);
   const [orderId, setOrderId] = useState('');
-  const [checkout, setCheckout] = useState<CheckoutStart | null>(null);
   const [step, setStep] = useState<'offer' | 'verify' | 'track' | 'appPlan' | 'area' | 'video' | 'review' | 'pay' | 'done' | 'custom'>('offer');
   const [inApplication, setInApplication] = useState(false);
   const [newAd, setNewAd] = useState(false);
@@ -501,7 +498,6 @@ export default function PromoteScreen() {
   const openedFromList = useRef('');
   const listEntry = useRef<'' | 'video' | 'review' | 'pay'>('');
   const fromPlan = useRef(false);
-  const skippedPlan = useRef(false);
 
   const resumeFrom = (result: Desk) => {
     const status = result.verification.status;
@@ -654,6 +650,7 @@ export default function PromoteScreen() {
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: 45 });
     if (picked.canceled || !picked.assets[0]) return;
     const asset = picked.assets[0];
+    const mime = asset.mimeType && /^video\/(mp4|quicktime)$/i.test(asset.mimeType) ? asset.mimeType : 'video/mp4';
     const local = videoProblem(asset);
     if (local) {
       setError(local);
@@ -728,7 +725,6 @@ export default function PromoteScreen() {
       setError(ticket.success ? `The video could not be uploaded. ${VIDEO_HINT}` : ticket.error);
       return;
     }
-    const mime = asset.mimeType && /^video\/(mp4|quicktime)$/i.test(asset.mimeType) ? asset.mimeType : 'video/mp4';
     const form = new FormData();
     form.append('file', {
       uri: asset.uri,
@@ -785,17 +781,6 @@ export default function PromoteScreen() {
     setAdReviewReason('');
     notify('Sent to FinderB');
     setStep('review');
-  };
-
-  const pay = async () => {
-    setBusy(true);
-    const result = await run<CheckoutStart>('startPromotionPay', { orderId });
-    setBusy(false);
-    if (!result.success) {
-      setError(result.error);
-      return;
-    }
-    setCheckout(result);
   };
 
   const approved = desk?.verification.status === 'approved';
@@ -1029,35 +1014,6 @@ export default function PromoteScreen() {
     setStep('verify');
   };
 
-  useEffect(() => {
-    if (skippedPlan.current || requestedOrder || !requestedPlan || opening || !desk) return;
-    const match = packages.find((item) => item.id === requestedPlan);
-    if (!match) return;
-    skippedPlan.current = true;
-    fromPlan.current = true;
-    setCatalogId(match.id);
-    setPackageId(match.id);
-    setPickError(false);
-    setError('');
-    if (waiting) return;
-    if (approved) {
-      setInApplication(false);
-      newAdRef.current = true;
-      setNewAd(true);
-      setOrderId('');
-      setVideoReady(false);
-      setAdReview('none');
-      setAdReviewReason('');
-      setPincode('');
-      setArea('');
-      setAdTargets([]);
-      setAdContent('');
-      setStep('area');
-      return;
-    }
-    setStep('verify');
-  }, [requestedPlan, requestedOrder, opening, desk, packages, waiting, approved]);
-
   const draftTotal = ads.filter((order) => adKind(order).key === 'draft').length;
   const openAds = ads.filter((order) => adKind(order).key !== 'draft');
   const draftLine = draftTotal
@@ -1075,7 +1031,7 @@ export default function PromoteScreen() {
   }
 
   return (
-    <ConsolePage title="Promote online" subtitle={step === 'offer' ? 'Choose a package' : step === 'custom' ? 'Custom plan' : step === 'verify' ? 'Certificate and selfie' : step === 'track' ? 'Application status' : step === 'appPlan' ? 'This application' : step === 'area' ? (newAd || !orderId ? 'About this ad' : 'Where the ads run') : step === 'video' ? 'Promotional video' : step === 'review' ? 'Ad check' : step === 'pay' ? 'Pay for this package' : 'Payment received'} scrollToken={step} onBack={goBack} docked refreshing={pulling} onRefresh={() => { setPulling(true); void load(false).finally(() => setPulling(false)); }}>
+    <ConsolePage title="Promote online" subtitle={step === 'offer' ? 'Choose a package' : step === 'custom' ? 'Custom plan' : step === 'verify' ? 'Certificate and selfie' : step === 'track' ? 'Application status' : step === 'appPlan' ? 'This application' : step === 'area' ? (newAd || !orderId ? 'About this ad' : 'Where the ads run') : step === 'video' ? 'Promotional video' : step === 'review' ? 'Ad check' : step === 'pay' ? 'Payment is on the website' : 'Payment received'} scrollToken={step} onBack={goBack} docked refreshing={pulling} onRefresh={() => { setPulling(true); void load(false).finally(() => setPulling(false)); }}>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {step === 'offer' ? (
         <>
@@ -1525,7 +1481,7 @@ export default function PromoteScreen() {
             ) : null}
             {approved ? (
               <Btn
-                label={orderId ? (videoReady ? 'Continue to payment' : 'Continue to video') : 'Choose the package'}
+                label={orderId ? (videoReady ? 'Payment is on the website' : 'Continue to video') : 'Choose the package'}
                 onPress={continueApplication}
               />
             ) : null}
@@ -1677,10 +1633,10 @@ export default function PromoteScreen() {
           ) : adReview === 'approved' ? (
             <Text style={styles.p}>Payment is open for this package.</Text>
           ) : (
-            <Text style={styles.p}>Payment opens after the ad and the video are approved.</Text>
+            <Text style={styles.p}>After the ad and the video are approved, payment is completed on finderb.com.</Text>
           )}
           {adReview === 'approved' ? (
-            <Btn label="Continue to payment" onPress={() => setStep('pay')} />
+            <Btn label="How to pay" onPress={() => setStep('pay')} />
           ) : (
             <Btn label="Choose another video" onPress={() => setStep('video')} />
           )}
@@ -1704,7 +1660,7 @@ export default function PromoteScreen() {
           <Text style={styles.p}>Order {orderId}</Text>
           <Text style={styles.p}>{[adTargets.join(', '), area, pincode].filter(Boolean).join(' · ')}</Text>
           {adContent ? <Text style={styles.p}>{adContent}</Text> : null}
-          <Btn label="Continue" busy={busy} onPress={() => void pay()} />
+          <Text style={styles.p}>Pay for this ad on finderb.com. Sign in with this business email and open Promote your business online. This app does not take payment. The campaign continues here after the website confirms it.</Text>
         </Panel>
       ) : null}
       {step === 'done' && selected ? (
@@ -1768,30 +1724,6 @@ export default function PromoteScreen() {
         <Btn label="Yes" onPress={() => { setAnotherAsk(false); setStep('verify'); }} />
         <Btn tone="outline" label="No" onPress={() => setAnotherAsk(false)} />
       </Sheet>
-      <RazorpayCheckout
-        start={checkout}
-        description="Promote your business online"
-        onClose={() => setCheckout(null)}
-        onFailed={(message) => {
-          setCheckout(null);
-          setError(message);
-        }}
-        onSuccess={(paid) => {
-          setCheckout(null);
-          void run<{ success: true }>('confirmPromotionPay', {
-            orderId,
-            razorpayOrderId: paid.razorpay_order_id || checkout?.order?.id || '',
-            paymentId: paid.razorpay_payment_id,
-            signature: paid.razorpay_signature,
-          }).then((result) => {
-            if (!result.success) setError(result.error);
-            else {
-              notify('Payment received');
-              setStep('done');
-            }
-          });
-        }}
-      />
     </ConsolePage>
   );
 }
@@ -1944,8 +1876,8 @@ function applicationSteps(
       state: after(0),
     },
     {
-      title: 'Pay for the package',
-      body: 'One payment covers the ads for the days you chose.',
+      title: 'Pay on finderb.com',
+      body: 'One payment on the website covers the ads for the days you chose. This app does not take payment.',
       meta: '',
       state: after(1),
     },

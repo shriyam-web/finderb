@@ -19,11 +19,12 @@ export type RatingDisplay =
  * Public rating rules: no reviews → "New / Not rated yet"; 1–4 reviews → average only;
  * 5+ reviews → average with the review count. Never invent a rating for unreviewed businesses.
  */
-/** Same bands as the public business profile: red, amber, green. */
+/** Same bands on the public app and the business app. */
 export function ratingBoxColor(rating: number): string {
-  if (rating <= 2) return '#DC2626';
-  if (rating <= 3.5) return '#E6A800';
-  return '#16A34A';
+  if (rating >= 4.5) return '#166534';
+  if (rating >= 3.5) return '#16A34A';
+  if (rating >= 2.5) return '#EA580C';
+  return '#DC2626';
 }
 
 export function getRatingDisplay(rating: unknown, reviewCount: unknown): RatingDisplay {

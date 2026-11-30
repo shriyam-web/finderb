@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBusinessOpenStatus } from '../lib/businessHours';
 import { getRatingDisplay, UNRATED_LABEL } from '../lib/ratingDisplay';
+import { RatingBadge } from './RatingBadge';
 import type { HomeCategory } from '../lib/api';
 import { listingThumbUrl, type Merchant } from '../lib/merchants';
 import { fonts } from '../constants/typography';
@@ -113,8 +114,7 @@ function ShelfMerchantCard({
         <View style={styles.metaRow}>
           {rating.rated ? (
             <View style={styles.rating}>
-              <Ionicons name="star" size={12} color={colors.star} />
-              <Text style={styles.metaStrong}>{rating.label}</Text>
+              <RatingBadge rating={rating.rating} label={rating.label} />
               {rating.showCount ? (
                 <Text style={styles.meta}>({rating.reviewCount})</Text>
               ) : null}

@@ -177,6 +177,7 @@ function isOpenNow(open: string, close: string, nowMin: number, is24Hours: boole
 }
 
 export function getBusinessOpenStatus(timings: unknown, now = new Date()): OpenStatus {
+  try {
   const slot = parseTodayWindow(timings, now);
   if (!slot || slot.isClosed || !slot.open || !slot.close) {
     if (slot?.isClosed || timings) {
@@ -194,6 +195,9 @@ export function getBusinessOpenStatus(timings: unknown, now = new Date()): OpenS
   }
 
   return status('Closed', nextOpenLabel(timings, now) || 'Closed');
+  } catch {
+    return status('Unknown', '');
+  }
 }
 
 export function getTodayHoursFlags(timings: unknown): {

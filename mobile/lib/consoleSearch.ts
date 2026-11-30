@@ -2,6 +2,7 @@ import type { Href } from 'expo-router';
 import type { Ionicons } from '@expo/vector-icons';
 import { LISTING_SECTIONS, listingDetailRows } from '../components/console/listingSections';
 import type { ConsoleOverview, MissingField } from './merchantConsoleApi';
+import { categoryTagLine } from './categoryTags';
 import { TEAM_TABS } from './teamAccess';
 
 export type ConsoleSearchHit = {
@@ -319,7 +320,7 @@ export function consoleSearchLive(overview: ConsoleOverview): ConsoleSearchHit[]
   const leads = overview.leads.slice(0, 12).map((lead) => ({
     id: `lead-${lead.id}`,
     title: lead.name || 'Lead',
-    subtitle: [lead.phone, lead.category, lead.message].filter(Boolean).join(' · ') || 'Open leads',
+    subtitle: [lead.phone, categoryTagLine(lead.category), lead.message].filter(Boolean).join(' · ') || 'Open leads',
     keywords: `lead enquiry customer ${lead.name} ${lead.phone || ''} ${lead.email || ''} ${lead.message || ''} ${lead.status}`,
     icon: 'person-outline' as const,
     href: '/business-console/leads' as Href,

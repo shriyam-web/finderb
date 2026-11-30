@@ -63,6 +63,37 @@ export type Merchant = {
   hasMapPin: boolean;
 };
 
+/** Green FinderB tick is only for an active paid plan, not Starter. */
+export function publicTrustTick(row: {
+  isFinderBVerified?: boolean | null;
+  hasVerifiedBadge?: boolean | null;
+  paymentStatus?: string | null;
+  selectedPlan?: string | null;
+  billingCycle?: string | null;
+  planExpiresAt?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}): boolean {
+  if (!row.isFinderBVerified && !row.hasVerifiedBadge) return false;
+  const payment = String(row.paymentStatus || '').trim().toLowerCase();
+  if (payment !== 'completed') return false;
+  const plan = String(row.selectedPlan || '').trim().toLowerCase();
+  if (plan === 'free' || plan === 'starter') return false;
+  let expires = row.planExpiresAt ? new Date(row.planExpiresAt) : null;
+  if (!expires || Number.isNaN(expires.getTime())) {
+    const anchor = row.updatedAt || row.createdAt;
+    const start = anchor ? new Date(anchor) : null;
+    if (!start || Number.isNaN(start.getTime())) return false;
+    expires = new Date(start);
+    if (String(row.billingCycle || '').toLowerCase() === 'annual') {
+      expires.setFullYear(expires.getFullYear() + 1);
+    } else {
+      expires.setMonth(expires.getMonth() + 1);
+    }
+  }
+  return expires.getTime() > Date.now();
+}
+
 function slugify(name: string): string {
   return name
     .toLowerCase()
@@ -398,6 +429,24 @@ function completenessScore(m: Merchant): number {
   return score;
 }
 
+const seenMerchants = new Map<string, Merchant>();
+
+/** Keep list rows so a profile can open before its own request returns. */
+export function rememberMerchant(merchant: Merchant) {
+  if (!merchant.id) return;
+  const existing = seenMerchants.get(merchant.id);
+  const next = existing?.about && !merchant.about ? existing : merchant;
+  seenMerchants.set(next.id, next);
+  if (next.slug) seenMerchants.set(next.slug, next);
+  if (merchant.slug && merchant.slug !== next.slug) seenMerchants.set(merchant.slug, next);
+}
+
+export function peekMerchant(slugOrId: string): Merchant | null {
+  const key = slugOrId.trim();
+  if (!key) return null;
+  return seenMerchants.get(key) ?? null;
+}
+
 export function mapMerchantRow(row: Record<string, unknown>): Merchant {
   const displayName = String(row.displayName || '').trim();
   const businessName = String(row.businessName || '').trim();
@@ -410,7 +459,7 @@ export function mapMerchantRow(row: Record<string, unknown>): Merchant {
   const emailRaw = firstUrl(row.email, row.workEmail);
   const email = emailRaw && !isPlaceholderEmail(emailRaw) ? emailRaw : null;
 
-  return {
+  const merchant: Merchant = {
     id: String(row.id),
     slug: (row.slug as string | null) ?? null,
     name,
@@ -431,7 +480,16 @@ export function mapMerchantRow(row: Record<string, unknown>): Merchant {
     instagramUrl: normalizeHref(row.instagramUrl),
     facebookUrl: normalizeHref(row.facebookUrl),
     youtubeUrl: normalizeHref(row.youtubeUrl),
-    isVerified: Boolean(row.isFinderBVerified || row.hasVerifiedBadge),
+    isVerified: publicTrustTick({
+      isFinderBVerified: Boolean(row.isFinderBVerified),
+      hasVerifiedBadge: Boolean(row.hasVerifiedBadge),
+      paymentStatus: typeof row.paymentStatus === 'string' ? row.paymentStatus : null,
+      selectedPlan: typeof row.selectedPlan === 'string' ? row.selectedPlan : null,
+      billingCycle: typeof row.billingCycle === 'string' ? row.billingCycle : null,
+      planExpiresAt: typeof row.planExpiresAt === 'string' ? row.planExpiresAt : null,
+      updatedAt: typeof row.updatedAt === 'string' ? row.updatedAt : null,
+      createdAt: typeof row.createdAt === 'string' ? row.createdAt : null,
+    }),
     discountRange: (row.discountRange as string | null) ?? null,
     latitude: parseCoordinate(row.latitude),
     longitude: parseCoordinate(row.longitude),
@@ -464,6 +522,8 @@ export function mapMerchantRow(row: Record<string, unknown>): Merchant {
       longitude: parseCoordinate(row.longitude),
     }),
   };
+  rememberMerchant(merchant);
+  return merchant;
 }
 
 export function merchantHasPublicPhoto(merchant: Pick<Merchant, 'image' | 'images'>): boolean {

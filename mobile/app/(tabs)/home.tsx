@@ -38,7 +38,7 @@ import { getClimateTheme } from '../../lib/climateThemes';
 import type { LocalWeather } from '../../lib/weather';
 import type { HomeCategory } from '../../lib/api';
 import { peekHomeShelf, subscribeCategoryCatalog } from '../../lib/api';
-import { publishHomeScroll } from '../../lib/homeScroll';
+import { publishHomeScroll, setHomeSectionOffset } from '../../lib/homeScroll';
 import {
   clearHomeSessionCaches,
   getHomeBootstrapCache,
@@ -175,24 +175,21 @@ export default function HomeScreen() {
     });
   }, [loadHomeData]);
 
-  // When user picks / refreshes location, re-rank businesses.
+  // Re-rank when the place actually changes. A GPS lookup briefly clears the
+  // city name; that must not wipe the businesses and load them again.
   useEffect(() => {
-    const key = [
-      location.source,
-      location.city || '',
-      location.region || '',
-      location.coords
-        ? `${location.coords.lat.toFixed(3)},${location.coords.lng.toFixed(3)}`
-        : '',
-    ].join('|');
-    if (!key || key === lastLocationKey.current) return;
-    if (!lastLocationKey.current) {
-      lastLocationKey.current = key;
-      return;
-    }
-    lastLocationKey.current = key;
+    const coordsKey = location.coords
+      ? `${location.coords.lat.toFixed(2)},${location.coords.lng.toFixed(2)}`
+      : '';
+    const placeKey = [location.city || '', coordsKey].join('|');
+    if (!location.city && !coordsKey) return;
+    if (!location.city && lastLocationKey.current) return;
+    if (placeKey === lastLocationKey.current) return;
+    const previous = lastLocationKey.current;
+    lastLocationKey.current = placeKey;
+    if (!previous) return;
     setReloadToken((n) => n + 1);
-  }, [location.city, location.coords, location.region, location.source]);
+  }, [location.city, location.coords]);
 
   const revealHome = useCallback(() => {
     if (splashHidden.current) return;
@@ -422,7 +419,7 @@ export default function HomeScreen() {
             onScroll={(e) => {
               const y = e.nativeEvent.contentOffset.y;
               scrollY.current = y;
-              publishHomeScroll();
+              publishHomeScroll(y);
               // Same climate wash only after the blue header scrolls away
               const solid = y > stickyBarH;
               if (solid !== stickySolid) setStickySolid(solid);
@@ -492,13 +489,16 @@ export default function HomeScreen() {
 
               {!searchQuery
                 ? visibleGroups.map((group, index) => (
-                <View key={group.id}>
+                <View
+                  key={group.id}
+                  onLayout={(event) => setHomeSectionOffset(group.id, event.nativeEvent.layout.y)}
+                >
                   <HomeFeaturedGroup
                     group={group}
                     city={city}
                     userCoords={location.coords}
                     reloadToken={reloadToken}
-                    eager={index < 5}
+                    eager
                     muted={index % 2 === 1}
                     onEmptyAll={hideEmptySection}
                     onOpenCategory={(category) =>

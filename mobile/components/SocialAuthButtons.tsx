@@ -43,6 +43,8 @@ type Props = {
   onBeforeWhatsApp?: () => boolean;
   onWhatsAppSuccess: (user: AuthUser) => void;
   fontFamily?: string;
+  /** Slightly smaller on the login/join card. `compact` shrinks further on short screens. */
+  density?: 'regular' | 'compact';
 };
 
 export function SocialAuthButtons({
@@ -55,9 +57,13 @@ export function SocialAuthButtons({
   onBeforeWhatsApp,
   onWhatsAppSuccess,
   fontFamily,
+  density,
 }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const metrics = density
+    ? { font: 14, height: 48, gap: 10, icon: 18, radius: 15 }
+    : null;
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const busy = Boolean(loading) || disabled;
   const googleLabel =
@@ -66,11 +72,12 @@ export function SocialAuthButtons({
     mode === 'signup' ? 'Sign up with Truecaller' : 'Continue with Truecaller';
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, metrics ? { gap: metrics.gap } : null]}>
       <Pressable
         style={({ pressed }) => [
           styles.btn,
           styles.googleBtn,
+          metrics ? { minHeight: metrics.height, borderRadius: metrics.radius } : null,
           pressed && !busy && styles.pressed,
           busy && styles.disabled,
         ]}
@@ -82,8 +89,8 @@ export function SocialAuthButtons({
           <ActivityIndicator color={colors.ink} />
         ) : (
           <>
-            <GoogleG size={20} />
-            <Text style={[styles.googleText, fontFamily ? { fontFamily } : null]}>{googleLabel}</Text>
+            <GoogleG size={metrics?.icon ?? 20} />
+            <Text style={[styles.googleText, metrics ? { fontSize: metrics.font } : null, fontFamily ? { fontFamily } : null]}>{googleLabel}</Text>
           </>
         )}
       </Pressable>
@@ -92,6 +99,7 @@ export function SocialAuthButtons({
         style={({ pressed }) => [
           styles.btn,
           styles.truecallerBtn,
+          metrics ? { minHeight: metrics.height, borderRadius: metrics.radius } : null,
           pressed && !busy && styles.pressed,
           busy && styles.disabled,
         ]}
@@ -103,14 +111,14 @@ export function SocialAuthButtons({
           colors={['#1A9BFF', '#0074E8']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.truecallerFill}
+          style={[styles.truecallerFill, metrics ? { minHeight: metrics.height, borderRadius: metrics.radius } : null]}
         >
           {loading === 'truecaller' ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <>
-              <Ionicons name="call" size={18} color="#FFFFFF" />
-              <Text style={[styles.truecallerText, fontFamily ? { fontFamily } : null]}>{truecallerLabel}</Text>
+              <Ionicons name="call" size={metrics ? metrics.icon - 1 : 18} color="#FFFFFF" />
+              <Text style={[styles.truecallerText, metrics ? { fontSize: metrics.font } : null, fontFamily ? { fontFamily } : null]}>{truecallerLabel}</Text>
             </>
           )}
         </LinearGradient>
@@ -120,6 +128,7 @@ export function SocialAuthButtons({
         style={({ pressed }) => [
           styles.btn,
           styles.whatsappBtn,
+          metrics ? { minHeight: metrics.height, borderRadius: metrics.radius } : null,
           pressed && !busy && styles.pressed,
           busy && styles.disabled,
         ]}
@@ -130,8 +139,8 @@ export function SocialAuthButtons({
         disabled={busy}
         accessibilityLabel={mode === 'signup' ? 'Sign up with WhatsApp' : 'Continue with WhatsApp'}
       >
-        <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-        <Text style={[styles.whatsappText, fontFamily ? { fontFamily } : null]}>
+        <Ionicons name="logo-whatsapp" size={metrics?.icon ?? 20} color="#FFFFFF" />
+        <Text style={[styles.whatsappText, metrics ? { fontSize: metrics.font } : null, fontFamily ? { fontFamily } : null]}>
           {mode === 'signup' ? 'Sign up with WhatsApp' : 'Continue with WhatsApp'}
         </Text>
       </Pressable>

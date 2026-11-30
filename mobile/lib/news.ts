@@ -85,9 +85,12 @@ async function fetchSiteNews(options?: {
   const apiUrl = `${SITE_URL}/api/news?${params.toString()}`;
 
   const tryFetch = async (url: string) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
     const res = await fetch(url, {
       headers: { Accept: 'application/json' },
-    });
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timer));
     const text = await res.text();
     let data: {
       success?: boolean;

@@ -1,25 +1,55 @@
 import { useEffect, useState } from 'react';
 
 let splashOn = true;
-const listeners = new Set<(on: boolean) => void>();
+let playId = 1;
+const listeners = new Set<() => void>();
 
-/** The opening splash plays once per app launch, not again when Home is focused. */
-export function finishConsoleSplash() {
+function emit() {
+  listeners.forEach((listener) => listener());
+}
+
+/** Plays again when the merchant opens the dashboard from the user side. */
+export function beginConsoleSplash() {
+  splashOn = true;
+  playId += 1;
+  emit();
+}
+
+/** Ends the play that is on screen. A newer play is left running. */
+export function finishConsoleSplash(id?: number) {
   if (!splashOn) return;
+  if (id != null && id !== playId) return;
   splashOn = false;
-  listeners.forEach((listener) => listener(false));
+  emit();
 }
 
 export function useConsoleSplash() {
-  const [on, setOn] = useState(splashOn);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    listeners.add(setOn);
-    setOn(splashOn);
+    const listener = () => setTick((value) => value + 1);
+    listeners.add(listener);
     return () => {
-      listeners.delete(setOn);
+      listeners.delete(listener);
     };
   }, []);
 
-  return on;
+  void tick;
+  return splashOn;
+}
+
+/** Changes every time the splash is asked to play, including a replay. */
+export function useConsoleSplashPlayId() {
+  const [id, setId] = useState(playId);
+
+  useEffect(() => {
+    const listener = () => setId(playId);
+    listeners.add(listener);
+    setId(playId);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
+
+  return id;
 }

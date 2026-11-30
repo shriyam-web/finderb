@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchBusinessesByCategory, type HomeCategory } from '../lib/api';
 import { getBusinessOpenStatus } from '../lib/businessHours';
 import { getRatingDisplay, UNRATED_LABEL } from '../lib/ratingDisplay';
+import { RatingBadge } from './RatingBadge';
 import { compareText } from '../lib/compareText';
 import { useDrivingDistanceLabel } from '../lib/drivingDistance';
 import {
@@ -818,8 +819,7 @@ function BusinessCard({
         <View style={styles.metaRow}>
           {rating.rated ? (
             <View style={styles.rating}>
-              <Ionicons name="star" size={13} color={colors.star} />
-              <Text style={styles.metaStrong}>{rating.label}</Text>
+              <RatingBadge rating={rating.rating} label={rating.label} />
               {rating.showCount ? (
                 <Text style={styles.meta}>({rating.reviewCount})</Text>
               ) : null}

@@ -159,6 +159,7 @@ export function NotificationInboxProvider({ children }: { children: ReactNode })
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const sub = Notifications.addNotificationReceivedListener((notification) => {
+      try {
       const content = notification.request.content;
       const data = content.data as Record<string, unknown> | undefined;
       const id = broadcastIdFromNotificationData(data);
@@ -186,6 +187,9 @@ export function NotificationInboxProvider({ children }: { children: ReactNode })
         }
       }
       void refresh({ silent: true });
+      } catch (error) {
+        console.warn('Notification inbox skipped:', error);
+      }
     });
     return () => sub.remove();
   }, [isBusiness, refresh]);

@@ -91,6 +91,7 @@ export function configureNotificationHandler() {
 export async function ensureAndroidNotificationChannels(): Promise<void> {
   if (Platform.OS !== 'android' || CHANNELS_READY.current) return;
 
+  try {
   const shared = {
     vibrationPattern: [0, 250, 140, 250],
     lightColor: '#E8811E',
@@ -116,6 +117,9 @@ export async function ensureAndroidNotificationChannels(): Promise<void> {
   });
 
   CHANNELS_READY.current = true;
+  } catch (error) {
+    console.warn('Notification channels skipped:', error);
+  }
 }
 
 let permissionInFlight: Promise<boolean> | null = null;

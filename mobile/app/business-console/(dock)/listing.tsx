@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +21,7 @@ import {
   Sheet,
   Tag,
   createConsoleStyles,
+  useConsoleScroll,
   useTabBack,
 } from '../../../components/console/kit';
 import { listingDetailGaps, listingDetailRows } from '../../../components/console/listingSections';
@@ -43,10 +44,23 @@ function categoryTags(value?: string | null) {
   return tags;
 }
 
+function SignInAnchor({ focus, children }: { focus: string; children: ReactNode }) {
+  const { scrollToTarget } = useConsoleScroll();
+  const anchor = useRef<View>(null);
+  useEffect(() => {
+    if (focus !== 'signin') return;
+    const timers = [160, 420].map((delay) => setTimeout(() => scrollToTarget(anchor.current), delay));
+    return () => timers.forEach(clearTimeout);
+  }, [focus, scrollToTarget]);
+  return <View ref={anchor}>{children}</View>;
+}
+
 function ListingBody({ o }: { o: ConsoleOverview }) {
   const styles = useStyles();
   const c = useConsoleColors();
   const router = useRouter();
+  const focusParam = useLocalSearchParams<{ focus?: string | string[] }>().focus;
+  const focus = Array.isArray(focusParam) ? focusParam[0] || '' : focusParam || '';
   const back = useTabBack();
   const { refresh, refreshing, notify, run } = useMerchantConsole();
   const [copiedId, setCopiedId] = useState(false);
@@ -301,13 +315,15 @@ function ListingBody({ o }: { o: ConsoleOverview }) {
         </Panel>
       </Section>
 
-      <SignInSecurity
-        business={o.business}
-        isOwner={isOwner}
-        run={run}
-        notify={notify}
-        refresh={refresh}
-      />
+      <SignInAnchor focus={focus}>
+        <SignInSecurity
+          business={o.business}
+          isOwner={isOwner}
+          run={run}
+          notify={notify}
+          refresh={refresh}
+        />
+      </SignInAnchor>
 
       {isOwner ? (
         <Section title="Delete account">

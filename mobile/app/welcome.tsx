@@ -20,7 +20,7 @@ import { fonts } from '../constants/typography';
 import { useTheme } from '../context/ThemeContext';
 import { createThemedStyles } from '../hooks/useThemedStyles';
 import { hideNativeSplash } from '../lib/nativeSplash';
-import { markGuestMode } from '../lib/onboarding';
+import { markGuestMode, passLaunchLogin } from '../lib/onboarding';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const HERO_BLUE = ['#1478C8', '#1E8ADB', '#3AA0E8'] as const;
@@ -100,6 +100,7 @@ export default function WelcomeTourScreen() {
   };
 
   const continueAsGuest = async () => {
+    passLaunchLogin();
     await markGuestMode();
     router.replace('/(tabs)/home');
   };

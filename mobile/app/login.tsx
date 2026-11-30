@@ -165,7 +165,7 @@ export default function LoginScreen() {
             styles.sheet,
             {
               marginTop: type.overlap,
-              paddingBottom: bottomInset,
+              paddingBottom: bottomInset + 24,
               opacity: sheetFade,
               transform: [{ translateY: sheetRise }],
             },
@@ -183,39 +183,42 @@ export default function LoginScreen() {
             automaticallyAdjustKeyboardInsets
             contentInsetAdjustmentBehavior="automatic"
           >
-            <View style={styles.sheetHandle} />
-            <Text style={[styles.headline, { fontSize: type.headline, lineHeight: type.headlineLine }]}>Welcome to FinderB</Text>
-            <Text style={[styles.subhead, { fontSize: type.subhead }]}>
-              Pick up your saved places, reviews, and local searches.
-            </Text>
-
-            {error ? (
-              <View style={styles.alertWrap}>
-                <AuthAlert message={error} />
+            <View style={styles.sheetStack}>
+              <View>
+                <View style={styles.sheetHandle} />
+                <Text style={[styles.headline, { fontSize: type.headline, lineHeight: type.headlineLine }]}>Welcome to FinderB</Text>
+                <Text style={[styles.subhead, { fontSize: type.subhead, lineHeight: type.subheadLine }]}>
+                  Pick up your saved places, reviews, and local searches.
+                </Text>
               </View>
-            ) : null}
 
-            <SocialAuthButtons
-              mode="login"
-              audience="user"
-              density={type.compact ? 'compact' : 'regular'}
-              loading={socialLoading}
-              disabled={busy}
-              onGoogle={() => void handleGoogle()}
-              onTruecaller={() => void handleTruecaller()}
-              onBeforeWhatsApp={requireAgreement}
-              onWhatsAppSuccess={(account) => finishOk(account)}
-            />
+              {error ? (
+                <View style={styles.alertWrap}>
+                  <AuthAlert message={error} />
+                </View>
+              ) : null}
 
-            <View style={styles.underButtons}>
-              <View style={styles.footerRow}>
-                <Text style={[styles.footerText, { fontSize: type.footer, lineHeight: type.footerLine }]}>New User? </Text>
-                <Pressable onPress={() => router.push('/signup')} hitSlop={6}>
-                  <Text style={[styles.accountLink, { fontSize: type.footer }]}>Create FinderB account</Text>
-                </Pressable>
+              <View style={styles.authBlock}>
+              <SocialAuthButtons
+                mode="login"
+                audience="user"
+                density={type.compact ? 'compact' : 'regular'}
+                loading={socialLoading}
+                disabled={busy}
+                onGoogle={() => void handleGoogle()}
+                onTruecaller={() => void handleTruecaller()}
+                onBeforeWhatsApp={requireAgreement}
+                onWhatsAppSuccess={(account) => finishOk(account)}
+              />
+
+              <View style={styles.underButtons}>
+                <View style={styles.footerRow}>
+                  <Text style={[styles.footerText, { fontSize: type.footer, lineHeight: type.footerLine }]}>New User? </Text>
+                  <Pressable onPress={() => router.push('/signup')} hitSlop={6}>
+                    <Text style={[styles.accountLink, { fontSize: type.footer }]}>Create FinderB account</Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
-          </ScrollView>
 
           <View style={styles.bottomBlock}>
             <Pressable
@@ -262,6 +265,9 @@ export default function LoginScreen() {
               </Text>
             </View>
           </View>
+              </View>
+            </View>
+          </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
     </View>
@@ -326,16 +332,22 @@ const useStyles = createThemedStyles((colors) => ({
     flex: 1,
   },
   sheetScroll: {
-    paddingBottom: 4,
     flexGrow: 1,
   },
+  sheetStack: {
+    flexGrow: 1,
+    paddingTop: 16,
+    paddingBottom: 4,
+  },
+  authBlock: {
+    marginTop: 22,
+  },
   bottomBlock: {
-    gap: 6,
-    paddingTop: 2,
+    gap: 10,
+    marginTop: 26,
   },
   underButtons: {
-    marginTop: 4,
-    gap: 8,
+    marginTop: 12,
   },
   sheetScrollForm: {
     paddingBottom: 160,
@@ -358,8 +370,8 @@ const useStyles = createThemedStyles((colors) => ({
     textAlign: 'center',
   },
   subhead: {
-    marginTop: 2,
-    marginBottom: 14,
+    marginTop: 6,
+    marginBottom: 0,
     fontFamily: fonts.regular,
     fontSize: 13,
     color: colors.textMuted,
@@ -451,8 +463,8 @@ const useStyles = createThemedStyles((colors) => ({
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#C5D4EA',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.border,
+    backgroundColor: colors.statusBarStyle === 'light' ? colors.surfaceSoft : colors.surface,
   },
   businessBrand: {
     flexDirection: 'row',
@@ -479,7 +491,7 @@ const useStyles = createThemedStyles((colors) => ({
   },
   businessLink: {
     fontFamily: fonts.semiBold,
-    color: '#1D4ED8',
+    color: colors.statusBarStyle === 'light' ? '#93C5FD' : '#1D4ED8',
     fontSize: 13,
   },
   pressed: { opacity: 0.9 },

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Dimensions, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, type Href } from 'expo-router';
@@ -26,13 +26,15 @@ import {
   createConsoleStyles,
   timeAgo,
   leadWhen,
+  useConsoleScroll,
 } from '../../../components/console/kit';
 import { LEAD_STATUS_TONE, pipelineOf } from '../../../components/console/leadStatus';
 import { ShiningNew } from '../../../components/console/ShiningNew';
 import { LeadSourceBadge } from '../../../components/console/LeadSourceBadge';
 import { LISTING_SECTIONS } from '../../../components/console/listingSections';
+import { ManageGlyph, MANAGE_WASH, type ManageKind } from '../../../components/console/ManageGlyph';
+import { GrowthBars, GrowthShield } from '../../../components/console/GrowthArt';
 import { askStorefrontPreview, openConsolePath } from '../../../lib/consoleNav';
-import { buildReviewInviteUrl } from '../../../lib/reviewInvite';
 import { competitorScoreIsGood, leadResponseIsGood } from '../../../lib/insightTones';
 import { shareMessage } from '../../../lib/shareMessage';
 import { getAppVersionLabel } from '../../../lib/appVersion';
@@ -40,6 +42,14 @@ import { LAUNCH_PACKAGES, peekPromotionDesk, primePromotionDesk, type PromotionP
 
 type IconName = keyof typeof Ionicons.glyphMap;
 type Go = (href: Href) => void;
+
+const ADVERTISE_ART = require('../../../assets/manage/advertise.png');
+
+const THEME_CHOICES: { key: ThemePreference; label: string }[] = [
+  { key: 'light', label: 'Light' },
+  { key: 'dark', label: 'Dark' },
+  { key: 'system', label: 'System' },
+];
 
 const n = (value: number) => (Number(value) || 0).toLocaleString('en-IN');
 
@@ -261,51 +271,13 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
       .toUpperCase() || 'B';
   const plan = planChip(subscription);
   const live = business.isLive;
-  const breath = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!live) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breath, {
-          toValue: 1,
-          duration: 1400,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: false,
-        }),
-        Animated.timing(breath, {
-          toValue: 0,
-          duration: 1400,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: false,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [live, breath]);
-  const liveBorder = breath.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['#15803D', '#4ADE80'],
-  });
-  const liveGlow = breath.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.12, 0.45],
-  });
-  const reviewUrl = buildReviewInviteUrl(business.slug || business.id, PUBLIC_SITE);
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(reviewUrl)}`;
-  const actions: { label: string; icon: IconName; tint: string; wash: string; onPress: () => void }[] = [
-    {
-      label: 'Preview',
-      icon: 'eye',
-      tint: '#0F766E',
-      wash: '#CCFBF1',
-      onPress: () => askStorefrontPreview(router, business.id),
-    },
+  const actions: { label: string; icon: IconName; onPress: () => void }[] = [
+    { label: 'My QR', icon: 'qr-code-outline', onPress: onQr },
+    { label: 'Photos', icon: 'images-outline', onPress: () => go('/business-console/photos') },
+    { label: 'Preview', icon: 'eye-outline', onPress: () => askStorefrontPreview(router, business.id) },
     {
       label: 'Share',
-      icon: 'paper-plane',
-      tint: '#1D4ED8',
-      wash: '#DBEAFE',
+      icon: 'share-social-outline',
       onPress: () => {
         const url = `${PUBLIC_SITE}${business.profilePath}`;
         void shareMessage({
@@ -317,21 +289,10 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
         });
       },
     },
-    { label: 'Edit', icon: 'create', tint: '#B45309', wash: '#FEF3C7', onPress: () => go('/business-console/listing') },
-    { label: 'Photos', icon: 'camera', tint: '#6D28D9', wash: '#EDE9FE', onPress: () => go('/business-console/photos') },
   ];
 
   return (
-    <Animated.View
-      style={[
-        styles.shopFrame,
-        live
-          ? { borderColor: liveBorder, shadowColor: '#16A34A', shadowOpacity: liveGlow, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }
-          : { borderColor: '#DC2626' },
-      ]}
-      accessibilityLabel={live ? `${business.name}, shop is live` : `${business.name}, shop is not live`}
-    >
-      <View style={styles.shop}>
+    <View accessibilityLabel={live ? `${business.name}, shop is live` : `${business.name}, shop is not live`}>
       <View style={styles.shopTop}>
         {cover ? (
           <Image source={{ uri: cover }} style={styles.shopPhoto} contentFit="cover" alt="" />
@@ -351,13 +312,9 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
             ) : null}
           </Text>
           {categories.length ? (
-            <View style={styles.shopCats}>
-              {categories.map((tag) => (
-                <View key={tag} style={styles.shopCat}>
-                  <Text style={styles.shopCatText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
+            <Text style={styles.shopMeta} numberOfLines={2}>
+              {categories.join(', ')}
+            </Text>
           ) : null}
           <View style={styles.shopChips}>
             {rating.rated ? (
@@ -392,17 +349,6 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
             </Pressable>
           </View>
         </View>
-        <Pressable
-          onPress={onQr}
-          style={({ pressed }) => [styles.qrPlate, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel="Open review QR"
-        >
-          <View style={styles.qrFrame}>
-            <Image source={{ uri: qrUrl }} style={styles.qrImage} contentFit="contain" alt="" />
-          </View>
-          <Text style={styles.qrCaption}>Scan</Text>
-        </Pressable>
       </View>
       <View style={styles.shopActions}>
         {actions.map((action, index) => (
@@ -412,20 +358,17 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
             style={({ pressed }) => [
               styles.shopAction,
               index > 0 && styles.shopActionLine,
-              pressed && { backgroundColor: action.wash, transform: [{ scale: 0.97 }] },
+              pressed && styles.pressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel={action.label}
           >
-            <View style={[styles.actionIcon, { backgroundColor: action.wash }]}>
-              <Ionicons name={action.icon} size={15} color={action.tint} />
-            </View>
+            <Ionicons name={action.icon} size={16} color={c.ink} />
             <Text style={styles.shopActionText}>{action.label}</Text>
           </Pressable>
         ))}
       </View>
-      </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -673,7 +616,7 @@ function MissingInfo({ o, go }: { o: ConsoleOverview; go: Go }) {
   const celebrated = pct >= 100 && o.subscription.isActive && profileGaps.length === 0;
   if (celebrated) {
     return (
-      <Section title="Missing info">
+      <Section title="Business Info">
         <Panel>
           <Text style={styles.celebrateMark}>🎉</Text>
           <Text style={styles.celebrateTitle}>Well done</Text>
@@ -688,7 +631,7 @@ function MissingInfo({ o, go }: { o: ConsoleOverview; go: Go }) {
   const shown = profileGaps.slice(0, 6);
 
   return (
-    <Section title="Missing info" action={profileGaps.length > shown.length ? `+${profileGaps.length - shown.length} more` : 'All details'} onAction={() => go('/business-console/listing')}>
+    <Section title="Business Info" action={profileGaps.length > shown.length ? `+${profileGaps.length - shown.length} more` : 'All details'} onAction={() => go('/business-console/listing')}>
       <Panel flush>
         <View style={styles.strength}>
           <View style={styles.strengthHead}>
@@ -1015,85 +958,156 @@ function PlanCard({ o, go }: { o: ConsoleOverview; go: Go }) {
   );
 }
 
-const THEME_CHOICES: { key: ThemePreference; label: string; icon: IconName }[] = [
-  { key: 'light', label: 'Light', icon: 'sunny-outline' },
-  { key: 'dark', label: 'Dark', icon: 'moon-outline' },
-  { key: 'system', label: 'System', icon: 'phone-portrait-outline' },
-];
+function manageCircle(width: number) {
+  const full = width >= 1100 ? 86 : width >= 760 ? 76 : Math.max(52, Math.min(64, Math.floor((width - 32) / 4 - 14)));
+  return Math.max(34, Math.round(full * 0.65));
+}
 
-function QuickActions({ go, isOwner }: { go: Go; isOwner: boolean }) {
+function QuickActions({
+  go,
+  isOwner,
+  promoteRef,
+}: {
+  go: Go;
+  isOwner: boolean;
+  promoteRef: RefObject<View | null>;
+}) {
   const styles = useStyles();
   const c = useConsoleColors();
   const { preference, setPreference } = useTheme();
-  const [themeOpen, setThemeOpen] = useState(false);
-  const actions: { label: string; icon: IconName; href?: Href; color: string; wash: string; onPress?: () => void }[] = [
-    { label: 'Details', icon: 'storefront', href: '/business-console/listing', color: '#1D4ED8', wash: '#DBEAFE' },
-    { label: 'Timings', icon: 'time', href: editHref('hours'), color: '#C2410C', wash: '#FFEDD5' },
-    { label: 'Offers', icon: 'gift', href: editHref('offers'), color: '#BE185D', wash: '#FCE7F3' },
-    { label: 'Jobs', icon: 'briefcase', href: '/business-console/jobs', color: '#3730A3', wash: '#E0E7FF' },
-    ...(isOwner
-      ? [{
-          label: 'Team access',
-          icon: 'people' as IconName,
-          href: { pathname: '/business-console/account', params: { focus: 'team' } } as Href,
-          color: '#0F766E',
-          wash: '#CCFBF1',
-        }]
-      : []),
-    { label: 'Security', icon: 'lock-closed', href: '/business-console/account', color: '#6D28D9', wash: '#EDE9FE' },
-    { label: 'Theme', icon: 'color-palette', color: '#0369A1', wash: '#E0F2FE', onPress: () => setThemeOpen((open) => !open) },
+  const { scrollToTarget } = useConsoleScroll();
+  const themeAnchor = useRef<View>(null);
+  const [themeMenu, setThemeMenu] = useState<{ x: number; y: number; up: boolean } | null>(null);
+  const openTheme = () => {
+    themeAnchor.current?.measureInWindow((x, y, width, height) => {
+      const screen = Dimensions.get('window');
+      const below = y + height + 6;
+      const up = below + 150 > screen.height - 16;
+      setThemeMenu({ x: x + width / 2, y: up ? y - 6 : below, up });
+    });
+  };
+  const actions: { label: string; kind: ManageKind; href?: Href; onPress?: () => void }[] = [
+    { label: 'Profile', kind: 'profile', href: '/business-console/listing' },
+    { label: 'Offers', kind: 'offers', href: editHref('offers') },
     {
-      label: 'Contact FinderB',
-      icon: 'headset' as IconName,
-      color: '#15803D',
-      wash: '#DCFCE7',
+      label: 'Advertise',
+      kind: 'advertise',
       onPress: () => {
-        void Linking.openURL(`mailto:support@finderb.com?subject=${encodeURIComponent('FinderB business support')}`);
+        if (promoteRef.current) scrollToTarget(promoteRef.current);
+        else go('/business-console/promote' as Href);
       },
     },
+    { label: 'Job Hiring', kind: 'hiring', href: '/business-console/jobs' },
+    ...(isOwner
+      ? [{
+          label: 'Team Access',
+          kind: 'team' as ManageKind,
+          href: { pathname: '/business-console/account', params: { focus: 'team' } } as Href,
+        }]
+      : []),
+    {
+      label: 'Privacy & 2FA',
+      kind: 'privacy',
+      href: { pathname: '/business-console/listing', params: { focus: 'signin' } } as Href,
+    },
+    { label: 'Timing', kind: 'timing', href: editHref('hours') },
+    { label: 'Theme', kind: 'theme', onPress: openTheme },
   ];
+  const screen = Dimensions.get('window');
+  const circle = manageCircle(screen.width);
   return (
-    <Panel flush>
-      <View style={styles.actionsGrid}>
-        {actions.map((action) => (
-          <Pressable
-            key={action.label}
-            onPress={() => (action.onPress ? action.onPress() : action.href ? go(action.href) : undefined)}
-            style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
-            accessibilityRole="button"
-            accessibilityLabel={action.label === 'Theme' ? `Theme, ${preference}` : action.label}
-            accessibilityState={action.label === 'Theme' ? { expanded: themeOpen } : undefined}
-          >
-            <View style={[styles.actionWell, { backgroundColor: action.wash }]}>
-              <Ionicons name={action.icon} size={20} color={action.color} />
-            </View>
-            <Text style={styles.actionLabel} numberOfLines={2}>
-              {action.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      {themeOpen ? (
-        <View style={styles.themeChoices}>
-          {THEME_CHOICES.map((theme) => {
-            const active = preference === theme.key;
+    <>
+    <View style={styles.actionsGrid}>
+        {actions.map((action) => {
+          const featured = action.kind === 'advertise';
+          const cell = (
+            <Pressable
+              onPress={() => (action.onPress ? action.onPress() : action.href ? go(action.href) : undefined)}
+              style={({ pressed, hovered }) => [styles.action, hovered && styles.actionHover, pressed && styles.actionPressed]}
+              accessibilityRole="button"
+              accessibilityLabel={action.label === 'Theme' ? `Theme, ${preference}` : action.label}
+              accessibilityState={action.label === 'Theme' ? { expanded: themeMenu != null } : undefined}
+            >
+              <View style={[styles.manageSlot, { height: circle }]}>
+                <View style={{ width: circle, height: circle, alignItems: 'center', justifyContent: 'center' }}>
+                  {featured ? (
+                    <LinearGradient
+                      colors={['#FFE7DC', '#FFD0E4']}
+                      start={{ x: 0.1, y: 0 }}
+                      end={{ x: 0.9, y: 1 }}
+                      style={[styles.manageWell, { width: circle, height: circle, borderRadius: circle / 2, overflow: 'hidden' }]}
+                    >
+                      <Image source={ADVERTISE_ART} style={{ width: Math.round(circle * 0.62), height: Math.round(circle * 0.62) }} contentFit="contain" accessibilityLabel="" />
+                    </LinearGradient>
+                  ) : (
+                    <View style={[styles.manageWell, { width: circle, height: circle, borderRadius: circle / 2, backgroundColor: MANAGE_WASH[action.kind], overflow: 'hidden' }]}>
+                      <ManageGlyph kind={action.kind} size={Math.round(circle * 0.74)} />
+                    </View>
+                  )}
+                  {featured ? (
+                    <View style={styles.specialBadge}>
+                      <Text style={styles.specialText}>Special</Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+              <Text style={[styles.actionLabel, featured && styles.actionLabelStrong]} numberOfLines={2}>
+                {action.label}
+              </Text>
+            </Pressable>
+          );
+          if (action.label !== 'Theme') {
             return (
-              <Pressable
-                key={theme.key}
-                onPress={() => setPreference(theme.key)}
-                style={[styles.themeChoice, active && styles.themeChoiceOn]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={`${theme.label} theme`}
-              >
-                <Ionicons name={theme.icon} size={16} color={active ? c.primary : c.muted} />
-                <Text style={[styles.themeChoiceText, active && styles.themeChoiceTextOn]}>{theme.label}</Text>
-              </Pressable>
+              <View key={action.label} style={styles.actionCell}>
+                {cell}
+              </View>
             );
-          })}
-        </View>
-      ) : null}
-    </Panel>
+          }
+          return (
+            <View key={action.label} ref={themeAnchor} collapsable={false} style={styles.actionCell}>
+              {cell}
+            </View>
+          );
+        })}
+      </View>
+    <Modal visible={themeMenu != null} transparent animationType="fade" onRequestClose={() => setThemeMenu(null)}>
+      <View style={styles.themeScrim}>
+        <Pressable style={styles.themeScrim} onPress={() => setThemeMenu(null)} accessibilityLabel="Close theme menu" />
+        {themeMenu ? (
+          <View
+            style={[
+              styles.themeMenu,
+              {
+                left: Math.min(Math.max(12, themeMenu.x - 86), screen.width - 184),
+                top: themeMenu.up ? undefined : themeMenu.y,
+                bottom: themeMenu.up ? screen.height - themeMenu.y : undefined,
+              },
+            ]}
+          >
+            {THEME_CHOICES.map((theme, index) => {
+              const active = preference === theme.key;
+              return (
+                <Pressable
+                  key={theme.key}
+                  onPress={() => {
+                    setPreference(theme.key);
+                    setThemeMenu(null);
+                  }}
+                  style={[styles.themeItem, index > 0 && styles.themeItemLine]}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${theme.label} theme`}
+                >
+                  <Text style={[styles.themeItemText, active && styles.themeItemTextOn]}>{theme.label}</Text>
+                  {active ? <Ionicons name="checkmark" size={16} color={c.ink} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+    </>
   );
 }
 
@@ -1180,39 +1194,14 @@ function ShopSetup({
   );
 }
 
-function RisingArrow() {
-  const rise = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(rise, {
-          toValue: 1,
-          duration: 1100,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(rise, { toValue: 0, duration: 0, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [rise]);
-  return (
-    <View style={{ width: 16, height: 18, overflow: 'hidden', alignItems: 'center' }}>
-      <Animated.View
-        style={{
-          opacity: rise.interpolate({ inputRange: [0, 0.12, 0.82, 1], outputRange: [0, 1, 1, 0] }),
-          transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [8, -10] }) }],
-        }}
-      >
-        <Ionicons name="arrow-up" size={15} color="#1C1408" />
-      </Animated.View>
-    </View>
-  );
+function ShopHero({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  return <View style={styles.shopHero}>{children}</View>;
 }
 
 function HomeBody({ o }: { o: ConsoleOverview }) {
   const styles = useStyles();
+  const c = useConsoleColors();
   const router = useRouter();
   const { refresh, refreshing, run } = useMerchantConsole();
   const [adPlans, setAdPlans] = useState<PromotionPackageCard[]>(
@@ -1237,11 +1226,9 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
     setPickedPlan((current) => (adPlans.some((plan) => plan.id === current) ? current : defaultAdPlan(adPlans)));
   }, [adPlans]);
   const [qrOpen, setQrOpen] = useState(false);
+  const promoteRef = useRef<View>(null);
   const go: Go = (href) => openConsolePath(router, href);
   const slides = bannersFor(o, go, () => setQrOpen(true));
-  const firstName = (o.business.ownerName || '').trim().split(/\s+/)[0];
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const picked = adPlans.find((plan) => plan.id === pickedPlan) || adPlans.find((plan) => plan.id === defaultAdPlan(adPlans));
   const startPlan = () => {
     const id = picked?.id;
@@ -1290,7 +1277,6 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
         />
       ) : (
       <>
-      <Text style={styles.greeting}>{`${greeting}${firstName ? `, ${firstName}` : ''}`}</Text>
       {o.detailsLockedUntil ? (
         <View style={styles.lockBanner}>
           <Text style={styles.lockTitle}>Details locked for 15 days</Text>
@@ -1299,15 +1285,16 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
           </Text>
         </View>
       ) : null}
-      <ShopCard o={o} go={go} onQr={() => setQrOpen(true)} />
+      <ShopHero>
+        <ShopCard o={o} go={go} onQr={() => setQrOpen(true)} />
+      </ShopHero>
+      <QuickActions go={go} isOwner={o.actor?.isOwner !== false} promoteRef={promoteRef} />
       {slides.length ? <AlertCarousel slides={slides} /> : null}
-      <Section title="Performance">
-        <Performance o={o} go={go} />
-      </Section>
-      <MissingInfo o={o} go={go} />
       <RecentLeads o={o} go={go} />
+      <Performance o={o} go={go} />
+      <MissingInfo o={o} go={go} />
       {o.promoteOnline ? (
-        <View style={styles.promoteCard}>
+        <View ref={promoteRef} style={styles.promoteCard}>
           <View style={styles.promoteTop}>
             <View style={styles.promoteCopy}>
               <Text style={styles.promoteTitle}>Customers live nearby. They still haven't seen you.</Text>
@@ -1374,6 +1361,14 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
             >
               <Text style={styles.promoteSecondaryText}>Your ads</Text>
             </Pressable>
+            <Pressable
+              onPress={() => go('/business-console/promote' as Href)}
+              accessibilityRole="button"
+              accessibilityLabel="See how advertising works"
+              style={({ pressed }) => [styles.promoteHow, pressed && styles.pressed]}
+            >
+              <Text style={styles.promoteHowText}>See how this works</Text>
+            </Pressable>
           </View>
         </View>
       ) : null}
@@ -1388,30 +1383,56 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
         accessibilityLabel="Growth opportunity. Badges on your public profile help customers trust the shop before they call or visit."
       >
         <LinearGradient
-          colors={['#FFF1CC', '#F6C15B', '#E39B2B']}
-          start={{ x: 0, y: 0 }}
+          colors={['#FFF8EE', '#FFE7C2', '#FFD89A']}
+          start={{ x: 0, y: 0.2 }}
           end={{ x: 1, y: 1 }}
           style={styles.growthWash}
         >
-          <View style={styles.growthTitleRow}>
-            <Text style={styles.growthTitle}>Growth opportunity</Text>
-            <RisingArrow />
-          </View>
-          <Text style={styles.growthSub}>
-            Badges on your public profile help customers trust the shop before they call or visit.
-          </Text>
-          <View style={styles.growthFoot}>
-            <Text style={styles.growthStatus}>{growthStatus(o)}</Text>
-            <View style={styles.growthCta}>
-              <Text style={styles.growthCtaText}>See your badges</Text>
-              <Ionicons name="chevron-forward" size={13} color="#FFF8EC" />
+          <View style={styles.growthBlob} />
+          <View style={styles.growthBlobLow} />
+          <View style={styles.growthRow}>
+            <View style={styles.growthCopy}>
+              <View style={styles.growthTitleRow}>
+                <Text style={styles.growthTitle} numberOfLines={1}>Growth opportunity</Text>
+                <View style={styles.growthArrow}>
+                  <View style={{ transform: [{ rotate: '45deg' }] }}>
+                    <Ionicons name="arrow-up" size={14} color="#F97316" />
+                  </View>
+                </View>
+              </View>
+              <Text style={styles.growthSub}>
+                Badges on your public profile help customers trust the shop before they call or visit.
+              </Text>
+              <View style={styles.growthRule} />
+              <View style={styles.growthStatusRow}>
+                <View style={styles.growthInfo}>
+                  <Text style={styles.growthInfoText}>i</Text>
+                </View>
+                <Text style={styles.growthStatus}>{growthStatus(o)}</Text>
+              </View>
+              <View style={styles.growthCta}>
+                <Text style={styles.growthCtaText}>See your badges</Text>
+                <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
+              </View>
+            </View>
+            <View style={styles.growthArt}>
+              <GrowthShield />
+              <GrowthBars />
             </View>
           </View>
         </LinearGradient>
       </Pressable>
-      <Section title="Manage">
-        <QuickActions go={go} isOwner={o.actor?.isOwner !== false} />
-      </Section>
+      <Pressable
+        onPress={() => {
+          void Linking.openURL(`mailto:support@finderb.com?subject=${encodeURIComponent('FinderB business support')}`);
+        }}
+        style={({ pressed }) => [styles.contactFinder, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Contact FinderB"
+      >
+        <Ionicons name="chatbubble-ellipses-outline" size={16} color={c.ink} />
+        <Text style={styles.contactFinderText}>Contact FinderB</Text>
+      </Pressable>
       <View style={styles.footNote}>
         <View style={styles.footLine}>
           <Text style={styles.footNoteText} numberOfLines={1}>
@@ -1442,37 +1463,77 @@ export default function HomeScreen() {
 
 const useStyles = createConsoleStyles((c) => ({
   flex: { flex: 1, minWidth: 0 },
-  greeting: { fontFamily: fonts.semiBold, fontSize: 16, color: c.ink, paddingHorizontal: 2, marginBottom: -4 },
+  shopHero: {
+    marginHorizontal: -14,
+    marginTop: -14,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+  },
   setupTitle: { fontFamily: fonts.semiBold, fontSize: 20, color: c.ink },
   setupBody: { marginTop: 6, marginBottom: 8, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.body },
   setupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   setupStep: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
   setupHint: { marginTop: 2, fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: c.muted },
-  growthCard: { borderRadius: 16, overflow: 'hidden' },
-  growthWash: { padding: 12, overflow: 'hidden' },
-  growthTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  growthTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: '#1C1408' },
-  growthSub: { marginTop: 3, fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: '#4A320C' },
-  growthFoot: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 10,
+  growthCard: { borderRadius: 22, overflow: 'hidden' },
+  growthWash: { paddingTop: 16, paddingBottom: 16, paddingLeft: 16, paddingRight: 10, overflow: 'hidden' },
+  growthBlob: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255, 196, 92, 0.38)',
+    right: -36,
+    top: -48,
   },
-  growthStatus: { flexGrow: 1, flexShrink: 1, minWidth: 180, fontFamily: fonts.semiBold, fontSize: 12, lineHeight: 16, color: '#1C1408' },
+  growthBlobLow: {
+    position: 'absolute',
+    width: 150,
+    height: 90,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255, 186, 70, 0.34)',
+    right: -20,
+    bottom: -28,
+  },
+  growthRow: { flexDirection: 'row', alignItems: 'stretch' },
+  growthCopy: { flex: 1, minWidth: 0, zIndex: 1 },
+  growthArt: { width: 78, marginLeft: 8, alignItems: 'flex-end', justifyContent: 'space-between' },
+  growthTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  growthTitle: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3, color: '#1B1B1F' },
+  growthArrow: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFE4C4',
+  },
+  growthSub: { marginTop: 8, fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19, color: '#6E675E' },
+  growthRule: { height: 1, marginTop: 12, backgroundColor: 'rgba(120, 90, 40, 0.16)' },
+  growthStatusRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 10 },
+  growthInfo: {
+    width: 16,
+    height: 16,
+    marginTop: 1,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#F97316',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  growthInfoText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, color: '#F97316' },
+  growthStatus: { flex: 1, fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 18, color: '#1B1B1F' },
   growthCta: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    borderRadius: 7,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#1C1408',
+    gap: 4,
+    marginTop: 14,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#161616',
   },
-  growthCtaText: { fontFamily: fonts.semiBold, fontSize: 12, color: '#FFF8EC' },
+  growthCtaText: { fontFamily: fonts.semiBold, fontSize: 14, color: '#FFFFFF' },
   promoteCard: {
     borderRadius: 18,
     overflow: 'hidden',
@@ -1535,6 +1596,8 @@ const useStyles = createConsoleStyles((c) => ({
     paddingVertical: 10,
   },
   promoteSecondaryText: { fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 18, color: '#F3E6C8' },
+  promoteHow: { alignItems: 'center', paddingVertical: 2 },
+  promoteHowText: { fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 18, color: '#F3E6C8', textDecorationLine: 'underline' },
   promotePhoto: { width: 84, height: 96 },
   lockBanner: {
     marginTop: 8,
@@ -1612,13 +1675,7 @@ const useStyles = createConsoleStyles((c) => ({
   warnCta: { paddingHorizontal: 12, height: 32, borderRadius: 8, justifyContent: 'center', backgroundColor: c.primary },
   warnCtaText: { fontFamily: fonts.semiBold, fontSize: 12.5, color: c.primaryInk },
 
-  shopFrame: { borderRadius: 20, borderWidth: 2 },
-  shop: {
-    borderRadius: 18,
-    backgroundColor: c.card,
-    overflow: 'hidden',
-  },
-  shopTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12 },
+  shopTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12 },
   shopPhoto: { width: 72, height: 72, borderRadius: 16, backgroundColor: c.sunken },
   shopInitials: { alignItems: 'center', justifyContent: 'center' },
   shopInitialsText: { fontFamily: fonts.semiBold, fontSize: 20, color: c.primary },
@@ -1632,9 +1689,6 @@ const useStyles = createConsoleStyles((c) => ({
     color: c.ink,
   },
   shopMeta: { marginTop: 2, fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
-  shopCats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
-  shopCat: { borderRadius: 999, backgroundColor: c.sunken, paddingHorizontal: 8, paddingVertical: 3 },
-  shopCatText: { fontFamily: fonts.semiBold, fontSize: 11, color: c.ink },
   leadCats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 2 },
   leadCat: { borderRadius: 999, backgroundColor: c.sunken, paddingHorizontal: 7, paddingVertical: 2 },
   leadCatText: { fontFamily: fonts.semiBold, fontSize: 11, color: c.muted },
@@ -1650,20 +1704,16 @@ const useStyles = createConsoleStyles((c) => ({
   },
   shopChipText: { fontFamily: fonts.semiBold, fontSize: 11, color: c.body },
   shopChipOnColor: { color: '#FFFFFF' },
-  qrPlate: { alignItems: 'center', gap: 4 },
-  qrFrame: {
-    padding: 4,
-    borderRadius: 12,
-    borderWidth: 1,
+  shopActions: {
+    flexDirection: 'row',
+    marginHorizontal: -16,
+    paddingHorizontal: 4,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: c.line,
-    backgroundColor: '#FFFFFF',
   },
-  qrImage: { width: 58, height: 58 },
-  qrCaption: { fontFamily: fonts.semiBold, fontSize: 10, letterSpacing: 0.3, color: c.muted },
-  shopActions: { flexDirection: 'row', backgroundColor: c.sunken },
-  shopAction: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  shopAction: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   shopActionLine: { borderLeftWidth: 1, borderLeftColor: c.line },
-  actionIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   shopActionText: { fontFamily: fonts.semiBold, fontSize: 12.5, color: c.ink },
 
   perfHead: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -1772,29 +1822,73 @@ const useStyles = createConsoleStyles((c) => ({
   planMeterText: { marginTop: 6, fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: c.muted },
   planWarn: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: c.danger },
 
-  actionsGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  action: {
-    width: '25%',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 14,
+  actionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -14,
+    paddingTop: 9.6,
+    paddingBottom: 8,
+    paddingHorizontal: 16,
   },
-  actionPressed: { transform: [{ scale: 0.94 }], opacity: 0.82 },
-  actionWell: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  actionLabel: { fontFamily: fonts.semiBold, fontSize: 12, lineHeight: 16, color: c.body, textAlign: 'center' },
-  themeChoices: { flexDirection: 'row', gap: 8, paddingLeft: 12, paddingRight: 68, paddingBottom: 14 },
-  themeChoice: {
-    flex: 1,
+  actionCell: { width: '25%' },
+  action: {
+    width: '100%',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 8,
-    borderRadius: 10,
+    gap: 6,
+    paddingTop: 4,
+    paddingBottom: 10,
+    paddingHorizontal: 2,
+    ...(Platform.OS === 'web' ? { transitionProperty: 'transform, opacity', transitionDuration: '160ms', transitionTimingFunction: 'ease' } : null),
+  },
+  actionHover: { transform: [{ scale: 1.045 }] },
+  actionPressed: { transform: [{ scale: 0.96 }], opacity: 0.88 },
+  manageSlot: { width: '100%', alignItems: 'center', justifyContent: 'flex-end' },
+  manageWell: { alignItems: 'center', justifyContent: 'center' },
+  specialBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    backgroundColor: '#EF3B3B',
+    borderRadius: 999,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+  },
+  specialText: {
+    fontFamily: fonts.bold,
+    fontSize: 8,
+    lineHeight: 10,
+    color: '#FFFFFF',
+  },
+  themeScrim: { flex: 1 },
+  themeMenu: {
+    position: 'absolute',
+    width: 172,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: c.line,
+    backgroundColor: c.card,
+    overflow: 'hidden',
   },
-  themeChoiceOn: { borderColor: c.primary, backgroundColor: c.primarySoft },
-  themeChoiceText: { fontFamily: fonts.regular, fontSize: 12, color: c.body },
-  themeChoiceTextOn: { fontFamily: fonts.semiBold, color: c.ink },
+  themeItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  themeItemLine: { borderTopWidth: 0.5, borderTopColor: c.line },
+  themeItemText: { fontFamily: fonts.regular, fontSize: 15, color: c.ink },
+  themeItemTextOn: { fontFamily: fonts.semiBold },
+  actionLabel: { fontFamily: fonts.semiBold, fontSize: 10.8, lineHeight: 14.4, color: c.ink, textAlign: 'center' },
+  actionLabelStrong: { fontFamily: fonts.bold, fontSize: 11.25 },
+  contactFinder: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  contactFinderText: { fontFamily: fonts.semiBold, fontSize: 13, color: c.ink },
   footNote: { alignItems: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 12 },
   footLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, maxWidth: '100%' },
   footNoteText: { flexShrink: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12, lineHeight: 18, color: c.faint },

@@ -27,11 +27,29 @@ const EXCLUDED_HOME_CATEGORY_SLUGS = new Set(['job']);
 
 /** Public listing columns only — anon GRANT in supabase/security_lockdown.sql. Extra columns 400 the whole query. */
 const MERCHANT_SELECT =
-  'id, slug, businessName, displayName, category, location, city, state, about, profilePictureUrl, images, publicPhone, mobile, email, workEmail, website, whatsappNumber, instagramUrl, facebookUrl, youtubeUrl, review, isFinderBVerified, hasVerifiedBadge, discountRange, status, latitude, longitude, timings, serviceCategory, keywords, paymentModes, businessAddress, yearsInBusiness, createdAt';
+  'id, slug, businessName, displayName, category, location, city, state, about, profilePictureUrl, images, publicPhone, mobile, email, workEmail, website, whatsappNumber, instagramUrl, facebookUrl, youtubeUrl, review, isFinderBVerified, hasVerifiedBadge, discountRange, status, latitude, longitude, timings, serviceCategory, keywords, paymentModes, businessAddress, yearsInBusiness, createdAt, paymentStatus, selectedPlan, billingCycle, planExpiresAt, updatedAt';
 
 /** Home cards never show the description, so the shelf query skips that long column. */
 const MERCHANT_PREVIEW_SELECT = MERCHANT_SELECT.replace('about, ', '');
 const HOME_CATEGORY_PREVIEW_LIMIT = 24;
+const HOME_PREVIEW_CONCURRENCY = 6;
+let homePreviewActive = 0;
+const homePreviewWaiters: Array<() => void> = [];
+
+/** A few home shelves load at once. The first rows join the queue first; the rest follow immediately. */
+function withHomePreviewSlot<T>(job: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const start = () => {
+      homePreviewActive += 1;
+      job().then(resolve, reject).finally(() => {
+        homePreviewActive = Math.max(0, homePreviewActive - 1);
+        homePreviewWaiters.shift()?.();
+      });
+    };
+    if (homePreviewActive < HOME_PREVIEW_CONCURRENCY) start();
+    else homePreviewWaiters.push(start);
+  });
+}
 
 const MERCHANT_SELECT_WITH_FLAGS = `${MERCHANT_SELECT}, emailVerified, mobileVerified, whatsappVerified`;
 
@@ -892,9 +910,16 @@ export async function fetchHomeCategoryPreview(
   const result = await merchantListMemo.get(
     key,
     () =>
-      loadMerchantList(categoryQuery, {
-        limit: HOME_CATEGORY_PREVIEW_LIMIT,
-        columns: MERCHANT_PREVIEW_SELECT,
+      withHomePreviewSlot(async () => {
+        const first = await loadMerchantList(categoryQuery, {
+          limit: HOME_CATEGORY_PREVIEW_LIMIT,
+          columns: MERCHANT_PREVIEW_SELECT,
+        });
+        if (!first.error) return first;
+        return loadMerchantList(categoryQuery, {
+          limit: HOME_CATEGORY_PREVIEW_LIMIT,
+          columns: MERCHANT_PREVIEW_SELECT,
+        });
       }),
     Boolean(options?.force),
   );
@@ -1597,6 +1622,12 @@ export async function runAiSearch(
   };
 }
 
+const merchantInflight = new Map<string, Promise<{ merchant: Merchant | null; error?: string }>>();
+
+function isMerchantId(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
 export async function fetchMerchantBySlugOrId(
   slugOrId: string,
   options?: { allowUnlisted?: boolean },
@@ -1612,38 +1643,51 @@ export async function fetchMerchantBySlugOrId(
   const key = slugOrId.trim();
   if (!key) return { merchant: null, error: 'Missing merchant id' };
 
-  // Pending or paused listings are hidden from public reads; the owner's preview comes from the server.
-  if (options?.allowUnlisted) {
-    const own = await consoleCall<{ success: true; row: Record<string, unknown> }>('storefront');
-    if (!isFailure(own) && own.row && (own.row.id === key || own.row.slug === key)) {
-      return { merchant: mapMerchantRow(own.row) };
+  const flightKey = `${options?.allowUnlisted ? 'own' : 'public'}:${key}`;
+  const pending = merchantInflight.get(flightKey);
+  if (pending) return pending;
+
+  const run = (async () => {
+    // Pending or paused listings are hidden from public reads; the owner's preview comes from the server.
+    if (options?.allowUnlisted) {
+      const own = await consoleCall<{ success: true; row: Record<string, unknown> }>('storefront');
+      if (!isFailure(own) && own.row && (own.row.id === key || own.row.slug === key)) {
+        return { merchant: mapMerchantRow(own.row) };
+      }
     }
+
+    const loadRow = async (column: 'slug' | 'id') => {
+      const flagged = await client
+        .from('Business')
+        .select(MERCHANT_SELECT_WITH_FLAGS)
+        .eq(column, key)
+        .eq('status', 'Active')
+        .maybeSingle();
+      if (!flagged.error) return flagged.data;
+      const message = flagged.error.message || '';
+      if (!/emailVerified|mobileVerified|whatsappVerified/i.test(message)) return null;
+      const plain = await client
+        .from('Business')
+        .select(MERCHANT_SELECT)
+        .eq(column, key)
+        .eq('status', 'Active')
+        .maybeSingle();
+      return plain.data;
+    };
+
+    // An id used to wait for a slug miss first. Ask the matching column first.
+    const first: 'slug' | 'id' = isMerchantId(key) ? 'id' : 'slug';
+    const second: 'slug' | 'id' = first === 'id' ? 'slug' : 'id';
+    const row = (await loadRow(first)) || (await loadRow(second));
+    if (row) return { merchant: mapMerchantRow(row as Record<string, unknown>) };
+
+    return { merchant: null, error: 'Merchant not found' };
+  })();
+
+  merchantInflight.set(flightKey, run);
+  try {
+    return await run;
+  } finally {
+    if (merchantInflight.get(flightKey) === run) merchantInflight.delete(flightKey);
   }
-
-  const loadRow = async (column: 'slug' | 'id') => {
-    const flagged = await client
-      .from('Business')
-      .select(MERCHANT_SELECT_WITH_FLAGS)
-      .eq(column, key)
-      .eq('status', 'Active')
-      .maybeSingle();
-    if (!flagged.error) return flagged.data;
-    const message = flagged.error.message || '';
-    if (!/emailVerified|mobileVerified|whatsappVerified/i.test(message)) return null;
-    const plain = await client
-      .from('Business')
-      .select(MERCHANT_SELECT)
-      .eq(column, key)
-      .eq('status', 'Active')
-      .maybeSingle();
-    return plain.data;
-  };
-
-  const bySlug = await loadRow('slug');
-  if (bySlug) return { merchant: mapMerchantRow(bySlug as Record<string, unknown>) };
-
-  const byId = await loadRow('id');
-  if (byId) return { merchant: mapMerchantRow(byId as Record<string, unknown>) };
-
-  return { merchant: null, error: 'Merchant not found' };
 }

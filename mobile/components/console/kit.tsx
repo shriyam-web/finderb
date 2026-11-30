@@ -15,6 +15,7 @@ import {
   Text,
   TextInput,
   View,
+  findNodeHandle,
   type ImageStyle,
   type StyleProp,
   type TextInputProps,
@@ -73,7 +74,10 @@ export function useTabBack() {
   };
 }
 
-const ConsoleScrollContext = createContext({ scrollTo: (_y: number) => {} });
+const ConsoleScrollContext = createContext({
+  scrollTo: (_y: number) => {},
+  scrollToTarget: (_target: View | null) => {},
+});
 
 /** Scroll the current console page body. Used when search opens a section mid-page. */
 export function useConsoleScroll() {
@@ -378,6 +382,24 @@ export function ConsolePage({
   const scrollTo = useCallback((y: number) => {
     scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
   }, []);
+  const scrollToTarget = useCallback((target: View | null) => {
+    const scroller = scrollRef.current;
+    if (!target || !scroller) return;
+    if (Platform.OS === 'web') {
+      const node = target as unknown as { scrollIntoView?: (options: ScrollIntoViewOptions) => void };
+      if (typeof node.scrollIntoView === 'function') {
+        node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    const relative = findNodeHandle(scroller);
+    if (relative == null) return;
+    target.measureLayout(
+      relative,
+      (_x, y) => scroller.scrollTo({ y: Math.max(0, y - 12), animated: true }),
+      () => {},
+    );
+  }, []);
   const onPlan = /\/(plan|subscription)\b/.test(pathname || '');
   const showSubStrip = Boolean(overview && !overview.subscription.isActive && !onPlan);
 
@@ -436,7 +458,7 @@ export function ConsolePage({
   );
 
   return (
-    <ConsoleScrollContext.Provider value={{ scrollTo }}>
+    <ConsoleScrollContext.Provider value={{ scrollTo, scrollToTarget }}>
     <KeyboardAvoidingView style={[styles.page, form && styles.formPage]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>

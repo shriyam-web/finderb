@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { fonts } from '../../constants/typography';
@@ -7,11 +7,9 @@ import { useConsoleColors } from '../../constants/consoleColors';
 import { useMerchantConsole } from '../../context/MerchantConsoleContext';
 import {
   isFailure,
-  type CheckoutStart,
   type SubscriptionDetails,
   type SubscriptionStatus,
 } from '../../lib/merchantConsoleApi';
-import { RazorpayCheckout, type CheckoutSuccess } from '../../components/console/RazorpayCheckout';
 import { ViewsChart } from '../../components/console/ViewsChart';
 import {
   Btn,
@@ -21,14 +19,10 @@ import {
   HeaderIcon,
   Panel,
   Section,
-  Sheet,
   Tag,
   createConsoleStyles,
-  inr,
   shortDate,
 } from '../../components/console/kit';
-
-type Cycle = 'monthly' | 'annual';
 
 function CurrentPlan({ sub }: { sub: SubscriptionStatus }) {
   const styles = useStyles();
@@ -78,74 +72,14 @@ function CurrentPlan({ sub }: { sub: SubscriptionStatus }) {
         <View style={styles.alert}>
           <Ionicons name="alert-circle-outline" size={16} color={c.danger} />
           <Text style={styles.alertText}>
-            {sub.alertLevel === 'expired' ? 'Renew to see your leads’ phone numbers again.' : 'Ending soon. Renew to avoid a gap.'}
+            {sub.alertLevel === 'expired'
+              ? 'This plan has ended. Lead phone numbers and emails stay hidden.'
+              : 'This plan ends soon.'}
           </Text>
         </View>
       ) : null}
     </Panel>
   );
-}
-
-function PlanOption({
-  cycle,
-  selected,
-  current,
-  name,
-  price,
-  retail,
-  perMonth,
-  onPress,
-}: {
-  cycle: Cycle;
-  selected: boolean;
-  current: boolean;
-  name: string;
-  price: number;
-  retail: number;
-  perMonth?: number;
-  onPress: () => void;
-}) {
-  const styles = useStyles();
-  const c = useConsoleColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.option, selected && styles.optionOn]}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`${name}, ${inr(price)} ${cycle === 'monthly' ? 'per month' : 'per year'}`}
-    >
-      <View style={[styles.radio, selected && styles.radioOn]}>
-        {selected ? <View style={styles.radioDot} /> : null}
-      </View>
-      <View style={styles.flex}>
-        <View style={styles.optionHead}>
-          <Text style={styles.optionName}>{name}</Text>
-          {cycle === 'annual' ? <Tag label="Best value" tone="info" /> : null}
-          {current ? <Tag label="Current" tone="success" /> : null}
-        </View>
-        <View style={styles.priceRow}>
-          <Text style={styles.price}>{inr(price)}</Text>
-          <Text style={styles.per}>{cycle === 'monthly' ? '/month' : '/year'}</Text>
-          {retail > price ? <Text style={styles.retail}>{inr(retail)}</Text> : null}
-        </View>
-        <Text style={styles.optionNote}>
-          {cycle === 'monthly'
-            ? 'Auto-debit every month via UPI or card. Cancel anytime.'
-            : `Pay once for 12 months${perMonth ? `, just ${inr(perMonth)}/month` : ''}. No auto-debit.`}
-        </Text>
-      </View>
-      {selected ? <Ionicons name="checkmark-circle" size={20} color={c.isDark ? '#60A5FA' : '#2563EB'} /> : null}
-    </Pressable>
-  );
-}
-
-function CompareCell({ value }: { value: boolean | string }) {
-  const styles = useStyles();
-  const c = useConsoleColors();
-  if (value === true) return <Ionicons name="checkmark-circle" size={18} color={c.success} />;
-  if (value === false) return <Ionicons name="remove" size={18} color={c.faint} />;
-  return <Text style={styles.compareText}>{value}</Text>;
 }
 
 export function PlanBody({ docked = false }: { docked?: boolean }) {
@@ -155,11 +89,6 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
   const { run, notify, refresh, overview } = useMerchantConsole();
   const [details, setDetails] = useState<SubscriptionDetails | null>(null);
   const [error, setError] = useState('');
-  const [cycle, setCycle] = useState<Cycle | null>(null);
-  const [starting, setStarting] = useState(false);
-  const [checkout, setCheckout] = useState<{ start: CheckoutStart; cycle: Cycle } | null>(null);
-  const [verifying, setVerifying] = useState(false);
-  const [paid, setPaid] = useState<SubscriptionStatus | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [historyCount, setHistoryCount] = useState(10);
@@ -172,7 +101,6 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
     }
     setError('');
     setDetails(result);
-    setCycle((current) => current ?? 'annual');
   }, [run]);
 
   useFocusEffect(
@@ -182,68 +110,10 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
   );
 
   const sub = details?.subscription;
-  const pricing = details?.pricing;
-  const chosen: Cycle = cycle ?? 'annual';
-  const onThis = Boolean(sub?.isActive && sub.billingCycle === chosen);
-  const blocked = onThis && !sub?.canRenew;
-  const amount = pricing ? (chosen === 'annual' ? pricing.annual.price : pricing.monthly.price) : 0;
-  const planName = pricing ? (chosen === 'annual' ? pricing.annual.name : pricing.monthly.name) : '';
-
-  const ctaLabel = !pricing
-    ? 'Loading…'
-    : !pricing.checkoutAvailable
-      ? 'Online payment unavailable'
-      : blocked
-        ? `You’re on ${planName}`
-        : chosen === 'annual'
-          ? `${onThis ? 'Renew' : 'Pay'} ${inr(amount)} for ${planName}`
-          : `${onThis ? 'Renew' : 'Start'} ${planName} at ${inr(amount)}/month`;
-
-  const begin = async (override?: Cycle) => {
-    const next = override ?? chosen;
-    const samePlan = Boolean(sub?.isActive && sub.billingCycle === next);
-    if (!pricing || (samePlan && !sub?.canRenew)) return;
-    setStarting(true);
-    const result = await run<CheckoutStart>('startCheckout', { billingCycle: next });
-    setStarting(false);
-    if (isFailure(result)) {
-      notify(result.error, 'bad');
-      return;
-    }
-    setCheckout({ start: result, cycle: next });
-  };
-
-  const finish = async (payment: CheckoutSuccess) => {
-    const used = checkout;
-    setCheckout(null);
-    if (!used) return;
-    setVerifying(true);
-    const result = await run<SubscriptionDetails>('completeCheckout', {
-      billingCycle: used.cycle,
-      razorpayOrderId: payment.razorpay_order_id,
-      razorpaySubscriptionId: payment.razorpay_subscription_id,
-      razorpayPaymentId: payment.razorpay_payment_id,
-      razorpaySignature: payment.razorpay_signature,
-    });
-    setVerifying(false);
-    if (isFailure(result)) {
-      Alert.alert(
-        'Payment received, confirming',
-        `${result.error}\n\nIf money was debited, your plan switches on automatically within a few minutes. Payment ID: ${payment.razorpay_payment_id}`,
-      );
-      void load();
-      void refresh();
-      return;
-    }
-    setDetails(result);
-    setPaid(result.subscription);
-    void refresh();
-  };
-
   const cancelAutoRenew = () =>
     Alert.alert(
       'Turn off auto-renew?',
-      `Your ${sub?.planName || 'plan'} stays active till ${sub?.expiresAtDisplay || 'the end of this cycle'}. After that, lead contacts are hidden until you pay again.`,
+      `Your ${sub?.planName || 'plan'} stays active till ${sub?.expiresAtDisplay || 'the end of this cycle'}. After that, lead contacts stay hidden until a plan is active again.`,
       [
         { text: 'Keep auto-renew', style: 'cancel' },
         {
@@ -282,7 +152,7 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
             <HeaderIcon
               icon="notifications-outline"
               label="Notifications"
-              badge={overview?.notifications.unread}
+              badge={overview?.notifications?.unread || 0}
               onPress={() => router.push('/business-console/alerts')}
             />
           </ConsoleHeaderActions>
@@ -290,22 +160,10 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
       }
       refreshing={refreshing}
       onRefresh={() => void onRefresh()}
-      footer={
-        details ? (
-          <Btn
-            tone={blocked ? 'outline' : 'success'}
-            icon={blocked ? 'checkmark-circle' : 'lock-closed-outline'}
-            label={ctaLabel}
-            busy={starting || verifying}
-            disabled={!pricing?.checkoutAvailable || blocked}
-            onPress={() => void begin()}
-          />
-        ) : undefined
-      }
     >
       {error && !details ? (
         <Empty icon="cloud-offline-outline" title="Couldn’t load your plan" body={error} />
-      ) : !details || !sub || !pricing ? (
+      ) : !details || !sub ? (
         <ActivityIndicator style={styles.loading} color={c.primary} />
       ) : (
         <>
@@ -335,157 +193,6 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
               </Panel>
             </Section>
           ) : null}
-          {verifying ? (
-            <Panel style={styles.verifying}>
-              <ActivityIndicator color={c.primary} />
-              <Text style={styles.verifyingText}>Confirming your payment with the bank…</Text>
-            </Panel>
-          ) : null}
-
-          {sub.isActive && sub.billingCycle === 'annual' ? (
-            sub.canRenew ? (
-              <Section title="Renew Pro">
-                <Panel>
-                  <Text style={styles.currentLine}>
-                    Pro stays as it is. A renewal starts after {sub.expiresAtDisplay || 'this plan ends'}, so the days you already paid are kept.
-                  </Text>
-                </Panel>
-                <PlanOption
-                  cycle="annual"
-                  selected
-                  current
-                  name={pricing.annual.name}
-                  price={pricing.annual.price}
-                  retail={pricing.annual.retail}
-                  perMonth={pricing.annual.perMonth}
-                  onPress={() => setCycle('annual')}
-                />
-                <Btn
-                  tone="success"
-                  icon="lock-closed-outline"
-                  label={ctaLabel}
-                  busy={starting || verifying}
-                  disabled={!pricing.checkoutAvailable}
-                  onPress={() => void begin('annual')}
-                />
-              </Section>
-            ) : null
-          ) : sub.isActive && sub.billingCycle === 'monthly' ? (
-            <Section title="Pro, after this plan">
-              <Panel>
-                <Text style={styles.currentName}>Yearly Pro</Text>
-                <Text style={styles.currentLine}>
-                  {inr(pricing.annual.perMonth || 0)} a month when you pay {inr(pricing.annual.price)} for the year, instead of {inr(pricing.monthly.price)} every month. The Pro year starts after {sub.expiresAtDisplay || 'Growth ends'}, so this month is not cut short.
-                </Text>
-              </Panel>
-              <PlanOption
-                cycle="annual"
-                selected={chosen === 'annual'}
-                current={false}
-                name={pricing.annual.name}
-                price={pricing.annual.price}
-                retail={pricing.annual.retail}
-                perMonth={pricing.annual.perMonth}
-                onPress={() => setCycle('annual')}
-              />
-              <Btn
-                tone="success"
-                icon="lock-closed-outline"
-                label={`Pay ${inr(pricing.annual.price)} for Pro`}
-                busy={starting || verifying}
-                disabled={!pricing.checkoutAvailable}
-                onPress={() => void begin('annual')}
-              />
-              {sub.canRenew ? (
-                <Btn
-                  tone="outline"
-                  label={`Renew Growth · ${inr(pricing.monthly.price)}/mo`}
-                  busy={starting || verifying}
-                  disabled={!pricing.checkoutAvailable}
-                  onPress={() => void begin('monthly')}
-                />
-              ) : null}
-            </Section>
-          ) : (
-          <Section title={sub.isActive ? 'Renew or switch' : 'Choose a plan'}>
-            {pricing.offerName ? (
-              <View style={styles.offer}>
-                <Ionicons name="pricetag-outline" size={15} color={c.success} />
-                <Text style={styles.offerText}>{pricing.offerName}</Text>
-              </View>
-            ) : null}
-            <PlanOption
-              cycle="annual"
-              selected={chosen === 'annual'}
-              current={Boolean(sub.isActive && sub.billingCycle === 'annual')}
-              name={pricing.annual.name}
-              price={pricing.annual.price}
-              retail={pricing.annual.retail}
-              perMonth={pricing.annual.perMonth}
-              onPress={() => setCycle('annual')}
-            />
-            <PlanOption
-              cycle="monthly"
-              selected={chosen === 'monthly'}
-              current={Boolean(sub.isActive && sub.billingCycle === 'monthly')}
-              name={pricing.monthly.name}
-              price={pricing.monthly.price}
-              retail={pricing.monthly.retail}
-              onPress={() => setCycle('monthly')}
-            />
-            <Btn
-              tone={blocked ? 'outline' : 'success'}
-              icon={blocked ? 'checkmark-circle' : 'lock-closed-outline'}
-              label={ctaLabel}
-              busy={starting || verifying}
-              disabled={!pricing.checkoutAvailable || blocked}
-              onPress={() => void begin()}
-            />
-          </Section>
-          )}
-
-          {!sub.isActive ? (
-          <>
-          <Section title="Both plans include">
-            <Panel style={styles.features}>
-              {pricing.features.map((feature) => (
-                <View key={feature} style={styles.feature}>
-                  <Ionicons name="checkmark" size={17} color={c.success} />
-                  <Text style={styles.featureText}>{feature}</Text>
-                </View>
-              ))}
-            </Panel>
-          </Section>
-
-          {pricing.compare.length ? (
-            <Section title="Compare plans">
-              <Panel flush>
-                <View style={[styles.compareRow, styles.compareHead]}>
-                  <Text style={[styles.compareLabel, styles.compareHeadText]}> </Text>
-                  <Text style={[styles.compareCol, styles.compareHeadText]}>Free</Text>
-                  <Text style={[styles.compareCol, styles.compareHeadText]}>{pricing.monthly.name}</Text>
-                  <Text style={[styles.compareCol, styles.compareHeadText]}>{pricing.annual.name}</Text>
-                </View>
-                {pricing.compare.map((row) => (
-                  <View key={row.label} style={styles.compareRow}>
-                    <Text style={styles.compareLabel}>{row.label}</Text>
-                    <View style={styles.compareCol}>
-                      <CompareCell value={row.free} />
-                    </View>
-                    <View style={styles.compareCol}>
-                      <CompareCell value={row.monthly} />
-                    </View>
-                    <View style={styles.compareCol}>
-                      <CompareCell value={row.annual} />
-                    </View>
-                  </View>
-                ))}
-              </Panel>
-            </Section>
-          ) : null}
-          </>
-          ) : null}
-
           {sub.canCancelAutoRenew ? (
             <Btn tone="danger" icon="close-circle-outline" label="Turn off auto-renew" busy={cancelling} onPress={cancelAutoRenew} />
           ) : null}
@@ -542,63 +249,8 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
               <Text style={styles.muted}>No payments yet.</Text>
             )}
           </Section>
-          <View style={styles.secure}>
-            <Ionicons name="shield-checkmark-outline" size={15} color={c.faint} />
-            <Text style={styles.fine}>Payments are handled by Razorpay. FinderB never sees your card details or UPI PIN.</Text>
-          </View>
         </>
       )}
-
-      <RazorpayCheckout
-        key={checkout?.start.order?.id ?? checkout?.start.subscription?.id ?? 'idle'}
-        start={checkout?.start ?? null}
-        description={
-          checkout?.cycle === 'monthly'
-            ? `${pricing?.monthly.name ?? 'Growth'} — monthly auto-debit`
-            : `${pricing?.annual.name ?? 'Pro'} — 12 months`
-        }
-        onSuccess={(payment) => void finish(payment)}
-        onClose={() => {
-          const used = checkout;
-          setCheckout(null);
-          if (!used) return;
-          void run('abandonCheckout', {
-            orderId: used.start.order?.id,
-            subscriptionId: used.start.subscription?.id,
-          }).then(() => load());
-        }}
-        onFailed={(message) => {
-          const used = checkout;
-          setCheckout(null);
-          notify(message, 'bad');
-          if (!used) {
-            void load();
-            return;
-          }
-          void run('failCheckout', {
-            orderId: used.start.order?.id,
-            subscriptionId: used.start.subscription?.id,
-          }).then(() => load());
-        }}
-      />
-
-      <Sheet
-        visible={Boolean(paid)}
-        title="Payment successful"
-        onClose={() => setPaid(null)}
-        footer={<Btn label="Done" onPress={() => setPaid(null)} />}
-      >
-        <View style={styles.success}>
-          <View style={styles.successMark}>
-            <Ionicons name="checkmark" size={32} color="#FFFFFF" />
-          </View>
-          <Text style={styles.successTitle}>You’re on {paid?.planName}</Text>
-          <Text style={styles.successBody}>
-            {paid?.expiresAtDisplay ? `Active till ${paid.expiresAtDisplay}. ` : ''}Lead phone numbers and emails are now
-            unlocked.
-          </Text>
-        </View>
-      </Sheet>
     </ConsolePage>
   );
 }

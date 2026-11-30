@@ -317,7 +317,7 @@ function ReviewsBody({ o }: { o: ConsoleOverview }) {
           <HeaderIcon
             icon="notifications-outline"
             label="Notifications"
-            badge={o.notifications.unread}
+            badge={o.notifications?.unread || 0}
             onPress={() => router.push('/business-console/alerts')}
           />
         </ConsoleHeaderActions>

@@ -33,14 +33,73 @@ type ConsoleContextValue = {
 
 const ConsoleContext = createContext<ConsoleContextValue | null>(null);
 
+/** Kept for this app session so returning from the user side does not open on an empty page. */
+let rememberedOverview: ConsoleOverview | null = null;
+
 function isOverview(value: unknown): value is ConsoleOverview {
   const body = value as Partial<ConsoleOverview> | null;
   return Boolean(body && body.success === true && body.business && body.profile && body.stats);
 }
 
+const FREE_PLAN: ConsoleOverview['subscription'] = {
+  isActive: false,
+  planName: 'Starter',
+  lastPlanName: null,
+  planId: 'free',
+  billingCycle: null,
+  startedAt: null,
+  expiresAt: null,
+  daysRemaining: null,
+  alertLevel: 'none',
+  canRenew: false,
+  isExpired: false,
+  isPendingPayment: false,
+  autoRenewEnabled: false,
+  mandateStatus: 'none',
+  canCancelAutoRenew: false,
+  mandateRevokePending: false,
+  isMonthlyMandate: false,
+};
+
+/** Fill fields the dashboard reads immediately, so a short reply cannot crash the screen. */
+function completeOverview(result: ConsoleOverview): ConsoleOverview {
+  const stats = result.stats;
+  const profile = result.profile;
+  return {
+    ...result,
+    business: {
+      ...result.business,
+      ownerName: result.business.ownerName || '',
+      name: result.business.name || 'Your business',
+    },
+    profile: {
+      ...profile,
+      publicPhone: String(profile?.publicPhone || ''),
+      timings: profile?.timings && typeof profile.timings === 'object' ? profile.timings : {},
+    },
+    photos: {
+      images: Array.isArray(result.photos?.images) ? result.photos.images : [],
+      cover: result.photos?.cover ?? null,
+    },
+    hasPublicPhoto: Boolean(result.hasPublicPhoto),
+    completion: result.completion ?? { percent: 0, missing: [] },
+    health: result.health?.items
+      ? result.health
+      : { score: 0, items: [], openCount: 0, headline: '' },
+    subscription: result.subscription?.planName ? result.subscription : FREE_PLAN,
+    stats: {
+      ...stats,
+      viewsDaily: Array.isArray(stats?.viewsDaily) ? stats.viewsDaily : [],
+    },
+    leads: Array.isArray(result.leads) ? result.leads : [],
+    reviews: Array.isArray(result.reviews) ? result.reviews : [],
+    notifications: result.notifications ?? { items: [], unread: 0 },
+  };
+}
+
 export function MerchantConsoleProvider({ children }: { children: ReactNode }) {
-  const [overview, setOverview] = useState<ConsoleOverview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [overview, setOverview] = useState<ConsoleOverview | null>(rememberedOverview);
+  const [loading, setLoading] = useState(rememberedOverview == null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [errorCode, setErrorCode] = useState('');
@@ -69,7 +128,9 @@ export function MerchantConsoleProvider({ children }: { children: ReactNode }) {
     }
     setError('');
     setErrorCode('');
-    setOverview(result);
+    const next = completeOverview(result);
+    rememberedOverview = next;
+    setOverview(next);
   }, []);
 
   const load = useCallback(async () => apply(await consoleCall<ConsoleOverview>('overview')), [apply]);

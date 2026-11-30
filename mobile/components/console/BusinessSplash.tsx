@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, StatusBar, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Platform, StatusBar, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Asset } from 'expo-asset';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '../../constants/typography';
@@ -21,36 +22,84 @@ const LINES = [
 
 const EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
+const KINDS: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
+  { icon: 'restaurant-outline', label: 'Restaurants' },
+  { icon: 'cut-outline', label: 'Salons' },
+  { icon: 'medkit-outline', label: 'Clinics' },
+  { icon: 'school-outline', label: 'Schools' },
+  { icon: 'storefront-outline', label: 'Shops' },
+  { icon: 'construct-outline', label: 'Repairs' },
+  { icon: 'bed-outline', label: 'Hotels' },
+  { icon: 'barbell-outline', label: 'Gyms' },
+  { icon: 'car-outline', label: 'Garages' },
+  { icon: 'flower-outline', label: 'Spas' },
+];
+
+function BusinessKindMarquee() {
+  const styles = useStyles();
+  const c = useConsoleColors();
+  const [width, setWidth] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!width) return;
+    x.setValue(0);
+    const run = Animated.loop(
+      Animated.timing(x, {
+        toValue: -width,
+        duration: Math.max(14000, width * 16),
+        easing: Easing.linear,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
+    );
+    run.start();
+    return () => run.stop();
+  }, [width, x]);
+
+  const row = (copy: string) => (
+    <View
+      style={styles.kindRow}
+      onLayout={
+        copy === 'a'
+          ? (event) => {
+              const next = Math.ceil(event.nativeEvent.layout.width);
+              if (next > width) setWidth(next);
+            }
+          : undefined
+      }
+    >
+      {KINDS.map((kind) => (
+        <View key={`${copy}-${kind.label}`} style={styles.kind}>
+          <Ionicons name={kind.icon} size={18} color={c.isDark ? '#DDD9D6' : '#D4D4D8'} />
+          <Text style={[styles.kindLabel, { color: c.isDark ? '#DDD9D6' : '#D4D4D8' }]}>{kind.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+
+  return (
+    <View style={styles.marquee} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.View style={[styles.marqueeTrack, width ? { transform: [{ translateX: x }] } : null]}>
+        {row('a')}
+        {row('b')}
+      </Animated.View>
+    </View>
+  );
+}
+
 function TextWipe({ ready, children }: { ready: boolean; children: ReactNode }) {
   const [width, setWidth] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (!ready || !width) return;
-    const hiddenLeft = -width;
-    const hiddenRight = width;
-    x.setValue(hiddenLeft);
-    const wipeIn = () =>
-      Animated.timing(x, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
-    const wipeOn = () =>
-      Animated.timing(x, {
-        toValue: hiddenRight,
-        duration: 640,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: true,
-      });
-    const reset = () => Animated.timing(x, { toValue: hiddenLeft, duration: 0, useNativeDriver: true });
-    const run = Animated.sequence([
-      wipeIn(),
-      Animated.delay(420),
-      wipeOn(),
-      reset(),
-      wipeIn(),
-      Animated.delay(420),
-      wipeOn(),
-      reset(),
-      wipeIn(),
-    ]);
+    x.setValue(-width);
+    const run = Animated.timing(x, {
+      toValue: 0,
+      duration: 1600,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    });
     run.start();
     return () => run.stop();
   }, [ready, width, x]);
@@ -61,7 +110,9 @@ function TextWipe({ ready, children }: { ready: boolean; children: ReactNode }) 
         style={{ transform: [{ translateX: width ? x : 0 }] }}
         onLayout={(event) => {
           const next = Math.ceil(event.nativeEvent.layout.width);
-          if (!next || next === width) return;
+          // Ignore a smaller measure. Setting the clip to the text width can
+          // report a slightly different width and loop until the screen crashes.
+          if (!next || next <= width) return;
           x.setValue(-next);
           setWidth(next);
         }}
@@ -142,6 +193,7 @@ export function BusinessSplash() {
       accessibilityLabel="Opening your business"
     >
       <StatusBar barStyle={c.isDark ? 'light-content' : 'dark-content'} />
+      <BusinessKindMarquee />
       <View style={styles.center}>
         <View style={styles.lockup}>
           <Image
@@ -184,6 +236,16 @@ const useStyles = createConsoleStyles((c) => ({
   pipe: { fontFamily: fonts.medium, fontSize: 22, color: c.isDark ? '#A39E98' : '#D8D8E0', marginTop: -1 },
   word: { fontFamily: fonts.semiBold, fontSize: 26, color: c.ink, letterSpacing: -0.3 },
   shop: { marginTop: 12, maxWidth: 280, fontFamily: fonts.regular, fontSize: 15, color: c.muted, textAlign: 'center' },
+  marquee: { alignSelf: 'stretch', height: 40, overflow: 'hidden', marginTop: 28 },
+  marqueeTrack: { flexDirection: 'row', alignItems: 'center' },
+  kindRow: { flexDirection: 'row', alignItems: 'center' },
+  kind: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginRight: 28,
+  },
+  kindLabel: { fontFamily: fonts.medium, fontSize: 13 },
   foot: { alignItems: 'center', gap: 12, minHeight: 48 },
   footText: { fontFamily: fonts.medium, fontSize: 14, color: c.muted, textAlign: 'center' },
 }));

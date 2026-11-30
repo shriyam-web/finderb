@@ -124,8 +124,8 @@ export function PublicBadgeRow({
     return 0;
   });
   if (!visible.length) return null;
-  const iconSize = compact ? 11 : 13;
-  const labelSize = compact ? 10.5 : 12;
+  const iconSize = 13;
+  const labelSize = 12;
   const medallion = compact ? 15 : 18;
   const shield = compact ? 9 : 11;
 
@@ -181,15 +181,15 @@ export function PublicBadgeRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, minHeight: 16 },
   rowCompact: { gap: 6 },
   sep: { color: '#D6D3D1', fontSize: 12, fontWeight: '300', lineHeight: 16 },
   sepNight: { color: 'rgba(231,229,228,0.35)' },
   shineWrap: { overflow: 'hidden' },
   shine: { position: 'absolute', top: 0, bottom: 0, width: 22 },
   shineFill: { flex: 1 },
-  mark: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  label: { fontFamily: fonts.semiBold, fontSize: 12, letterSpacing: -0.1 },
+  mark: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 16 },
+  label: { fontFamily: fonts.semiBold, fontSize: 12, lineHeight: 16, letterSpacing: -0.1 },
   trusted: {
     flexDirection: 'row',
     alignItems: 'center',

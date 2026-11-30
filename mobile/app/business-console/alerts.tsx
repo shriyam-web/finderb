@@ -80,16 +80,17 @@ function AlertsBody({ o }: { o: ConsoleOverview }) {
   const router = useRouter();
   const { run, refresh, refreshing } = useMerchantConsole();
   const marked = useRef(false);
-  const items = o.notifications.items;
+  const items = o.notifications?.items || [];
+  const unread = o.notifications?.unread || 0;
 
   useEffect(() => {
-    if (marked.current || !o.notifications.unread) return;
+    if (marked.current || !unread) return;
     marked.current = true;
     const timer = setTimeout(() => {
       void run('markNotificationsRead').then(() => refresh());
     }, 1200);
     return () => clearTimeout(timer);
-  }, [o.notifications.unread, run, refresh]);
+  }, [unread, run, refresh]);
 
   const open = (item: ConsoleNotification) => {
     if (!item.ctaUrl) return;
@@ -110,12 +111,12 @@ function AlertsBody({ o }: { o: ConsoleOverview }) {
     <ConsolePage
       title="Notifications"
       docked
-      subtitle={o.notifications.unread ? `${o.notifications.unread} unread` : 'Updates from FinderB'}
+      subtitle={unread ? `${unread} unread` : 'Updates from FinderB'}
       refreshing={refreshing}
       onRefresh={() => void refresh()}
       bodyStyle={styles.list}
       right={
-        o.notifications.unread ? (
+        unread ? (
           <Pressable onPress={markAll} hitSlop={8} accessibilityRole="button" accessibilityLabel="Mark all as read">
             <Text style={styles.markAll}>Mark all as read</Text>
           </Pressable>

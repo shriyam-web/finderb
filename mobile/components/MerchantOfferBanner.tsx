@@ -449,8 +449,8 @@ const useStyles = createThemedStyles((colors) => ({
     gap: 1,
   },
   amountCompact: {
-    fontSize: 14,
-    lineHeight: 17,
+    fontSize: 12,
+    lineHeight: 15,
   },
   suffixCompact: {
     fontSize: 11,

@@ -97,6 +97,7 @@ function GalleryPhoto({
   height: number | '100%';
   priority?: 'low' | 'normal' | 'high';
 }) {
+  if (!uri.trim()) return null;
   const pixelWidth = typeof width === 'number' ? width : 390;
   const low = cloudinarySized(uri, Math.max(280, Math.round(pixelWidth * 0.9)), 'auto:low') || uri;
   const high = cloudinarySized(uri, Math.min(1800, Math.max(960, Math.round(pixelWidth * 3))), 'auto:best') || uri;
@@ -1204,7 +1205,7 @@ export default function MerchantProfileScreen() {
             <View style={styles.contactCard}>
               {merchant.contact ? (
                 <Pressable
-                  style={[styles.contactRow, { backgroundColor: '#EFF6FF' }]}
+                  style={styles.contactRow}
                   onPress={() => {
                     if (!contactRevealed) {
                       requestLogin();
@@ -1213,24 +1214,24 @@ export default function MerchantProfileScreen() {
                     handleContactAction('call');
                   }}
                 >
-                  <View style={[styles.contactIcon, { backgroundColor: '#DBEAFE' }]}>
-                    <Ionicons name="call-outline" size={16} color="#1D4ED8" />
+                  <View style={styles.contactIcon}>
+                    <Ionicons name="call-outline" size={16} color="#2563EB" />
                   </View>
                   <View style={styles.contactCopy}>
                     <Text style={styles.contactLabel}>Phone</Text>
                     <View style={styles.contactValueRow}>
-                      <Text style={styles.contactValue}>
+                      <Text style={styles.contactValue} numberOfLines={1}>
                         {contactRevealed ? merchant.contact : maskPhone(merchant.contact)}
                       </Text>
                       {contactRevealed && (merchant.phoneVerified || isOwnBusiness) ? (
                         <Ionicons name="checkmark-circle" size={15} color="#16A34A" />
                       ) : null}
+                      {contactRevealed && !merchant.phoneVerified && !isOwnBusiness ? (
+                        <Text style={styles.contactHint}>Unverified</Text>
+                      ) : (
+                        <Text style={styles.contactHint}>· Tap to call</Text>
+                      )}
                     </View>
-                    {contactRevealed && !merchant.phoneVerified && !isOwnBusiness ? (
-                      <Text style={styles.contactWarning}>Unverified number</Text>
-                    ) : (
-                      <Text style={styles.contactHint}>• Tap to call</Text>
-                    )}
                   </View>
                   <Ionicons
                     name="chevron-forward"
@@ -1242,7 +1243,7 @@ export default function MerchantProfileScreen() {
 
               {merchant.email ? (
                 <Pressable
-                  style={[styles.contactRow, { backgroundColor: '#FEF2F2' }]}
+                  style={styles.contactRow}
                   onPress={() => {
                     if (!contactRevealed) {
                       requestLogin();
@@ -1251,24 +1252,24 @@ export default function MerchantProfileScreen() {
                     void Linking.openURL(`mailto:${merchant.email}`);
                   }}
                 >
-                  <View style={[styles.contactIcon, { backgroundColor: '#FECACA' }]}>
+                  <View style={styles.contactIcon}>
                     <Ionicons name="mail-outline" size={16} color="#DC2626" />
                   </View>
                   <View style={styles.contactCopy}>
                     <Text style={styles.contactLabel}>Email</Text>
                     <View style={styles.contactValueRow}>
-                      <Text style={styles.contactValue}>
+                      <Text style={styles.contactValue} numberOfLines={1}>
                         {contactRevealed ? merchant.email : maskEmail(merchant.email)}
                       </Text>
                       {contactRevealed && (merchant.emailVerified || isOwnBusiness) ? (
                         <Ionicons name="checkmark-circle" size={15} color="#16A34A" />
                       ) : null}
+                      {contactRevealed && !merchant.emailVerified && !isOwnBusiness ? (
+                        <Text style={styles.contactHint}>Unverified</Text>
+                      ) : (
+                        <Text style={styles.contactHint}>· Tap to email</Text>
+                      )}
                     </View>
-                    {contactRevealed && !merchant.emailVerified && !isOwnBusiness ? (
-                      <Text style={styles.contactWarning}>Unverified email</Text>
-                    ) : (
-                      <Text style={styles.contactHint}>• Tap to email</Text>
-                    )}
                   </View>
                   <Ionicons
                     name="chevron-forward"
@@ -1280,7 +1281,7 @@ export default function MerchantProfileScreen() {
 
               {merchant.whatsappNumber ? (
                 <Pressable
-                  style={[styles.contactRow, { backgroundColor: '#F0FDF4' }]}
+                  style={styles.contactRow}
                   onPress={() => {
                     if (!contactRevealed) {
                       requestLogin();
@@ -1289,13 +1290,13 @@ export default function MerchantProfileScreen() {
                     handleContactAction('whatsapp');
                   }}
                 >
-                  <View style={[styles.contactIcon, { backgroundColor: '#BBF7D0' }]}>
-                    <Ionicons name="logo-whatsapp" size={16} color="#15803D" />
+                  <View style={styles.contactIcon}>
+                    <Ionicons name="logo-whatsapp" size={16} color="#25D366" />
                   </View>
                   <View style={styles.contactCopy}>
                     <Text style={styles.contactLabel}>WhatsApp</Text>
                     <View style={styles.contactValueRow}>
-                      <Text style={styles.contactValue}>
+                      <Text style={styles.contactValue} numberOfLines={1}>
                         {contactRevealed
                           ? merchant.whatsappNumber
                           : maskPhone(merchant.whatsappNumber)}
@@ -1303,12 +1304,12 @@ export default function MerchantProfileScreen() {
                       {contactRevealed && (merchant.whatsappVerified || isOwnBusiness) ? (
                         <Ionicons name="checkmark-circle" size={15} color="#16A34A" />
                       ) : null}
+                      {contactRevealed && !merchant.whatsappVerified && !isOwnBusiness ? (
+                        <Text style={styles.contactHint}>Unverified</Text>
+                      ) : (
+                        <Text style={styles.contactHint}>· Tap to chat</Text>
+                      )}
                     </View>
-                    {contactRevealed && !merchant.whatsappVerified && !isOwnBusiness ? (
-                      <Text style={styles.contactWarning}>Unverified WhatsApp</Text>
-                    ) : (
-                      <Text style={styles.contactHint}>• Tap to chat</Text>
-                    )}
                   </View>
                   <Ionicons
                     name="chevron-forward"
@@ -1327,7 +1328,7 @@ export default function MerchantProfileScreen() {
                     <Ionicons
                       name="globe-outline"
                       size={16}
-                      color={colors.ink}
+                      color="#0284C7"
                     />
                   </View>
                   <View style={styles.contactCopy}>
@@ -1346,27 +1347,29 @@ export default function MerchantProfileScreen() {
 
               {merchant.businessAddress ? (
                 <Pressable
-                  style={[styles.contactRow, { backgroundColor: '#FEFCE8' }]}
+                  style={styles.contactRow}
                   disabled={!merchant.hasMapPin || !mapsUrl}
                   onPress={() => {
                     if (merchant.hasMapPin && mapsUrl) void Linking.openURL(mapsUrl);
                   }}
                 >
-                  <View style={[styles.contactIcon, { backgroundColor: '#FDE68A' }]}>
+                  <View style={styles.contactIcon}>
                     <Ionicons
                       name="home-outline"
                       size={16}
-                      color="#A16207"
+                      color="#D97706"
                     />
                   </View>
                   <View style={styles.contactCopy}>
                     <Text style={styles.contactLabel}>Address</Text>
-                    <Text style={styles.contactValue}>
-                      {merchant.businessAddress}
-                    </Text>
-                    {merchant.hasMapPin && mapsUrl ? (
-                      <Text style={styles.contactHint}>• Tap for directions</Text>
-                    ) : null}
+                    <View style={styles.contactValueRow}>
+                      <Text style={styles.contactValue} numberOfLines={1}>
+                        {merchant.businessAddress}
+                      </Text>
+                      {merchant.hasMapPin && mapsUrl ? (
+                        <Text style={styles.contactHint}>· Tap for directions</Text>
+                      ) : null}
+                    </View>
                   </View>
                 </Pressable>
               ) : null}
@@ -2560,7 +2563,7 @@ const useStyles = createThemedStyles((colors, gradients) => ({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceSoft,
+    backgroundColor: colors.surface,
   },
   contactCopy: { flex: 1, minWidth: 0, gap: 2 },
   contactLabel: {
@@ -2580,6 +2583,7 @@ const useStyles = createThemedStyles((colors, gradients) => ({
     flexShrink: 1,
   },
   contactHint: {
+    flexShrink: 0,
     fontFamily: fonts.medium,
     fontSize: 11,
     color: colors.textMuted,
@@ -2602,11 +2606,6 @@ const useStyles = createThemedStyles((colors, gradients) => ({
     fontFamily: fonts.semiBold,
     fontSize: 13,
     color: colors.ink,
-  },
-  contactWarning: {
-    fontFamily: fonts.medium,
-    fontSize: 11,
-    color: colors.accentDeep,
   },
   extraBlock: { gap: 10, marginTop: 4 },
   socialRow: { flexDirection: 'row', gap: 10 },

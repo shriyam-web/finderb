@@ -3,10 +3,8 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, {
   Circle,
-  ClipPath,
   Defs,
   Ellipse,
-  G,
   LinearGradient,
   Path,
   Rect,
@@ -15,13 +13,6 @@ import Svg, {
 } from 'react-native-svg';
 import { FinderBLogo } from './BrandMark';
 import { fonts } from '../constants/typography';
-
-const CATEGORIES = [
-  { label: 'Cafe', icon: 'cup', fill: '#FEF3C7', mark: '#B45309' },
-  { label: 'Care', icon: 'plus', fill: '#D1FAE5', mark: '#047857' },
-  { label: 'Fix', icon: 'tool', fill: '#DBEAFE', mark: '#1D4ED8' },
-  { label: 'Stay', icon: 'bed', fill: '#FCE7F3', mark: '#BE185D' },
-] as const;
 
 type Tone = 'warm' | 'blue';
 
@@ -143,165 +134,63 @@ function PhoneScreen() {
   return (
     <Svg width={156} height={208} viewBox="0 0 156 208">
       <Defs>
-        <LinearGradient id="shopPhoto" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#F8D7A8" />
-          <Stop offset="0.48" stopColor="#E8894A" />
-          <Stop offset="1" stopColor="#C2410C" />
-        </LinearGradient>
-        <LinearGradient id="clinicPhoto" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#99F6E4" />
-          <Stop offset="1" stopColor="#0F766E" />
-        </LinearGradient>
         <LinearGradient id="bezelShine" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#3F3F46" />
-          <Stop offset="0.42" stopColor="#18181B" />
+          <Stop offset="0.45" stopColor="#18181B" />
           <Stop offset="1" stopColor="#09090B" />
         </LinearGradient>
-        <ClipPath id="photoClip">
-          <Path d="M30 122 H114 Q128 122 128 132 V142 H18 V132 Q18 122 30 122 Z" />
-        </ClipPath>
+        <LinearGradient id="photo" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#F8E6CF" />
+          <Stop offset="1" stopColor="#E7B98A" />
+        </LinearGradient>
       </Defs>
 
-      <Ellipse cx="78" cy="204" rx="44" ry="3" fill="#0F172A" opacity={0.16} />
-      <Rect x="3" y="1" width="150" height="200" rx="30" fill="url(#bezelShine)" />
-      <Rect x="10" y="8" width="136" height="186" rx="24" fill="#F8FAFC" />
-      <Rect x="58" y="14" width="40" height="7" rx="3.5" fill="#18181B" />
+      <Ellipse cx="78" cy="204" rx="46" ry="3.2" fill="#0F172A" opacity={0.14} />
+      <Rect x="2" y="0" width="152" height="202" rx="32" fill="url(#bezelShine)" />
+      <Rect x="8" y="6" width="140" height="190" rx="26" fill="#FFFCF8" />
+      <Rect x="62" y="13" width="32" height="5" rx="2.5" fill="#18181B" />
 
-      <SvgText x="42" y="40" fill="#0F172A" fontSize="11" fontWeight="700">
+      <SvgText x="42" y="36" fill="#1C1917" fontSize="12" fontWeight="700">
         FinderB
       </SvgText>
-      <SvgText x="42" y="51" fill="#64748B" fontSize="7" fontWeight="600">
+      <SvgText x="42" y="48" fill="#A8A29E" fontSize="7" fontWeight="500">
         Indiranagar
       </SvgText>
-      <Circle cx="126" cy="40" r="8" fill="#FFFFFF" />
-      <Path
-        d="M126 35.4 C124.3 35.4 123 36.6 123 38.2 C123 40.4 126 43.2 126 43.2 C126 43.2 129 40.4 129 38.2 C129 36.6 127.7 35.4 126 35.4 Z"
-        fill="#1D4ED8"
-      />
-      <Circle cx="126" cy="38.1" r="1.1" fill="#FFFFFF" />
 
-      <Rect x="18" y="58" width="120" height="20" rx="10" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-      <Circle cx="30" cy="68" r="2.6" fill="none" stroke="#1D4ED8" strokeWidth="1.2" />
-      <Path d="M31.9 69.9 L33.4 71.4" stroke="#1D4ED8" strokeWidth="1.2" strokeLinecap="round" />
-      <SvgText x="38" y="71" fill="#94A3B8" fontSize="8" fontWeight="500">
-        Cafes, clinics
+      <Rect x="18" y="60" width="120" height="18" rx="9" fill="#FFFFFF" stroke="#E7E5E4" strokeWidth="0.8" />
+      <Circle cx="30" cy="69" r="2.8" fill="none" stroke="#A8A29E" strokeWidth="1.1" />
+      <Path d="M32 71 L33.6 72.6" stroke="#A8A29E" strokeWidth="1.1" strokeLinecap="round" />
+      <SvgText x="38" y="72" fill="#A8A29E" fontSize="7.5" fontWeight="500">
+        Search nearby
       </SvgText>
-      <Path d="M122 65 H128 M122 68 H126 M122 71 H124" stroke="#94A3B8" strokeWidth="1.1" strokeLinecap="round" />
 
-      {CATEGORIES.map((item, index) => {
-        const x = 33 + index * 30;
-        return (
-          <G key={item.label}>
-            <Circle cx={x} cy="94" r="10" fill={item.fill} />
-            <CategoryMark kind={item.icon} cx={x} cy={94} color={item.mark} />
-            <SvgText x={x} y="112" fill="#475569" fontSize="6.5" fontWeight="600" textAnchor="middle">
-              {item.label}
-            </SvgText>
-          </G>
-        );
-      })}
-
-      <Rect x="18" y="118" width="120" height="44" rx="10" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-      <G clipPath="url(#photoClip)">
-        <Rect x="18" y="118" width="120" height="20" fill="url(#shopPhoto)" />
-      </G>
-      <Rect x="24" y="122" width="26" height="9" rx="4.5" fill="#FFFFFF" />
-      <SvgText x="28" y="128.5" fill="#C2410C" fontSize="6" fontWeight="700">
-        Open
+      <Rect x="18" y="88" width="36" height="16" rx="8" fill="#1C1917" />
+      <SvgText x="36" y="99" fill="#FFFFFF" fontSize="7" fontWeight="600" textAnchor="middle">
+        Cafe
       </SvgText>
-      <SvgText x="24" y="148" fill="#0F172A" fontSize="8" fontWeight="700">
+      <Rect x="60" y="88" width="36" height="16" rx="8" fill="#FFFFFF" stroke="#E7E5E4" strokeWidth="0.8" />
+      <SvgText x="78" y="99" fill="#57534E" fontSize="7" fontWeight="600" textAnchor="middle">
+        Care
+      </SvgText>
+      <Rect x="102" y="88" width="36" height="16" rx="8" fill="#FFFFFF" stroke="#E7E5E4" strokeWidth="0.8" />
+      <SvgText x="120" y="99" fill="#57534E" fontSize="7" fontWeight="600" textAnchor="middle">
+        Stay
+      </SvgText>
+
+      <Rect x="18" y="116" width="120" height="52" rx="14" fill="#FFFFFF" stroke="#EFE8DF" strokeWidth="0.8" />
+      <Rect x="26" y="124" width="104" height="20" rx="7" fill="url(#photo)" />
+      <SvgText x="26" y="156" fill="#1C1917" fontSize="8" fontWeight="700">
         Blue Door Cafe
       </SvgText>
-      <Path
-        d="M26 154.2 L27.1 156.4 L29.5 156.6 L27.7 158.1 L28.3 160.4 L26 159.2 L23.7 160.4 L24.3 158.1 L22.5 156.6 L24.9 156.4 Z"
-        fill="#F59E0B"
-      />
-      <SvgText x="32" y="158" fill="#B45309" fontSize="6.5" fontWeight="700">
-        4.8
-      </SvgText>
-      <SvgText x="46" y="158" fill="#64748B" fontSize="6.5" fontWeight="500">
-        · 1.2 km · Cafe
+      <SvgText x="26" y="164" fill="#A8A29E" fontSize="6.5" fontWeight="500">
+        4.8  ·  1.2 km  ·  Open
       </SvgText>
 
-      <Rect x="18" y="166" width="120" height="22" rx="8" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-      <Rect x="22" y="170" width="14" height="14" rx="4" fill="url(#clinicPhoto)" />
-      <SvgText x="40" y="176" fill="#0F172A" fontSize="7" fontWeight="700">
-        City Clinic
-      </SvgText>
-      <SvgText x="40" y="184" fill="#64748B" fontSize="6" fontWeight="500">
-        Health · 2.4 km
-      </SvgText>
-      <SvgText x="112" y="178" fill="#047857" fontSize="6" fontWeight="700">
-        Open
-      </SvgText>
+      <Circle cx="54" cy="182" r="2.2" fill="#1C1917" />
+      <Circle cx="70" cy="182" r="2.2" fill="#E7E5E4" />
+      <Circle cx="86" cy="182" r="2.2" fill="#E7E5E4" />
+      <Circle cx="102" cy="182" r="2.2" fill="#E7E5E4" />
     </Svg>
-  );
-}
-
-function CategoryMark({
-  kind,
-  cx,
-  cy,
-  color,
-}: {
-  kind: (typeof CATEGORIES)[number]['icon'];
-  cx: number;
-  cy: number;
-  color: string;
-}) {
-  if (kind === 'cup') {
-    return (
-      <G>
-        <Path
-          d={`M${cx - 3.4} ${cy - 2.4} H${cx + 2} V${cy + 1.2} C${cx + 2} ${cy + 3.2} ${cx - 3.4} ${cy + 3.2} ${cx - 3.4} ${cy + 1.2} Z`}
-          fill="none"
-          stroke={color}
-          strokeWidth="1.2"
-        />
-        <Path
-          d={`M${cx + 2} ${cy - 1} H${cx + 3.5} V${cy + 0.4}`}
-          fill="none"
-          stroke={color}
-          strokeWidth="1.2"
-          strokeLinecap="round"
-        />
-      </G>
-    );
-  }
-  if (kind === 'plus') {
-    return (
-      <Path
-        d={`M${cx} ${cy - 3.6} V${cy + 3.6} M${cx - 3.6} ${cy} H${cx + 3.6}`}
-        stroke={color}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    );
-  }
-  if (kind === 'tool') {
-    return (
-      <G>
-        <Path d={`M${cx - 3.4} ${cy - 2.6} H${cx + 1} L${cx + 0.2} ${cy - 1} H${cx - 2.6} Z`} fill={color} />
-        <Path
-          d={`M${cx - 0.8} ${cy - 1} L${cx + 2.8} ${cy + 2.8}`}
-          stroke={color}
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
-      </G>
-    );
-  }
-  return (
-    <G>
-      <Path d={`M${cx - 4} ${cy + 2} H${cx + 4}`} stroke={color} strokeWidth="1.2" strokeLinecap="round" />
-      <Path
-        d={`M${cx - 2.8} ${cy + 2} V${cy - 1.2} H${cx + 2.8} V${cy + 2}`}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-    </G>
   );
 }
 
@@ -315,7 +204,7 @@ const styles = StyleSheet.create({
   logoOnScreen: {
     position: 'absolute',
     left: 20,
-    top: 26,
+    top: 22,
     width: 18,
     height: 18,
   },

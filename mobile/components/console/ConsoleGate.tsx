@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { fonts } from '../../constants/typography';
@@ -20,7 +20,14 @@ export function ConsoleGate({ children }: { children: (overview: ConsoleOverview
   const splashOn = useConsoleSplash();
 
   if (overview && !splashOn) return <>{children(overview)}</>;
-  if (splashOn || loading) return <View style={styles.hold} />;
+  if (splashOn) return <View style={styles.hold} />;
+  if (loading) {
+    return (
+      <View style={styles.waiting}>
+        <ActivityIndicator color={c.accent} />
+      </View>
+    );
+  }
 
   const signedOut = errorCode === 'signed_out';
   const notMerchant = errorCode === 'not_merchant';
@@ -80,6 +87,7 @@ export function ConsoleGate({ children }: { children: (overview: ConsoleOverview
 
 const useStyles = createConsoleStyles((c) => ({
   hold: { flex: 1, backgroundColor: c.card },
+  waiting: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.page },
   page: { flex: 1, backgroundColor: c.page, paddingHorizontal: 24 },
   center: { alignItems: 'center', justifyContent: 'center' },
   errorMark: {

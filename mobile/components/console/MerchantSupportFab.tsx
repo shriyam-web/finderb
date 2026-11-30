@@ -91,7 +91,7 @@ const FAQS = [
   },
   {
     q: 'What is Promote your business online?',
-    a: 'It is a managed Facebook and Instagram campaign for your shop. You do not open Ads Manager, build an audience, or top up an ads account. You verify the shop, pick a package and area, send a short shop video, and pay. FinderB makes the ad and runs it. Buying a promotion does not start a Live Leads plan, and buying a plan does not buy these ads.',
+    a: 'It is a managed Facebook and Instagram campaign for your shop. You do not open Ads Manager, build an audience, or top up an ads account. You verify the shop, pick a package and area, and send a short shop video in this app. Payment is on finderb.com. FinderB makes the ad and runs it. Buying a promotion does not start a Live Leads plan, and buying a plan does not buy these ads.',
   },
   {
     q: 'What has to be ready before an ad can start?',

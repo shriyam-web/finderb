@@ -29,6 +29,13 @@ const LOOK: Record<BadgeId, Look> = {
   trusted: { icon: 'shield-checkmark', bg: '#12263A', border: '#C6A15B', ink: '#FFFFFF', iconColor: '#12263A', wash: 'transparent' },
 };
 
+const CHIP_NIGHT: Record<'quickReply' | 'highlyRated' | 'popularMonth' | 'newOnFinderB', { iconColor: string; ink: string }> = {
+  quickReply: { iconColor: '#6EE7B7', ink: '#E7E5E4' },
+  highlyRated: { iconColor: '#FBBF24', ink: '#E7E5E4' },
+  popularMonth: { iconColor: '#FB7185', ink: '#E7E5E4' },
+  newOnFinderB: { iconColor: '#5EEAD4', ink: '#E7E5E4' },
+};
+
 const CARDS: {
   id: BadgeId;
   title: string;
@@ -41,8 +48,8 @@ const CARDS: {
     title: 'Verified on FinderB',
     chip: 'Verified',
     eligibility: [
-      'FinderB reviews the business and confirms the identity and shop details.',
-      'This tick is awarded by FinderB. A business cannot turn it on from the app.',
+      'FinderB confirms this business\'s identity and listing details.',
+      'The tick is awarded by FinderB. It cannot be turned on from the app.',
     ],
     benefits: [
       'A green tick appears beside the business name on the public profile.',
@@ -58,7 +65,7 @@ const CARDS: {
       'At least 3 reviews are visible.',
       'Average reply time is within about 4 hours.',
       'Profile completion is above 90%.',
-      'FinderB can force this mark on or off for this business.',
+      'An admin can force this mark on or off for one business.',
     ],
     benefits: [
       'The fire mark appears on the public profile, under the category line.',
@@ -74,8 +81,8 @@ const CARDS: {
       'At least 5 leads have been opened.',
     ],
     benefits: [
-      'The chip appears on the public profile, beside the usual reply time.',
-      'It is stricter than Best in Category, which allows about 4 hours.',
+      'A Quick reply chip appears on the public profile, next to the usual reply time.',
+      'Customers can see this shop answers the same day, faster than the 4-hour bar for Best in Category.',
     ],
   },
   {
@@ -84,8 +91,8 @@ const CARDS: {
     chip: 'Highly rated',
     eligibility: ['Public rating is 4.7 or above.', 'At least 10 reviews are visible.'],
     benefits: [
-      'The chip appears on the public profile.',
-      'It follows review quality only, so a loved shop can earn it even with a slower reply.',
+      'A Highly rated chip appears on the public profile.',
+      'It reflects review quality on its own, even when reply time is slower.',
     ],
   },
   {
@@ -93,23 +100,23 @@ const CARDS: {
     title: 'Popular this month',
     chip: 'Popular this month',
     eligibility: [
-      'This calendar month, the shop has the most views or the most leads among active businesses in the same category and city.',
-      'Zero views and zero leads do not qualify.',
-      'It resets when the month changes or another business moves ahead.',
+      'This calendar month, the listing has the most profile views or the most leads among active businesses in the same category and city.',
+      'A listing with zero views and zero leads does not qualify.',
+      'The chip drops off when a new month starts or another business moves ahead.',
     ],
     benefits: [
-      'The chip appears on the public profile.',
-      'Customers see which nearby shop people are opening and contacting right now.',
+      'A Popular this month chip appears on the public profile.',
+      'Customers see which nearby listing people are opening and contacting right now.',
     ],
   },
   {
     id: 'newOnFinderB',
     title: 'New on FinderB',
     chip: 'New on FinderB',
-    eligibility: ['The shop has been live for fewer than 30 days.'],
+    eligibility: ['The listing has been live for fewer than 30 days.'],
     benefits: [
-      'The chip appears on the public profile.',
-      'A new business can be noticed before it has the reviews for Highly rated or Best in Category.',
+      'A New on FinderB chip appears on the public profile.',
+      'A new business can be noticed before it has enough reviews for Highly rated or Best in Category.',
     ],
   },
   {
@@ -117,12 +124,12 @@ const CARDS: {
     title: 'FinderB Trusted',
     chip: 'FinderB Trusted',
     eligibility: [
-      'FinderB awards this badge. Ratings, replies, and time on the platform do not turn it on.',
-      'An admin can switch it on or off for this business.',
+      'FinderB awards this badge. It does not turn on from ratings, replies, or time on the platform.',
+      'An admin can switch it on or off for one business.',
     ],
     benefits: [
-      'The chip appears on the public profile.',
-      'It is separate from the green tick, which only confirms identity.',
+      'A FinderB Trusted chip appears on the public profile.',
+      'It sits apart from the green verified tick, which only confirms identity.',
     ],
   },
 ];
@@ -142,7 +149,9 @@ function cardState(id: BadgeId, o: ConsoleOverview): { on: boolean; detail: stri
   if (id === 'verified') {
     return {
       on: Boolean(o.business.verifiedBadge),
-      detail: o.business.verifiedBadge ? 'FinderB has confirmed this shop.' : 'Waiting for a FinderB review.',
+      detail: o.business.verifiedBadge
+        ? 'FinderB has confirmed this business\'s identity and listing details.'
+        : 'Waiting for FinderB to confirm this shop.',
     };
   }
   if (id === 'best') {
@@ -163,10 +172,11 @@ function cardState(id: BadgeId, o: ConsoleOverview): { on: boolean; detail: stri
 
 function Sample({ id, label }: { id: BadgeId; label: string }) {
   const styles = useStyles();
+  const c = useConsoleColors();
   const look = LOOK[id];
   if (id === 'verified') {
     return (
-      <View style={[styles.sampleWash, { backgroundColor: look.wash }]}>
+      <View style={[styles.sampleWash, { backgroundColor: c.isDark ? 'rgba(34,197,94,0.18)' : look.wash }]}>
         <Text style={styles.sampleName}>Your business</Text>
         <View style={styles.verifiedDot}>
           <Ionicons name="checkmark" size={12} color="#FFFFFF" />
@@ -176,9 +186,9 @@ function Sample({ id, label }: { id: BadgeId; label: string }) {
   }
   if (id === 'best') {
     return (
-      <View style={[styles.sampleWash, { backgroundColor: look.wash }]}>
+      <View style={[styles.sampleWash, { backgroundColor: c.isDark ? 'rgba(251,191,36,0.16)' : look.wash }]}>
         <LivingFire />
-        <Text style={styles.bestText}>{label}</Text>
+        <Text style={[styles.bestText, { color: c.isDark ? '#FDBA74' : '#9A3412' }]}>{label}</Text>
       </View>
     );
   }
@@ -193,11 +203,12 @@ function Sample({ id, label }: { id: BadgeId; label: string }) {
       </View>
     );
   }
+  const night = c.isDark ? CHIP_NIGHT[id] : null;
   const delay = id === 'highlyRated' ? 450 : id === 'popularMonth' ? 900 : id === 'newOnFinderB' ? 1350 : 0;
   return (
     <View style={styles.mark}>
-      <Ionicons name={look.icon} size={15} color={look.iconColor} />
-      <BadgeLabel delay={delay} style={[styles.chipText, { color: look.ink }]}>
+      <Ionicons name={look.icon} size={15} color={night?.iconColor ?? look.iconColor} />
+      <BadgeLabel delay={delay} style={[styles.chipText, { color: night?.ink ?? look.ink }]}>
         {label}
       </BadgeLabel>
     </View>
@@ -277,7 +288,7 @@ const useStyles = createConsoleStyles((c) => ({
     justifyContent: 'center',
     backgroundColor: '#16A34A',
   },
-  bestText: { fontFamily: fonts.semiBold, fontSize: 13, color: '#9A3412' },
+  bestText: { fontFamily: fonts.semiBold, fontSize: 13 },
   mark: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 6 },
   chipText: { fontFamily: fonts.semiBold, fontSize: 13, letterSpacing: -0.15 },
   trusted: {

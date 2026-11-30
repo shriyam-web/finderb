@@ -147,7 +147,7 @@ export default function SignupScreen() {
             styles.sheet,
             {
               marginTop: type.overlap,
-              paddingBottom: bottomInset,
+              paddingBottom: bottomInset + 24,
               opacity: sheetFade,
               transform: [{ translateY: sheetRise }],
             },
@@ -162,35 +162,38 @@ export default function SignupScreen() {
             automaticallyAdjustKeyboardInsets
             contentInsetAdjustmentBehavior="automatic"
           >
-            <Text style={[styles.headline, { fontSize: type.headline, lineHeight: type.headlineLine }]}>Join FinderB</Text>
-            <Text style={[styles.subhead, { fontSize: type.subhead }]}>
-              Save places, follow offers, and search your city in one tap.
-            </Text>
-
-            {error ? (
-              <View style={styles.alertWrap}>
-                <AuthAlert message={error} />
+            <View style={styles.sheetStack}>
+              <View>
+                <Text style={[styles.headline, { fontSize: type.headline, lineHeight: type.headlineLine }]}>Join FinderB</Text>
+                <Text style={[styles.subhead, { fontSize: type.subhead, lineHeight: type.subheadLine }]}>
+                  Save places, follow offers, and search your city in one tap.
+                </Text>
               </View>
-            ) : null}
-            <SocialAuthButtons
-              mode="signup"
-              audience="user"
-              density={type.compact ? 'compact' : 'regular'}
-              loading={socialLoading}
-              disabled={busy}
-              onGoogle={() => void handleGoogle()}
-              onTruecaller={() => void handleTruecaller()}
-              onBeforeWhatsApp={requireAgreement}
-              onWhatsAppSuccess={(account) => finishOk(account)}
-            />
 
-            <View style={styles.footerRow}>
-              <Text style={[styles.footerText, { fontSize: type.footer, lineHeight: type.footerLine }]}>Have an account? </Text>
-              <Pressable onPress={() => router.push('/login')} hitSlop={6}>
-                <Text style={[styles.accountLink, { fontSize: type.footer }]}>Sign in</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
+              {error ? (
+                <View style={styles.alertWrap}>
+                  <AuthAlert message={error} />
+                </View>
+              ) : null}
+              <View style={styles.authBlock}>
+              <SocialAuthButtons
+                mode="signup"
+                audience="user"
+                density={type.compact ? 'compact' : 'regular'}
+                loading={socialLoading}
+                disabled={busy}
+                onGoogle={() => void handleGoogle()}
+                onTruecaller={() => void handleTruecaller()}
+                onBeforeWhatsApp={requireAgreement}
+                onWhatsAppSuccess={(account) => finishOk(account)}
+              />
+
+              <View style={styles.footerRow}>
+                <Text style={[styles.footerText, { fontSize: type.footer, lineHeight: type.footerLine }]}>Have an account? </Text>
+                <Pressable onPress={() => router.push('/login')} hitSlop={6}>
+                  <Text style={[styles.accountLink, { fontSize: type.footer }]}>Sign in</Text>
+                </Pressable>
+              </View>
 
           <View style={styles.bottomBlock}>
             <Pressable
@@ -237,6 +240,9 @@ export default function SignupScreen() {
               </Text>
             </View>
           </View>
+              </View>
+            </View>
+          </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
     </View>
@@ -281,12 +287,19 @@ const useStyles = createThemedStyles((colors) => ({
     flex: 1,
   },
   sheetScroll: {
-    paddingBottom: 4,
     flexGrow: 1,
   },
+  sheetStack: {
+    flexGrow: 1,
+    paddingTop: 16,
+    paddingBottom: 4,
+  },
+  authBlock: {
+    marginTop: 22,
+  },
   bottomBlock: {
-    gap: 6,
-    paddingTop: 2,
+    gap: 10,
+    marginTop: 26,
   },
   headline: {
     fontFamily: fonts.extraBold,
@@ -295,11 +308,10 @@ const useStyles = createThemedStyles((colors) => ({
     letterSpacing: -0.4,
     color: colors.ink,
     textAlign: 'center',
-    marginTop: 8,
   },
   subhead: {
-    marginTop: 2,
-    marginBottom: 14,
+    marginTop: 6,
+    marginBottom: 0,
     fontFamily: fonts.regular,
     fontSize: 13,
     color: colors.textMuted,
@@ -396,7 +408,7 @@ const useStyles = createThemedStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
+    marginTop: 12,
   },
   footerText: {
     fontFamily: fonts.regular,
@@ -417,8 +429,8 @@ const useStyles = createThemedStyles((colors) => ({
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#C5D4EA',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.border,
+    backgroundColor: colors.statusBarStyle === 'light' ? colors.surfaceSoft : colors.surface,
   },
   businessBrand: {
     flexDirection: 'row',
@@ -433,7 +445,7 @@ const useStyles = createThemedStyles((colors) => ({
   },
   businessLink: {
     fontFamily: fonts.semiBold,
-    color: '#1D4ED8',
+    color: colors.statusBarStyle === 'light' ? '#93C5FD' : '#1D4ED8',
     fontSize: 13,
   },
   pressed: { opacity: 0.9 },

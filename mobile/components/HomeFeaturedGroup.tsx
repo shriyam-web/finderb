@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   Dimensions,
+  Easing,
   Platform,
   Pressable,
   ScrollView,
@@ -24,7 +26,7 @@ import {
   peekHomeShelf,
   type HomeCategory,
 } from '../lib/api';
-import { subscribeHomeScroll } from '../lib/homeScroll';
+import { getHomeScrollY, getHomeSectionOffset, subscribeHomeScroll } from '../lib/homeScroll';
 import { getBusinessOpenStatus } from '../lib/businessHours';
 import { sortByUserLocation, type Coords } from '../lib/geo';
 import { useDrivingDistanceLabel, useRoadDistanceOrder } from '../lib/drivingDistance';
@@ -36,6 +38,7 @@ import {
 } from '../lib/merchantFilters';
 import { getDiscountOfferDisplay } from '../lib/discountOffer';
 import { getRatingDisplay, UNRATED_LABEL } from '../lib/ratingDisplay';
+import { RatingBadge } from './RatingBadge';
 import { listingThumbUrl, type Merchant } from '../lib/merchants';
 import { ListSignalChips } from './ListSignalChips';
 import { MerchantOfferBanner } from './MerchantOfferBanner';
@@ -144,14 +147,12 @@ function MerchantCard({
   merchant,
   compact,
   fill,
-  wash,
   onNaturalHeight,
   onPress,
 }: {
   merchant: Merchant;
   compact?: boolean;
   fill?: boolean;
-  wash: string;
   onNaturalHeight?: (height: number) => void;
   onPress: () => void;
 }) {
@@ -208,19 +209,6 @@ function MerchantCard({
             <Text style={styles.initial}>{merchant.name.slice(0, 1)}</Text>
           </LinearGradient>
         )}
-        <LinearGradient
-          pointerEvents="none"
-          colors={[
-            hexAlpha(wash, 0),
-            // Bottom wash reduced ~40% so photos stay clearer
-            hexAlpha(wash, 0.05),
-            hexAlpha(wash, 0.25),
-            hexAlpha(wash, 0.49),
-            hexAlpha(wash, 0.6),
-          ]}
-          locations={[0.45, 0.62, 0.78, 0.9, 1]}
-          style={[styles.photoFade, compact && styles.photoFadeCompact]}
-        />
       </View>
       <View collapsable={false}>
       <View
@@ -269,8 +257,7 @@ function MerchantCard({
         <View style={styles.metaRow}>
           {rating.rated ? (
             <View style={styles.rating}>
-              <Ionicons name="star" size={12} color={colors.star} />
-              <Text style={styles.metaStrong}>{rating.label}</Text>
+              <RatingBadge rating={rating.rating} label={rating.label} />
               {rating.showCount ? <Text style={styles.meta}>({rating.reviewCount})</Text> : null}
             </View>
           ) : (
@@ -280,7 +267,7 @@ function MerchantCard({
         <Text style={styles.category} numberOfLines={1}>
           {leafCategory(merchant.category)}
         </Text>
-        <ListSignalChips id={merchant.id} compact={false} tight replyScale={0.75} />
+        <ListSignalChips id={merchant.id} compact={false} />
         {open.status === 'Open' || open.status === 'Closed' ? (
           <Text
             style={[
@@ -365,22 +352,38 @@ function SeeAllCard({
   );
 }
 
-function MerchantSkeletonCard() {
+function MerchantSkeletonCard({ pulse }: { pulse: Animated.Value }) {
   const styles = useStyles();
   return (
-    <View style={styles.card}>
+    <Animated.View style={[styles.card, { opacity: pulse }]}>
       <View style={styles.photo} />
       <View style={styles.skeletonBody}>
         <View style={styles.skeletonLine} />
         <View style={[styles.skeletonLine, styles.skeletonLineShort]} />
         <View style={[styles.skeletonLine, styles.skeletonLineTiny]} />
       </View>
-    </View>
+    </Animated.View>
   );
+}
+
+function useSkeletonPulse() {
+  const pulse = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 680, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+        Animated.timing(pulse, { toValue: 0.45, duration: 680, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return pulse;
 }
 
 function MerchantSkeletonRow({ folderOpen }: { folderOpen?: boolean }) {
   const styles = useStyles();
+  const pulse = useSkeletonPulse();
   return (
     <ScrollView
       horizontal
@@ -389,7 +392,7 @@ function MerchantSkeletonRow({ folderOpen }: { folderOpen?: boolean }) {
       contentContainerStyle={[styles.rail, folderOpen && styles.railInFolder]}
     >
       {Array.from({ length: 4 }).map((_, index) => (
-        <MerchantSkeletonCard key={index} />
+        <MerchantSkeletonCard key={index} pulse={pulse} />
       ))}
     </ScrollView>
   );
@@ -413,7 +416,6 @@ function MerchantRow({
   compact,
   nested,
   folderOpen,
-  wash,
   showSeeAll,
   onOpenMerchant,
   onSeeAll,
@@ -422,7 +424,6 @@ function MerchantRow({
   compact?: boolean;
   nested?: boolean;
   folderOpen?: boolean;
-  wash: string;
   showSeeAll?: boolean;
   onOpenMerchant: (merchant: Merchant) => void;
   onSeeAll: () => void;
@@ -465,7 +466,6 @@ function MerchantRow({
           key={merchant.id}
           merchant={merchant}
           compact={compact}
-          wash={wash}
           onNaturalHeight={(height) => {
             setNaturals((prev) => (prev[merchant.id] === height ? prev : { ...prev, [merchant.id]: height }));
           }}
@@ -585,7 +585,6 @@ export function HomeFeaturedGroup({
 
   const folderOpen = !hideCategoryRow && orderedCategoryTabs.length > 0;
   const pageWash = muted ? colors.surfaceSoft : colors.canvas;
-  const panelWash = folderOpen ? colors.surface : pageWash;
 
   const listingSource = useMemo(() => {
     if (nestedSelected && !isAllCategory(nestedSelected)) return nestedSelected;
@@ -604,10 +603,10 @@ export function HomeFeaturedGroup({
 
   const revealIfNear = () => {
     if (eager || activeRef.current) return;
-    rootRef.current?.measureInWindow((_x, top, _w, height) => {
-      if (height < 1) return;
-      if (top < Dimensions.get('window').height + 640) setActive(true);
-    });
+    const top = getHomeSectionOffset(group.id);
+    if (top == null) return;
+    const windowHeight = Dimensions.get('window').height;
+    if (top < getHomeScrollY() + windowHeight + 720) setActive(true);
   };
 
   useEffect(() => {
@@ -624,6 +623,9 @@ export function HomeFeaturedGroup({
       unsubscribe();
     };
   }, [active, eager]);
+
+  const merchantsRef = useRef(merchants);
+  merchantsRef.current = merchants;
 
   useEffect(() => {
     if (!active || !listingQuery) return;
@@ -658,17 +660,22 @@ export function HomeFeaturedGroup({
     }
 
     const requested = listingQuery;
-    setLoading(true);
+    if (merchantsRef.current.length === 0) setLoading(true);
+    let cancelled = false;
     void fetchHomeCategoryPreview(requested)
       .then((result) => {
-        if (listingQueryRef.current !== requested) return;
+        if (cancelled || listingQueryRef.current !== requested) return;
         applyList(result.merchants, requested, !result.error);
       })
       .catch(() => {
-        if (listingQueryRef.current !== requested) return;
-        applyList([], requested, false);
+        if (cancelled || listingQueryRef.current !== requested) return;
+        if (merchantsRef.current.length === 0) applyList([], requested, false);
+        else setLoading(false);
       });
-  }, [active, listingQuery, listingSource.id, reloadToken, city, group.id, group.name, group.queryName]);
+    return () => {
+      cancelled = true;
+    };
+  }, [active, listingQuery, listingSource.id, reloadToken, group.id, group.name, group.queryName]);
 
   useEffect(() => {
     if (skipSeedReset.current) {
@@ -984,7 +991,6 @@ export function HomeFeaturedGroup({
             <MerchantRow
               merchants={visibleMerchants}
               folderOpen={folderOpen}
-              wash={panelWash}
               showSeeAll
               onOpenMerchant={onOpenMerchant}
               onSeeAll={() => onOpenCategory(seeAllTarget)}
@@ -1464,9 +1470,6 @@ const useStyles = createThemedStyles((colors) => ({
     height: 118,
     borderRadius: 12,
   },
-  photoFadeCompact: {
-    height: 36,
-  },
   bodyCompact: {
     paddingTop: 4,
     gap: 1,
@@ -1485,13 +1488,6 @@ const useStyles = createThemedStyles((colors) => ({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  photoFade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 53,
   },
   initial: {
     fontFamily: fonts.bold,
