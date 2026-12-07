@@ -5,6 +5,7 @@ import LegalPageLayout, {
   LegalSection,
 } from '@/components/legal/LegalPageLayout';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
+import { getSiteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Terms and Conditions',
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/terms' },
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const contact = (await getSiteConfig()).contact;
   return (
     <LegalPageLayout
       title="Terms and Conditions"
@@ -22,7 +24,7 @@ export default function TermsPage() {
       <LegalSection title="1. Agreement to Terms">
         <p>
           By accessing or using {LEGAL_COMPANY.website} (the &quot;Platform&quot;) operated by{' '}
-          {LEGAL_COMPANY.name}, you agree to be bound by these Terms and Conditions. If you do not
+          {contact.companyName}, you agree to be bound by these Terms and Conditions. If you do not
           agree, please do not use the Platform.
         </p>
       </LegalSection>
@@ -105,9 +107,9 @@ export default function TermsPage() {
 
       <LegalSection title="8. Intellectual Property">
         <p>
-          The {LEGAL_COMPANY.brand} name, logo, software, and platform design are owned by{' '}
-          {LEGAL_COMPANY.name} or its licensors. Merchants retain ownership of their own business
-          content but grant {LEGAL_COMPANY.brand} a non-exclusive license to display, promote, and
+          The {contact.brand} name, logo, software, and platform design are owned by{' '}
+          {contact.companyName} or its licensors. Merchants retain ownership of their own business
+          content but grant {contact.brand} a non-exclusive license to display, promote, and
           distribute listing content on the Platform.
         </p>
       </LegalSection>
@@ -122,7 +124,7 @@ export default function TermsPage() {
 
       <LegalSection title="10. Limitation of Liability">
         <p>
-          To the maximum extent permitted by law, {LEGAL_COMPANY.name} shall not be liable for any
+          To the maximum extent permitted by law, {contact.companyName} shall not be liable for any
           indirect, incidental, special, consequential, or punitive damages arising from your use of
           the Platform, including loss of profits, data, or business opportunities.
         </p>
@@ -146,7 +148,7 @@ export default function TermsPage() {
 
       <LegalSection title="13. Contact Information">
         <p>For questions about these Terms and Conditions, contact:</p>
-        <LegalContactBox email={LEGAL_COMPANY.email} />
+        <LegalContactBox email={contact.email} />
       </LegalSection>
     </LegalPageLayout>
   );

@@ -1,4 +1,5 @@
 import { stripHtml, decodeHtmlEntities } from '@/lib/stripHtml';
+import { stripNewsChrome } from '@/lib/newsFeeds';
 import { pickBestNewsImage } from '@/lib/newsImage';
 import { assertResolvablePublicUrl } from '@/lib/security/ssrf.server';
 import { sanitizeRichHtml } from '@/lib/security/sanitizeHtml';
@@ -130,16 +131,31 @@ function escapeHtml(text: string): string {
 }
 
 function normalizeParagraph(text: string): string {
-  return text.replace(/\s+/g, ' ').trim();
+  return stripNewsChrome(text.replace(/\s+/g, ' ').trim());
 }
+
+function uniqueParagraphs(paragraphs: string[]): string[] {
+  const kept: string[] = [];
+  for (const paragraph of paragraphs) {
+    const key = paragraph.slice(0, 100).toLowerCase();
+    if (!key) continue;
+    if (kept.some((item) => item.slice(0, 100).toLowerCase() === key)) continue;
+    kept.push(paragraph);
+  }
+  return kept;
+}
+
+const STORY_STOP =
+  /^(also read|read more|related (?:stories|articles|news)|recommended for you|share this|follow us|copyright|©|about the author|tags?:|advertisement|subscribe|download (?:the |our )?app|more from|trending now|source:|published by|cookie policy|newsletter)/i;
 
 function isBoilerplate(text: string): boolean {
   return (
     text.length < 25 ||
-    /^(share|follow us|advertisement|subscribe|also read|read more|copyright|©)/i.test(
+    STORY_STOP.test(text) ||
+    /cookie|newsletter|related stories|trending now|download the app|all rights reserved|privacy policy|terms of use/i.test(
       text
     ) ||
-    /cookie|newsletter|related stories|trending now/i.test(text)
+    (text.length < 80 && /\|/.test(text) && text.split('|').length > 3)
   );
 }
 
@@ -148,6 +164,10 @@ function paragraphsFromHtml(html: string, max = 24): string[] {
 
   const push = (raw: string) => {
     const text = normalizeParagraph(stripHtml(decodeHtmlEntities(raw)));
+    if (STORY_STOP.test(text)) {
+      blocks.push('\u0000');
+      return;
+    }
     if (isBoilerplate(text)) return;
     if (blocks.some((b) => b === text)) return;
     blocks.push(text);
@@ -177,7 +197,9 @@ function paragraphsFromHtml(html: string, max = 24): string[] {
     }
   }
 
-  return blocks.slice(0, max);
+  const stop = blocks.indexOf('\u0000');
+  const story = stop >= 0 ? blocks.slice(0, stop) : blocks;
+  return story.filter((block) => block !== '\u0000').slice(0, max);
 }
 
 function extractTaggedRegion(html: string, tag: string): string | null {
@@ -257,15 +279,17 @@ export function extractArticleFromHtml(html: string, fallbackTitle = ''): Extrac
   const jsonLd = extractJsonLdArticles(html);
   const jsonLdImages = jsonLd.flatMap((a) => a.images);
   const cleaned = sanitizeArticleHtml(html);
-  const title =
+  const title = stripNewsChrome(
     metaContent(cleaned, 'og:title') ||
-    jsonLd.find((a) => a.headline)?.headline ||
-    fallbackTitle;
-  const excerpt =
+      jsonLd.find((a) => a.headline)?.headline ||
+      fallbackTitle,
+  );
+  const excerpt = stripNewsChrome(
     metaContent(cleaned, 'og:description') ||
-    metaContent(cleaned, 'description') ||
-    jsonLd.find((a) => a.description)?.description ||
-    '';
+      metaContent(cleaned, 'description') ||
+      jsonLd.find((a) => a.description)?.description ||
+      '',
+  );
   const image = extractArticleImages(cleaned, jsonLdImages);
 
   let best: string[] = [];
@@ -299,6 +323,7 @@ export function extractArticleFromHtml(html: string, fallbackTitle = ''): Extrac
   }
 
   // Never invent a "go to source" stub — empty body means client/API should use reader fallback.
+  best = uniqueParagraphs(best);
   const contentHtml =
     best.length > 0 ? best.map((p) => `<p>${escapeHtml(p)}</p>`).join('') : '';
 
@@ -330,15 +355,24 @@ function paragraphsFromReaderText(raw: string, max = 28): string[] {
     .split(/\n{2,}/)
     .map((block) => normalizeParagraph(block.replace(/\n/g, ' ')))
     .filter((p) => !isBoilerplate(p) && p.length > 40);
+  const story: string[] = [];
+  for (const paragraph of chunks) {
+    if (STORY_STOP.test(paragraph)) break;
+    story.push(paragraph);
+  }
 
-  if (chunks.length >= 2) return chunks.slice(0, max);
+  if (story.length >= 2) return story.slice(0, max);
 
   // Single blob — split on sentence boundaries for Hindi/English.
   const sentences = cleaned
     .split(/(?<=[।.!?])\s+/)
-    .map(normalizeParagraph)
-    .filter((p) => !isBoilerplate(p) && p.length > 40);
-  return sentences.slice(0, max);
+    .map(normalizeParagraph);
+  const kept: string[] = [];
+  for (const sentence of sentences) {
+    if (STORY_STOP.test(sentence)) break;
+    if (!isBoilerplate(sentence) && sentence.length > 40) kept.push(sentence);
+  }
+  return kept.slice(0, max);
 }
 
 /** External reader when publisher HTML is paywalled / bot-blocked. */
@@ -365,8 +399,8 @@ async function fetchArticleViaJina(
     if (!text || text.length < 120) return null;
 
     const titleMatch = text.match(/^Title:\s*(.+)$/im);
-    const title = (titleMatch?.[1] || fallbackTitle || '').trim();
-    const paragraphs = paragraphsFromReaderText(text);
+    const title = stripNewsChrome((titleMatch?.[1] || fallbackTitle || '').trim());
+    const paragraphs = uniqueParagraphs(paragraphsFromReaderText(text));
     if (paragraphs.length === 0) return null;
 
     const contentHtml = paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('');

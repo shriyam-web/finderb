@@ -11,8 +11,8 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
-import AppStoreIcon from '@/components/icons/AppStoreIcon';
 import { useSiteContact } from '@/components/SiteConfigProvider';
+import GooglePlayBadge from '@/components/GooglePlayBadge';
 import IndianFlagIcon from '@/components/icons/IndianFlagIcon';
 import {
   FaFacebook,
@@ -20,7 +20,6 @@ import {
   FaXTwitter,
   FaLinkedin,
   FaYoutube,
-  FaGooglePlay,
 } from 'react-icons/fa6';
 import {
   FOOTER_ABOUT,
@@ -43,7 +42,6 @@ import {
   footerLocalHref,
   footerSearchHref,
 } from '@/lib/footerData';
-import { LEGAL_COMPANY } from '@/lib/legalContent';
 import { HERO_SEARCH_TYPEWRITER_EXAMPLES } from '@/lib/homeHeroConstants';
 import { useTypewriterCycle } from '@/hooks/useTypewriterCycle';
 
@@ -433,25 +431,8 @@ export default function Footer() {
               <div className="flex items-start gap-2.5 pt-1">
                 <Smartphone size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-neutral-400" />
                 <div className="space-y-2.5">
-                  <p className="text-sm text-neutral-600">Mobile app coming soon</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Link
-                      href="/#native-apps"
-                      className="inline-flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-xs text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
-                      title="The FinderB app is coming soon on the App Store"
-                    >
-                      <AppStoreIcon className="h-3.5 w-3.5 text-neutral-800" />
-                      App Store
-                    </Link>
-                    <Link
-                      href="/#native-apps"
-                      className="inline-flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-xs text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
-                      title="The FinderB app is coming soon on Google Play"
-                    >
-                      <FaGooglePlay size={13} />
-                      Google Play
-                    </Link>
-                  </div>
+                  <p className="text-sm text-neutral-600">We&apos;re on Google Play now</p>
+                  <GooglePlayBadge className="h-12 w-auto" />
                 </div>
               </div>
             </div>
@@ -572,7 +553,7 @@ export default function Footer() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
               <div>
-                <p className="text-xs text-neutral-600">© {new Date().getFullYear()} {LEGAL_COMPANY.name}. {LEGAL_COMPANY.brand} is a brand of {LEGAL_COMPANY.name}.</p>
+                <p className="text-xs text-neutral-600">© {new Date().getFullYear()} {contact.companyName}. {contact.brand} is a brand of {contact.companyName}.</p>
 
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <SecureSiteBadge />

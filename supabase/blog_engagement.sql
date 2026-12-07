@@ -18,6 +18,8 @@ create table if not exists public.blog_comments (
   author_name text not null,
   content text not null,
   rating integer check (rating is null or (rating >= 1 and rating <= 5)),
+  parent_id uuid references public.blog_comments (id) on delete cascade,
+  is_staff boolean not null default false,
   created_at timestamptz not null default now()
 );
 

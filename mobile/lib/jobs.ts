@@ -22,6 +22,20 @@ export type JobListing = {
   } | null;
 };
 
+async function readCvBase64(uri: string): Promise<string> {
+  try {
+    return await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+  } catch {
+    const dest = `${FileSystem.cacheDirectory || ''}job-cv-${Date.now()}.pdf`;
+    await FileSystem.copyAsync({ from: uri, to: dest });
+    return FileSystem.readAsStringAsync(dest, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+  }
+}
+
 const jobsMemo = createSessionMemo<{
   jobs: JobListing[];
   error?: string;
@@ -259,9 +273,7 @@ export async function submitJobApplication(input: {
   let cvBase64 = '';
   if (input.cv) {
     try {
-      cvBase64 = await FileSystem.readAsStringAsync(input.cv.uri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
+      cvBase64 = await readCvBase64(input.cv.uri);
     } catch {
       return { success: false, error: 'Could not read the CV file. Please choose it again.' };
     }

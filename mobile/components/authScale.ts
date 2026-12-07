@@ -19,7 +19,7 @@ export function useAuthScale() {
     terms: 11,
     termsLine: 15,
     skip: 14,
-    overlap: -40 - imageHeight * 0.05,
+    overlap: -28,
     businessPad: 8,
     mark: 18,
   };

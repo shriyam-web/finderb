@@ -5,6 +5,14 @@ import { afterLocationPermission, queuePermissionRequest } from './permissionGat
 /** New channel id so Android can heads-up. Existing `updates` was DEFAULT and cannot be upgraded. */
 export const UPDATES_CHANNEL = 'finderb_heads_up';
 export const WELCOME_CHANNEL = 'finderb_welcome';
+/**
+ * Leads use their own channel. Android locks a channel's sound at creation,
+ * so this id is separate from the default FinderB chime.
+ */
+export const LEADS_CHANNEL = 'finderb_leads';
+/** iOS bundle filename. Android raw resource is `lead` (res/raw/lead.wav). */
+export const LEAD_SOUND_FILE = 'lead.wav';
+export const LEAD_SOUND_ANDROID = 'lead';
 
 const CHANNELS_READY = { current: false };
 
@@ -53,6 +61,7 @@ export async function presentForegroundPush(
   if (!show) return;
 
   const content = notification.request.content;
+  const lead = String(data.type || '') === 'lead';
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: `fg-${identifier || Date.now()}`,
@@ -60,8 +69,10 @@ export async function presentForegroundPush(
         title: content.title || 'FinderB',
         body: content.body || '',
         data: { ...data, _localReplay: '1' },
-        sound: 'default',
-        ...(Platform.OS === 'android' ? { channelId: UPDATES_CHANNEL } : null),
+        sound: lead ? (Platform.OS === 'android' ? LEAD_SOUND_ANDROID : LEAD_SOUND_FILE) : 'default',
+        ...(Platform.OS === 'android'
+          ? { channelId: lead ? LEADS_CHANNEL : UPDATES_CHANNEL }
+          : null),
       },
       trigger: null,
     });
@@ -114,6 +125,14 @@ export async function ensureAndroidNotificationChannels(): Promise<void> {
     description: 'A short hello when you first install FinderB',
     importance: Notifications.AndroidImportance.MAX,
     ...shared,
+  });
+
+  await Notifications.setNotificationChannelAsync(LEADS_CHANNEL, {
+    name: 'New leads',
+    description: 'A distinct chime when a customer enquiry arrives',
+    importance: Notifications.AndroidImportance.MAX,
+    ...shared,
+    sound: LEAD_SOUND_ANDROID,
   });
 
   CHANNELS_READY.current = true;

@@ -58,6 +58,7 @@ import ScrollRestoration from "@/components/ScrollRestoration";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import { UserLocationProvider } from '@/hooks/useUserCoords';
 import LoginRoleToast from '@/components/LoginRoleToast';
+import PlayStoreCelebration from '@/components/PlayStoreCelebration';
 import { useMobileGate } from '@/hooks/useMobileGate';
 import { VERIFY_MOBILE_PATH } from '@/lib/mobileGate';
 
@@ -192,6 +193,7 @@ export default function LayoutClient({
           {children}
         </main>
         {!hideTopNavFooter && <Footer />}
+        {!merchantAppShell && !userDashboardRoute ? <PlayStoreCelebration /> : null}
         {showBottomNav && <BottomNavbar />}
         {showLocationPrompt && <LocationPermissionPrompt appReady={!loading} />}
         {!isBusinessOnboardingPreview(pathname) && (

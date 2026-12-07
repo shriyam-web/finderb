@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { fonts } from '../../constants/typography';
@@ -86,10 +86,9 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
   const styles = useStyles();
   const c = useConsoleColors();
   const router = useRouter();
-  const { run, notify, refresh, overview } = useMerchantConsole();
+  const { run, overview } = useMerchantConsole();
   const [details, setDetails] = useState<SubscriptionDetails | null>(null);
   const [error, setError] = useState('');
-  const [cancelling, setCancelling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [historyCount, setHistoryCount] = useState(10);
 
@@ -110,30 +109,6 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
   );
 
   const sub = details?.subscription;
-  const cancelAutoRenew = () =>
-    Alert.alert(
-      'Turn off auto-renew?',
-      `Your ${sub?.planName || 'plan'} stays active till ${sub?.expiresAtDisplay || 'the end of this cycle'}. After that, lead contacts stay hidden until a plan is active again.`,
-      [
-        { text: 'Keep auto-renew', style: 'cancel' },
-        {
-          text: 'Turn off',
-          style: 'destructive',
-          onPress: async () => {
-            setCancelling(true);
-            const result = await run<SubscriptionDetails>('cancelAutoRenew');
-            setCancelling(false);
-            if (isFailure(result)) {
-              notify(result.error, 'bad');
-              return;
-            }
-            setDetails(result);
-            notify(result.message || 'Auto-renew turned off');
-            void refresh();
-          },
-        },
-      ],
-    );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -193,10 +168,6 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
               </Panel>
             </Section>
           ) : null}
-          {sub.canCancelAutoRenew ? (
-            <Btn tone="danger" icon="close-circle-outline" label="Turn off auto-renew" busy={cancelling} onPress={cancelAutoRenew} />
-          ) : null}
-
           <Section title="Payment history">
             {details.history.length ? (
               <Panel flush>

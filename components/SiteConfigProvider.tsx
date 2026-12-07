@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   DEFAULT_SITE_CONFIG,
   type SiteConfig,
@@ -17,7 +17,33 @@ export function SiteConfigProvider({
   value: SiteConfig;
   children: ReactNode;
 }) {
-  return <SiteConfigContext.Provider value={value}>{children}</SiteConfigContext.Provider>;
+  const [config, setConfig] = useState(value);
+
+  useEffect(() => {
+    setConfig(value);
+  }, [value]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/site-config', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.contact?.email) return;
+        setConfig((current) => ({
+          ...current,
+          pricing: data.pricing ?? current.pricing,
+          contact: data.contact,
+          features: data.features ?? current.features,
+          media: { ...current.media, ...(data.media || {}) },
+        }));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return <SiteConfigContext.Provider value={config}>{children}</SiteConfigContext.Provider>;
 }
 
 export function useSiteConfig(): SiteConfig {

@@ -4,7 +4,7 @@ import LegalPageLayout, {
   LegalList,
   LegalSection,
 } from '@/components/legal/LegalPageLayout';
-import { LEGAL_COMPANY } from '@/lib/legalContent';
+import { getSiteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Shipping and Delivery Policy',
@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/shipping-delivery' },
 };
 
-export default function ShippingDeliveryPage() {
+export default async function ShippingDeliveryPage() {
+  const contact = (await getSiteConfig()).contact;
   return (
     <LegalPageLayout
       title="Shipping & Delivery"
@@ -21,7 +22,7 @@ export default function ShippingDeliveryPage() {
     >
       <LegalSection title="1. Nature of Services">
         <p>
-          {LEGAL_COMPANY.brand} is a digital business discovery and merchant services platform. We
+          {contact.brand} is a digital business discovery and merchant services platform. We
           do not sell or ship physical products. Payments made on the Platform are for digital
           services such as business listing enhancements, lead access, verified badges, analytics,
           and other subscription features described at the time of purchase.
@@ -81,7 +82,7 @@ export default function ShippingDeliveryPage() {
 
       <LegalSection title="7. Contact Us">
         <p>For questions about service delivery or activation, contact:</p>
-        <LegalContactBox email={LEGAL_COMPANY.email} />
+        <LegalContactBox email={contact.email} />
       </LegalSection>
     </LegalPageLayout>
   );

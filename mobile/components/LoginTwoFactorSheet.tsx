@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { fonts } from '../constants/typography';
 import { createThemedStyles } from '../hooks/useThemedStyles';
 import { useBottomInset } from '../hooks/useAppSafeArea';
@@ -19,6 +19,7 @@ export function LoginTwoFactorSheet({ pending, onSubmit, onDismiss }: Props) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const visible = Boolean(pending);
 
@@ -26,6 +27,23 @@ export function LoginTwoFactorSheet({ pending, onSubmit, onDismiss }: Props) {
     setCode('');
     setError('');
   }, [pending?.ticket]);
+
+  useEffect(() => {
+    if (!visible) {
+      setKeyboardHeight(0);
+      return;
+    }
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates?.height || 0);
+    });
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [visible]);
 
   const submit = async (value: string) => {
     if (value.length !== 6 || busy) return;
@@ -44,9 +62,14 @@ export function LoginTwoFactorSheet({ pending, onSubmit, onDismiss }: Props) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss}>
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onDismiss}>
       <View style={styles.backdrop}>
-        <View style={[styles.sheet, { paddingBottom: 20 + bottomInset }]}>
+        <View
+          style={[
+            styles.sheet,
+            { paddingBottom: 20 + bottomInset + keyboardHeight },
+          ]}
+        >
           <Text style={styles.title}>Confirm it's you</Text>
           <Text style={styles.body}>
             {pending?.message || 'Enter the 6-digit code sent to your email.'}

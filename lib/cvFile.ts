@@ -64,9 +64,24 @@ function docxIsUnsafe(bytes: Buffer): boolean {
   });
 }
 
+/** PDF dictionary text with compressed streams removed, so binary cannot look like /JS. */
+function pdfStructure(bytes: Buffer): string {
+  const sample = bytes.subarray(0, Math.min(bytes.length, 2_000_000)).toString('latin1');
+  return sample.replace(/stream\r?\n[\s\S]*?endstream/g, ' ');
+}
+
+function pdfHeaderAt(bytes: Buffer): number {
+  const head = bytes.subarray(0, Math.min(bytes.length, 1024)).toString('latin1');
+  return head.indexOf('%PDF-');
+}
+
+/**
+ * Block documents that can run code or carry another file.
+ * Link annotations (/AA, /OpenAction, /URI) are normal in a résumé PDF and are allowed.
+ */
 function pdfIsUnsafe(bytes: Buffer): boolean {
-  const sample = bytes.subarray(0, Math.min(bytes.length, 1_500_000)).toString('latin1');
-  return /\/JavaScript|\/JS\b|\/Launch|\/EmbeddedFile|\/OpenAction|\/AA\b/i.test(sample);
+  const structure = pdfStructure(bytes);
+  return /\/JavaScript|\/JS\b|\/Launch|\/EmbeddedFile/i.test(structure);
 }
 
 export function inspectCv(filename: string, bytes: Buffer): { ok: true; file: InspectedCv } | { ok: false; error: string } {
@@ -84,7 +99,7 @@ export function inspectCv(filename: string, bytes: Buffer): { ok: true; file: In
   }
 
   if (ext === 'pdf') {
-    if (bytes.subarray(0, 5).toString('utf8') !== '%PDF-') {
+    if (pdfHeaderAt(bytes) < 0) {
       return { ok: false, error: 'This PDF could not be read. Upload a real PDF.' };
     }
     if (pdfIsUnsafe(bytes)) {

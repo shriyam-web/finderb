@@ -51,6 +51,7 @@ void warmupHomeSession().catch(() => undefined);
 const LAUNCH_LOGIN_OPEN = new Set([
   'index',
   'welcome',
+  'choose-role',
   'login',
   'signup',
   'auth',
@@ -70,6 +71,7 @@ const MOBILE_GATE_OPEN = new Set([
   'verify-phone',
   'index',
   'welcome',
+  'choose-role',
   'login',
   'signup',
   'auth',
@@ -183,6 +185,10 @@ function RootNavigator() {
             options={{ animation: 'fade' }}
           />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="choose-role"
+            options={{ animation: 'fade' }}
+          />
           <Stack.Screen
             name="login"
             options={{ animation: 'slide_from_right' }}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
+import { getSiteConfig } from '@/lib/siteConfig';
 
 const faqs = [
   {
@@ -44,7 +45,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const contact = (await getSiteConfig()).contact;
+  const liveFaqs = faqs.map((item) =>
+    item.question === 'Who operates FinderB?'
+      ? {
+          ...item,
+          answer: `${contact.brand} is operated by ${contact.companyName}. For a listing, a payment, or a privacy question, write to ${contact.email}.`,
+        }
+      : item,
+  );
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -56,15 +66,15 @@ export default function AboutPage() {
         isPartOf: { '@type': 'WebSite', name: 'FinderB', url: 'https://finderb.com/' },
         about: {
           '@type': 'Organization',
-          name: LEGAL_COMPANY.brand,
-          legalName: LEGAL_COMPANY.name,
+          name: contact.brand,
+          legalName: contact.companyName,
           url: LEGAL_COMPANY.website,
-          email: LEGAL_COMPANY.email,
+          email: contact.email,
         },
       },
       {
         '@type': 'FAQPage',
-        mainEntity: faqs.map((item) => ({
+        mainEntity: liveFaqs.map((item) => ({
           '@type': 'Question',
           name: item.question,
           acceptedAnswer: { '@type': 'Answer', text: item.answer },
@@ -172,16 +182,16 @@ export default function AboutPage() {
         <section className="mt-10">
           <h2 className="text-xl font-semibold tracking-tight text-neutral-900">Who runs FinderB</h2>
           <p className="mt-3 text-[15px] leading-7 text-neutral-700">
-            {LEGAL_COMPANY.brand} is operated by {LEGAL_COMPANY.name}. The product is built for local
+            {contact.brand} is operated by {contact.companyName}. The product is built for local
             discovery in India: one listing for the business, one search for the customer.
           </p>
           <p className="mt-3 text-[15px] leading-7 text-neutral-700">
             Questions about a listing, a subscription, or your data go to{' '}
             <a
-              href={`mailto:${LEGAL_COMPANY.email}`}
+              href={`mailto:${contact.email}`}
               className="font-medium text-[#215481] underline underline-offset-2"
             >
-              {LEGAL_COMPANY.email}
+              {contact.email}
             </a>
             . The{' '}
             <Link href="/contact" className="font-medium text-[#215481] underline underline-offset-2">
@@ -195,7 +205,7 @@ export default function AboutPage() {
         <section className="mt-12 border-t border-neutral-200 pt-10">
           <h2 className="text-xl font-semibold tracking-tight text-neutral-900">Questions</h2>
           <div className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
-            {faqs.map((item) => (
+            {liveFaqs.map((item) => (
               <div key={item.question} className="py-5">
                 <h3 className="text-[15px] font-semibold text-neutral-900">{item.question}</h3>
                 <p className="mt-2 text-[15px] leading-7 text-neutral-700">{item.answer}</p>

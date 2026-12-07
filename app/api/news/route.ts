@@ -8,6 +8,8 @@ import {
 } from '@/lib/newsImage';
 import {
   cleanNewsSnippet,
+  publisherLabel,
+  stripNewsChrome,
   getCategoryLabel,
   getCategoryMeta,
   getFeedUrlsForCategory,
@@ -352,6 +354,16 @@ type NewsListPayload = {
   location: { city: string | null; state: string | null } | null;
 };
 
+function storySource(item: Item, feedTitle: string, fallback: string): string {
+  const creator = String(
+    (item as { creator?: string }).creator || (item as { author?: string }).author || '',
+  ).trim();
+  if (creator && creator.length <= 42 && !/latest news|news updates|\|/i.test(creator)) {
+    return creator;
+  }
+  return publisherLabel(item.link, feedTitle) || fallback;
+}
+
 async function buildNewsListPayload(
   slug: NewsCategorySlug,
   lang: NewsLanguage,
@@ -396,7 +408,7 @@ async function buildNewsListPayload(
 
     return {
       id: String(item.guid || item.link || `${lang}-${slug}-${index}`),
-      title: decodeHtmlEntities(item.title || defaultTitle),
+      title: stripNewsChrome(decodeHtmlEntities(item.title || defaultTitle)),
       link: item.link,
       excerpt: snippet,
       date: item.pubDate
@@ -408,11 +420,7 @@ async function buildNewsListPayload(
         : defaultDate,
       category: getCategoryLabel(meta, lang),
       categorySlug: slug,
-      source:
-        (item as { creator?: string }).creator ||
-        (item as { author?: string }).author ||
-        feedTitle?.split('|')[0]?.trim() ||
-        defaultSource,
+      source: storySource(item, feedTitle, defaultSource),
       image: image || null,
       imageFromFeed: Boolean(image),
     };
@@ -438,7 +446,7 @@ function getCachedNewsList(
   return unstable_cache(
     async () => buildNewsListPayload(slug, lang, city, state, limit),
     [
-      'news-list-v4-no-amarujala',
+      'news-list-v6-chrome',
       slug,
       lang,
       city || '',

@@ -29,6 +29,7 @@ import {
   isGoogleNewsArticleUrl,
 } from '../../../lib/googleNewsUrl';
 import { getStashedNewsArticle } from '../../../lib/newsArticleStore';
+import { shareMessage } from '../../../lib/shareMessage';
 
 function param(value: string | string[] | undefined): string {
   return typeof value === 'string' ? value : '';
@@ -170,6 +171,29 @@ export default function NewsArticleScreen() {
     });
   }, [article, isDark, seedTitle]);
 
+  const shareStory = async () => {
+    const href = article?.sourceUrl || seedUrl;
+    const title = article?.title || seedTitle;
+    if (!href) return;
+    let finderUrl = href;
+    try {
+      const bytes = new TextEncoder().encode(href);
+      let binary = '';
+      bytes.forEach((byte) => {
+        binary += String.fromCharCode(byte);
+      });
+      const id = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      finderUrl = `https://finderb.com/news/${id}`;
+    } catch {
+      finderUrl = href;
+    }
+    await shareMessage({
+      title,
+      url: finderUrl,
+      message: `${title}\n${finderUrl}`,
+    });
+  };
+
   const openExternal = async () => {
     const href = article?.sourceUrl || seedUrl;
     if (!href) return;
@@ -201,6 +225,11 @@ export default function NewsArticleScreen() {
           <ScreenHeader
             title="Story"
             onBack={() => router.replace('/(tabs)/news')}
+            right={
+              <Pressable onPress={() => void shareStory()} hitSlop={8} accessibilityLabel="Share story">
+                <Ionicons name="share-outline" size={22} color={colors.ink} />
+              </Pressable>
+            }
           />
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottomPad }}>
             <Text style={styles.readerTitle}>{article?.title || seedTitle}</Text>
@@ -228,6 +257,11 @@ export default function NewsArticleScreen() {
         <ScreenHeader
           title="Story"
           onBack={() => router.replace('/(tabs)/news')}
+          right={
+            <Pressable onPress={() => void shareStory()} hitSlop={8} accessibilityLabel="Share story">
+              <Ionicons name="share-outline" size={22} color={colors.ink} />
+            </Pressable>
+          }
         />
 
         {loading ? (

@@ -9,6 +9,8 @@ export type BlogComment = {
   rating?: number;
   createdAt: string;
   userKey?: string;
+  parentId?: string | null;
+  isStaff?: boolean;
 };
 
 export type BlogEngagement = {
@@ -129,18 +131,24 @@ export async function fetchBlogEngagement(
     };
   }
 
-  const [ratingsRes, commentsRes] = await Promise.all([
-    supabase
-      .from('blog_ratings')
-      .select('rating, user_key')
-      .eq('blog_id', blogId),
-    supabase
+  const ratingsRes = await supabase
+    .from('blog_ratings')
+    .select('rating, user_key')
+    .eq('blog_id', blogId);
+  let commentsRes = await supabase
+    .from('blog_comments')
+    .select('id, blog_id, user_key, author_name, content, rating, created_at, parent_id, is_staff')
+    .eq('blog_id', blogId)
+    .order('created_at', { ascending: false })
+    .limit(80);
+  if (commentsRes.error && /parent_id|is_staff/i.test(commentsRes.error.message || '')) {
+    commentsRes = await supabase
       .from('blog_comments')
       .select('id, blog_id, user_key, author_name, content, rating, created_at')
       .eq('blog_id', blogId)
       .order('created_at', { ascending: false })
-      .limit(80),
-  ]);
+      .limit(80);
+  }
 
   // Tables missing / RLS issue → fall back to local-only engagement.
   if (ratingsRes.error || commentsRes.error) {
@@ -171,6 +179,8 @@ export async function fetchBlogEngagement(
         : undefined,
     createdAt: String(row.created_at || new Date().toISOString()),
     userKey: row.user_key ? String(row.user_key) : undefined,
+    parentId: 'parent_id' in row && row.parent_id ? String(row.parent_id) : null,
+    isStaff: 'is_staff' in row && row.is_staff === true,
   }));
 
   // Merge local-only comments that aren't on server yet.

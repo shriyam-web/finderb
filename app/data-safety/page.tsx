@@ -4,7 +4,7 @@ import LegalPageLayout, {
   LegalList,
   LegalSection,
 } from '@/components/legal/LegalPageLayout';
-import { LEGAL_COMPANY } from '@/lib/legalContent';
+import { getSiteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Data safety — FinderB app',
@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/data-safety' },
 };
 
-export default function DataSafetyPage() {
+export default async function DataSafetyPage() {
+  const contact = (await getSiteConfig()).contact;
   return (
     <LegalPageLayout
       title="Data safety — FinderB app"
@@ -93,7 +94,7 @@ export default function DataSafetyPage() {
       </LegalSection>
 
       <LegalSection title="Contact">
-        <LegalContactBox email={LEGAL_COMPANY.email} />
+        <LegalContactBox email={contact.email} />
       </LegalSection>
     </LegalPageLayout>
   );

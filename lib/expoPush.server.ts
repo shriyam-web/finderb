@@ -5,7 +5,7 @@ export type ExpoPushMessage = {
   title: string;
   body: string;
   data?: Record<string, string>;
-  sound?: 'default';
+  sound?: 'default' | 'lead.wav';
   channelId?: string;
   priority?: 'default' | 'normal' | 'high';
   /** Expo Push API uses hyphenated iOS values, not the client `timeSensitive` spelling. */

@@ -198,14 +198,16 @@ async function sendPush(
   const { expoTokens, fcmTokens } = splitPushTokens(rows);
   if (!expoTokens.length && !fcmTokens.length) return { sent: 0 };
 
+  const lead = message.data.type === 'lead';
+  const channelId = lead ? 'finderb_leads' : 'finderb_heads_up';
   const [expoResult, fcmResult] = await Promise.all([
     sendExpoPushMessages(
       expoTokens.map((token) => ({
         to: token,
         title: message.title,
         body: message.body,
-        sound: 'default',
-        channelId: 'finderb_heads_up',
+        sound: lead ? 'lead.wav' : 'default',
+        channelId,
         priority: 'high',
         interruptionLevel: 'time-sensitive',
         badge: 1,
@@ -219,7 +221,8 @@ async function sendPush(
         token,
         title: message.title,
         body: message.body,
-        channelId: 'finderb_heads_up',
+        channelId,
+        sound: lead ? 'lead' : 'default',
         collapseTag: message.collapseId,
         data: message.data,
       })),

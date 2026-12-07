@@ -115,7 +115,7 @@ function getCachedArticlePayload(input: {
 }) {
   return unstable_cache(
     async () => loadArticlePayload(input),
-    ['news-article-v2', input.url, input.lang],
+    ['news-article-v4', input.url, input.lang],
     { revalidate: NEWS_ARTICLE_REVALIDATE_SECONDS }
   )();
 }

@@ -1,7 +1,9 @@
 import Link from 'next/link';
-import { LEGAL_COMPANY, LEGAL_LAST_UPDATED, SHOW_COMPANY_ADDRESS, SHOW_COMPANY_PHONE } from '@/lib/legalContent';
+import { LEGAL_LAST_UPDATED } from '@/lib/legalContent';
+import { getSiteConfig } from '@/lib/siteConfig';
 
-export default function PolicyPage() {
+export default async function PolicyPage() {
+  const contact = (await getSiteConfig()).contact;
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
@@ -22,7 +24,7 @@ export default function PolicyPage() {
             Infringement policy
           </h1>
           <p className="mt-4 text-base leading-7 text-neutral-600">
-            How {LEGAL_COMPANY.brand} handles claims that a listing, photo, or other material on the site infringes a copyright or trademark.
+            How {contact.brand} handles claims that a listing, photo, or other material on the site infringes a copyright or trademark.
           </p>
           <p className="mt-3 text-sm text-neutral-500">Last updated: {LEGAL_LAST_UPDATED}</p>
         </header>
@@ -89,20 +91,20 @@ export default function PolicyPage() {
           <div className="mt-3 space-y-3 text-[15px] leading-7 text-neutral-700">
             <p>Send copyright notices and counter-notices to the contact below. Use the subject line “Copyright notice” or “Copyright counter-notice”.</p>
             <div className="rounded-xl border border-neutral-200 bg-white p-5 text-sm leading-6 text-neutral-800">
-              <p className="font-medium text-neutral-900">{LEGAL_COMPANY.name}</p>
-              <p>Copyright notices for {LEGAL_COMPANY.brand}</p>
+              <p className="font-medium text-neutral-900">{contact.companyName}</p>
+              <p>Copyright notices for {contact.brand}</p>
               <p className="mt-2">
                 Email:{' '}
-                <a href={`mailto:${LEGAL_COMPANY.email}`} className="font-medium text-[#215481] underline underline-offset-2">
-                  {LEGAL_COMPANY.email}
+                <a href={`mailto:${contact.email}`} className="font-medium text-[#215481] underline underline-offset-2">
+                  {contact.email}
                 </a>
               </p>
-              {SHOW_COMPANY_ADDRESS ? (
+              {contact.showAddress ? (
                 <p>
-                  Address: {LEGAL_COMPANY.address.line2}, {LEGAL_COMPANY.address.country} {LEGAL_COMPANY.address.pincode}
+                  Address: {contact.addressLine1}, {contact.addressLine2}, {contact.country} {contact.pincode}
                 </p>
               ) : null}
-              {SHOW_COMPANY_PHONE ? <p>Phone: {LEGAL_COMPANY.phoneDisplay}</p> : null}
+              {contact.showPhone ? <p>Phone: {contact.phoneDisplay}</p> : null}
             </div>
           </div>
         </section>

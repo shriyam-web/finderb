@@ -4,13 +4,11 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
-  HiOutlineCamera,
+  HiOutlineArrowTopRightOnSquare,
   HiOutlineClock,
   HiOutlineEnvelope,
-  HiOutlineEye,
   HiOutlineGlobeAlt,
   HiOutlineMapPin,
-  HiOutlinePaperAirplane,
   HiOutlinePencilSquare,
   HiOutlinePhone,
   HiOutlineShieldCheck,
@@ -323,64 +321,20 @@ export default function MyListingTab({
             </div>
             <span className="text-xs font-medium text-zinc-600">Complete</span>
           </div>
-          {(
-            [
-              {
-                label: 'Preview',
-                icon: HiOutlineEye,
-                wash: 'bg-teal-100 text-teal-800',
-                href: businessProfilePath ?? '/',
-                disabled: !(Boolean(profilePictureUrl?.trim()) || images.some((url) => Boolean(url?.trim()))),
-              },
-              { label: 'Share', icon: HiOutlinePaperAirplane, wash: 'bg-blue-100 text-blue-800' },
-              { label: 'Edit', icon: HiOutlinePencilSquare, wash: 'bg-amber-100 text-amber-800' },
-              { label: 'Photos', icon: HiOutlineCamera, wash: 'bg-violet-100 text-violet-800' },
-            ] as const
-          ).map((action) => {
-            const Icon = action.icon;
-            const className =
-              'group flex min-w-[64px] flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-zinc-800 transition hover:bg-zinc-50 active:scale-95 disabled:opacity-40';
-            const inner = (
-              <>
-                <span className={`flex h-8 w-8 items-center justify-center rounded-lg transition group-hover:scale-105 ${action.wash}`}>
-                  <Icon size={16} />
-                </span>
-                {action.label}
-              </>
-            );
-            if (action.label === 'Preview') {
-              return action.disabled ? (
-                <span key={action.label} className={className} title="Hidden until photos are added">
-                  {inner}
-                </span>
-              ) : (
-                <PreviewProfileLink key={action.label} href={action.href || '/'} className={className}>
-                  {inner}
-                </PreviewProfileLink>
-              );
-            }
-            return (
-              <button
-                key={action.label}
-                type="button"
-                className={className}
-                onClick={() => {
-                  if (action.label === 'Edit') onEditProfile();
-                  if (action.label === 'Photos') onOpenSettingsField?.('media');
-                  if (action.label === 'Share') {
-                    const url = `${window.location.origin}${businessProfilePath || ''}`;
-                    if (navigator.share) {
-                      void navigator.share({ title: businessName, url }).catch(() => undefined);
-                      return;
-                    }
-                    void navigator.clipboard.writeText(url);
-                  }
-                }}
-              >
-                {inner}
-              </button>
-            );
-          })}
+          {Boolean(profilePictureUrl?.trim()) || images.some((url) => Boolean(url?.trim())) ? (
+            <PreviewProfileLink href={businessProfilePath ?? '/'} className={`${dashboard.btnSecondary} inline-flex items-center gap-1`}>
+              View live
+              <HiOutlineArrowTopRightOnSquare size={14} />
+            </PreviewProfileLink>
+          ) : (
+            <span className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+              Hidden until photos added
+            </span>
+          )}
+          <button type="button" onClick={onEditProfile} className={dashboard.btnPrimary}>
+            <HiOutlinePencilSquare size={14} />
+            Edit listing
+          </button>
         </div>
       </div>
 

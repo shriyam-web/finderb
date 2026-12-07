@@ -11,8 +11,8 @@ const SPLASH_BUDGET_MS = 3200;
 
 /**
  * Signed-in user and business accounts go straight to their home.
- * Everyone else sees login first on every cold start. Skip lasts only
- * until the app is opened again.
+ * Everyone else chooses User or Business, then sees that login.
+ * Skip lasts only until the app is opened again.
  *
  * Business accounts that prefer the merchant shell skip the consumer splash
  * and home warmup, and open the console immediately.
@@ -21,7 +21,7 @@ export default function Index() {
   const { hold } = useLocalSearchParams<{ hold?: string | string[] }>();
   const pinned = hold === '1' || (Array.isArray(hold) && hold.includes('1'));
   const [ready, setReady] = useState(false);
-  const [target, setTarget] = useState<Href>('/login');
+  const [target, setTarget] = useState<Href>('/choose-role');
   const [businessFirst, setBusinessFirst] = useState(false);
   const signedInRef = useRef(false);
 
@@ -35,7 +35,7 @@ export default function Index() {
     const failsafe = setTimeout(() => {
       if (!alive || signedInRef.current) return;
       hideNativeSplash();
-      setTarget('/login');
+      setTarget('/choose-role');
       setReady(true);
     }, SPLASH_BUDGET_MS + 400);
 
@@ -59,7 +59,7 @@ export default function Index() {
       }
 
       if (!signedIn) {
-        setTarget('/login');
+        setTarget('/choose-role');
         clearTimeout(failsafe);
         hideNativeSplash();
         setReady(true);

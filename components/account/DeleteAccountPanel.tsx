@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { deleteOwnAccount } from '@/app/actions/user';
-import { LEGAL_COMPANY } from '@/lib/legalContent';
+import { useSiteContact } from '@/components/SiteConfigProvider';
 import { buildLoginHref } from '@/lib/authRedirect';
 
 type Props = {
@@ -14,6 +14,7 @@ type Props = {
 
 export default function DeleteAccountPanel({ signedIn, email }: Props) {
   const router = useRouter();
+  const contact = useSiteContact();
   const [confirmText, setConfirmText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -58,8 +59,8 @@ export default function DeleteAccountPanel({ signedIn, email }: Props) {
         </Link>
         <p className="text-sm text-neutral-500">
           You can also email{' '}
-          <a className="underline" href={`mailto:${LEGAL_COMPANY.email}?subject=Account%20deletion`}>
-            {LEGAL_COMPANY.email}
+          <a className="underline" href={`mailto:${contact.email}?subject=Account%20deletion`}>
+            {contact.email}
           </a>{' '}
           from your registered address with the subject “Account deletion”.
         </p>

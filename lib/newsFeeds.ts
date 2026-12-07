@@ -343,15 +343,84 @@ export function getFallbackImages(slug: NewsCategorySlug): string[] {
 
 export { extractImageFromRssItem, normalizeNewsImageUrl } from '@/lib/newsImage';
 
+/** Drop section labels publishers append to headlines, such as "| Latest News Delhi". */
+export function stripNewsChrome(raw: string): string {
+  return raw
+    .replace(/\s*\|\s*Latest News\s+[A-Za-z][A-Za-z ]{0,24}/gi, '')
+    .replace(/\s*\|\s*(?:The Hindu|Hindustan Times|Indian Express|NDTV|News18)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const NEWS_CHROME =
+  /\b(also read|read more|related (?:stories|articles|news)|recommended for you|follow us|subscribe to|download (?:the |our )?app|advertisement|cookie policy|privacy policy|all rights reserved|copyright|share this|about the author|trending now|more from|click here|published by|terms of use)\b/i;
+
+/** Drop publisher chrome (menus, related links, app prompts) from a story blurb. */
 export function cleanNewsSnippet(raw: unknown, title?: string): string {
   let snippet = String(raw || '');
-  if (snippet.includes('<')) {
-    snippet = snippet.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  snippet = snippet.replace(/<script[\s\S]*?<\/script>/gi, ' ');
+  snippet = snippet.replace(/<style[\s\S]*?<\/style>/gi, ' ');
+  snippet = snippet.replace(/<[^>]*>/g, ' ');
+  snippet = stripNewsChrome(decodeHtmlEntities(snippet).replace(/\s+/g, ' ').trim());
+  const cut = snippet.search(NEWS_CHROME);
+  if (cut > 40) snippet = snippet.slice(0, cut).trim();
+  if (snippet.length > 280) {
+    const window = snippet.slice(0, 280);
+    const end = Math.max(window.lastIndexOf('. '), window.lastIndexOf('। '));
+    snippet = (end > 80 ? window.slice(0, end + 1) : window).replace(/[,:;.\s]+$/, '').trim();
   }
-  snippet = decodeHtmlEntities(snippet);
-  const cleanTitle = title ? decodeHtmlEntities(title) : '';
-  if (snippet.length < 20 || snippet.toLowerCase().includes('rss feed')) {
+  const cleanTitle = title ? decodeHtmlEntities(title).replace(/\s+/g, ' ').trim() : '';
+  const commas = (snippet.match(/,/g) || []).length;
+  const sectionBlurb =
+    /latest news on|news updates|top stories|all the latest/i.test(snippet) ||
+    (commas >= 3 && snippet.length < 180 && !/[।.!?]\s/.test(snippet));
+  if (
+    snippet.length < 20 ||
+    sectionBlurb ||
+    /rss feed|cookie policy|privacy policy|terms of use/i.test(snippet) ||
+    (cleanTitle && snippet.toLowerCase() === cleanTitle.toLowerCase())
+  ) {
     return cleanTitle;
   }
   return snippet;
+}
+
+const PUBLISHER_NAMES: Record<string, string> = {
+  'thehindu.com': 'The Hindu',
+  'hindustantimes.com': 'Hindustan Times',
+  'indianexpress.com': 'Indian Express',
+  'indiatimes.com': 'Times of India',
+  'ndtv.com': 'NDTV',
+  'bbc.com': 'BBC',
+  'bbci.co.uk': 'BBC',
+  'inc42.com': 'Inc42',
+  'livemint.com': 'Mint',
+  'moneycontrol.com': 'Moneycontrol',
+  'news18.com': 'News18',
+  'aajtak.in': 'Aaj Tak',
+  'amarujala.com': 'Amar Ujala',
+  'jagran.com': 'Dainik Jagran',
+  'bhaskar.com': 'Dainik Bhaskar',
+  'reuters.com': 'Reuters',
+};
+
+/** Short publisher name. Feed titles are often a whole site menu, so they are not used as the source. */
+export function publisherLabel(link: unknown, feedTitle?: string): string {
+  const href = String(link || '');
+  try {
+    const host = new URL(href).hostname.replace(/^www\./, '').toLowerCase();
+    const known = Object.keys(PUBLISHER_NAMES).find(
+      (key) => host === key || host.endsWith(`.${key}`),
+    );
+    if (known) return PUBLISHER_NAMES[known];
+    const name = host.split('.')[0] || '';
+    if (name && name !== 'news' && name !== 'rss') {
+      return name.charAt(0).toUpperCase() + name.slice(1);
+    }
+  } catch {
+    /* use the feed title only when it is already a short name */
+  }
+  const short = String(feedTitle || '').split('|')[0].trim();
+  if (!short || short.length > 42 || /latest news|news updates/i.test(short)) return 'News';
+  return short;
 }

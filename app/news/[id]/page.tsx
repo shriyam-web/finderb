@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, Share2 } from 'lucide-react';
 import { decodeNewsArticleId, isValidNewsUrl, NEWS_CACHE_PREFIX } from '@/lib/newsId';
 import { stripHtml, decodeHtmlEntities } from '@/lib/stripHtml';
 
@@ -111,10 +111,6 @@ export default function NewsReaderPage({ params }: { params: Promise<{ id: strin
   }
 
   const bodyText = stripHtml(article.contentHtml || '');
-  const hasReadableBody =
-    article.hasFullContent === true &&
-    bodyText.length >= 360 &&
-    !/full story is available on the source/i.test(bodyText);
 
   return (
     <div className="min-h-[calc(100dvh-6.75rem)] bg-[#fafaf9] pb-16 lg:min-h-screen">
@@ -153,9 +149,10 @@ export default function NewsReaderPage({ params }: { params: Promise<{ id: strin
           </div>
         )}
 
-        {hasReadableBody ? (
+        {bodyText ? (
           <>
             {article.excerpt &&
+            article.excerpt.trim() !== bodyText.slice(0, article.excerpt.trim().length) &&
             !/full story is available on the source/i.test(article.excerpt) ? (
               <p className="mt-6 border-l-2 border-neutral-300 pl-4 text-[15px] leading-relaxed text-neutral-600">
                 {stripHtml(article.excerpt)}
@@ -167,21 +164,28 @@ export default function NewsReaderPage({ params }: { params: Promise<{ id: strin
             />
           </>
         ) : (
-          <div className="mt-6 overflow-hidden rounded-md border border-neutral-200 bg-white">
-            <div className="border-b border-neutral-100 px-4 py-3 text-sm text-neutral-600">
-              Reading full story from {article.source || 'publisher'}
-            </div>
-            <iframe
-              title={article.title}
-              src={article.sourceUrl}
-              className="h-[70vh] w-full border-0"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
+          <p className="mt-6 text-[15px] leading-7 text-neutral-700">
+            {stripHtml(article.excerpt || article.title)}
+          </p>
         )}
 
-        <div className="mt-10 border-t border-neutral-200 pt-6">
+        <div className="mt-10 flex flex-wrap gap-2 border-t border-neutral-200 pt-6">
+          <button
+            type="button"
+            onClick={() => {
+              const url = window.location.href;
+              const payload = { title: article.title, text: article.title, url };
+              if (typeof navigator.share === 'function') {
+                void navigator.share(payload).catch(() => undefined);
+                return;
+              }
+              void navigator.clipboard?.writeText(`${article.title}\n${url}`);
+            }}
+            className="inline-flex items-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:border-neutral-400 hover:bg-neutral-50"
+          >
+            <Share2 size={14} />
+            Share
+          </button>
           <a
             href={article.sourceUrl}
             target="_blank"

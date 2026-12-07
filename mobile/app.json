@@ -28,7 +28,7 @@
     },
     "android": {
       "package": "com.finderb.app",
-      "versionCode": 34,
+      "versionCode": 35,
       "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -160,6 +160,7 @@
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#E8811E",
           "defaultChannel": "finderb_heads_up",
+          "sounds": ["./assets/sounds/lead.wav"],
           "enableBackgroundRemoteNotifications": true
         }
       ],

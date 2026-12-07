@@ -5,6 +5,7 @@ import LegalPageLayout, {
   LegalSection,
 } from '@/components/legal/LegalPageLayout';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
+import { getSiteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy' },
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const contact = (await getSiteConfig()).contact;
   return (
     <LegalPageLayout
       title="Privacy Policy"
@@ -21,7 +23,7 @@ export default function PrivacyPage() {
     >
       <LegalSection title="1. Introduction">
         <p>
-          {LEGAL_COMPANY.name} (&quot;{LEGAL_COMPANY.brand}&quot;, &quot;we&quot;, &quot;us&quot;, or
+          {contact.companyName} (&quot;{contact.brand}&quot;, &quot;we&quot;, &quot;us&quot;, or
           &quot;our&quot;) operates {LEGAL_COMPANY.website}, a local business discovery and merchant
           services platform in India. This Privacy Policy describes how we handle personal information
           when you browse listings, create an account, register a business, or purchase paid plans.
@@ -157,17 +159,17 @@ export default function PrivacyPage() {
       <LegalSection title="11. Grievance Officer">
         <p>
           In accordance with the Information Technology Act, 2000 and applicable rules, the grievance
-          officer for {LEGAL_COMPANY.brand} is:
+          officer for {contact.brand} is {contact.grievanceName}:
         </p>
         <LegalContactBox
-          email={LEGAL_COMPANY.grievanceOfficer.email}
-          note={`We aim to respond to privacy-related grievances ${LEGAL_COMPANY.grievanceOfficer.responseTime}.`}
+          email={contact.grievanceEmail}
+          note={`We aim to respond to privacy-related grievances ${contact.grievanceResponse}.`}
         />
       </LegalSection>
 
       <LegalSection title="12. Contact Us">
         <p>For privacy-related questions, contact us at:</p>
-        <LegalContactBox email={LEGAL_COMPANY.email} />
+        <LegalContactBox email={contact.email} />
       </LegalSection>
     </LegalPageLayout>
   );

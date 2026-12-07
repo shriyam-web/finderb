@@ -3,6 +3,7 @@ import LegalPageLayout, { LegalSection } from '@/components/legal/LegalPageLayou
 import DeleteAccountPanel from '@/components/account/DeleteAccountPanel';
 import { getSession } from '@/app/actions/user';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
+import { getSiteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Delete your FinderB account',
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function AccountDeletionPage() {
+  const contact = (await getSiteConfig()).contact;
   const session = await getSession();
   const user = session?.success ? session.user : null;
 
@@ -44,7 +46,7 @@ export default async function AccountDeletionPage() {
       <LegalSection title="Business accounts">
         <p>
           Sign in to the FinderB app with your business account and use Account → Delete account,
-          or email {LEGAL_COMPANY.email} from your registered email. Your listing is removed, sign-in
+          or email {contact.email} from your registered email. Your listing is removed, sign-in
           stops working, any active plan is cancelled, and your contact, address, photos, and KYC
           documents are erased. Payment and invoice records are kept as required by Indian tax law.
         </p>

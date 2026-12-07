@@ -5,6 +5,7 @@ import LegalPageLayout, {
   LegalSection,
 } from '@/components/legal/LegalPageLayout';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
+import { getSiteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Cancellation and Refund Policy',
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/cancellation-refund' },
 };
 
-export default function CancellationRefundPage() {
+export default async function CancellationRefundPage() {
+  const contact = (await getSiteConfig()).contact;
   return (
     <LegalPageLayout
       title="Cancellation & Refund"
@@ -39,7 +41,7 @@ export default function CancellationRefundPage() {
         <p>Merchants may cancel auto-renewal or stop using a paid plan by:</p>
         <LegalList
           items={[
-            `Contacting support at ${LEGAL_COMPANY.email} before the next billing date`,
+            `Contacting support at ${contact.email} before the next billing date`,
             'Requesting cancellation through the merchant dashboard, where available',
           ]}
         />
@@ -68,7 +70,7 @@ export default function CancellationRefundPage() {
       </LegalSection>
 
       <LegalSection title="5. Refund Process">
-        <p>To request a refund, email {LEGAL_COMPANY.email} with:</p>
+        <p>To request a refund, email {contact.email} with:</p>
         <LegalList
           items={[
             'Registered business name and account email',
@@ -88,7 +90,7 @@ export default function CancellationRefundPage() {
       <LegalSection title="6. Chargebacks & Disputes">
         <p>
           If you dispute a charge with your bank or card issuer, please also notify us at{' '}
-          {LEGAL_COMPANY.email} so we can investigate promptly. Unfounded chargebacks for
+          {contact.email} so we can investigate promptly. Unfounded chargebacks for
           services already delivered may result in account suspension.
         </p>
       </LegalSection>
@@ -104,7 +106,7 @@ export default function CancellationRefundPage() {
       <LegalSection title="8. Contact for Refunds">
         <p>For cancellation or refund assistance, contact:</p>
         <LegalContactBox
-          email={LEGAL_COMPANY.email}
+          email={contact.email}
           note="Please include your Razorpay payment ID for faster resolution."
         />
       </LegalSection>

@@ -227,7 +227,10 @@ export default function BlogDetailScreen() {
     await loadEngagement(blog.id);
   };
 
-  const comments: BlogComment[] = engagement?.comments ?? [];
+  const allComments: BlogComment[] = engagement?.comments ?? [];
+  const repliesFor = (id: string) =>
+    allComments.filter((item) => item.parentId === id);
+  const comments = allComments.filter((item) => !item.parentId);
 
   return (
     <View style={styles.root}>
@@ -520,6 +523,14 @@ export default function BlogDetailScreen() {
                             ) : null}
                           </View>
                           <Text style={styles.commentBody}>{item.content}</Text>
+                          {repliesFor(item.id).map((reply) => (
+                            <View key={reply.id} style={styles.replyItem}>
+                              <Text style={styles.replyAuthor}>
+                                {reply.isStaff ? 'FinderB' : reply.authorName}
+                              </Text>
+                              <Text style={styles.replyBody}>{reply.content}</Text>
+                            </View>
+                          ))}
                         </View>
                       ))
                     )}
@@ -830,5 +841,24 @@ const useStyles = createThemedStyles((colors) => ({
     lineHeight: 20,
     color: colors.ink,
     paddingLeft: 42,
+  },
+  replyItem: {
+    marginTop: 8,
+    marginLeft: 42,
+    paddingLeft: 10,
+    borderLeftWidth: 2,
+    borderLeftColor: colors.border,
+    gap: 2,
+  },
+  replyAuthor: {
+    fontFamily: fonts.semiBold,
+    fontSize: 13,
+    color: '#0F766E',
+  },
+  replyBody: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.ink,
   },
 }));

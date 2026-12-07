@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import GooglePlayBadge from '@/components/GooglePlayBadge';
 import {
   Bell,
   MapPin,
@@ -33,33 +34,10 @@ import {
   ArrowUpRight,
   Clock,
 } from 'lucide-react';
-import AppStoreIcon from '@/components/icons/AppStoreIcon';
-
-function GooglePlayIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path fill="#EA4335" d="M3 20.5V3.5C3 2.91 3.34 2.39 3.84 2.15L13.69 12 3.84 21.85C3.34 21.6 3 21.09 3 20.5Z" />
-      <path fill="#FBBC04" d="M16.81 15.12 6.05 21.34 14.54 12.85 16.81 15.12Z" />
-      <path
-        fill="#4285F4"
-        d="M20.16 10.81c.34.27.59.69.59 1.19s-.22.92-.57 1.19l-2.29 1.32-2.5-2.5 2.5-2.5 2.29 1.32Z"
-      />
-      <path fill="#34A853" d="M6.05 2.66 16.81 8.88 14.54 11.15 6.05 2.66Z" />
-    </svg>
-  );
-}
-
 function StorePlatformsRow() {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 ring-1 ring-white/10">
-        <AppStoreIcon className="h-4 w-4 text-[#0a1628]" />
-        <span className="text-[10px] font-semibold text-[#0a1628]">App Store</span>
-      </div>
-      <div className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 ring-1 ring-white/10">
-        <GooglePlayIcon className="h-4 w-4" />
-        <span className="text-[10px] font-semibold text-[#0a1628]">Google Play</span>
-      </div>
+      <GooglePlayBadge className="h-12 w-auto" />
     </div>
   );
 }
@@ -508,8 +486,22 @@ function usePhoneDemo(startDelay = 0) {
   return { phase, appKey, splashKey };
 }
 
-function AnimatedPhoneScreen({ app }: { app: 'finderb' | 'business' }) {
-  const { phase, appKey, splashKey } = usePhoneDemo(app === 'business' ? 400 : 0);
+function AnimatedPhoneScreen({ app }: { app: 'finderb' | 'business' | 'both' }) {
+  const [side, setSide] = useState<'finderb' | 'business'>(app === 'business' ? 'business' : 'finderb');
+
+  useEffect(() => {
+    if (app !== 'both') {
+      setSide(app);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setSide((current) => (current === 'finderb' ? 'business' : 'finderb'));
+    }, 9000);
+    return () => window.clearInterval(timer);
+  }, [app]);
+
+  const shown = app === 'both' ? side : app;
+  const { phase, appKey, splashKey } = usePhoneDemo(shown === 'business' ? 400 : 0);
   const isApp = phase === 'app';
 
   return (
@@ -519,10 +511,10 @@ function AnimatedPhoneScreen({ app }: { app: 'finderb' | 'business' }) {
           isApp ? 'pointer-events-none scale-105 opacity-0' : 'scale-100 opacity-100'
         }`}
       >
-        {app === 'finderb' ? (
-          <FinderBSplashScreen key={splashKey} />
+        {shown === 'finderb' ? (
+          <FinderBSplashScreen key={`${shown}-${splashKey}`} />
         ) : (
-          <BusinessSplashScreen key={splashKey} />
+          <BusinessSplashScreen key={`${shown}-${splashKey}`} />
         )}
       </div>
       <div
@@ -530,10 +522,10 @@ function AnimatedPhoneScreen({ app }: { app: 'finderb' | 'business' }) {
           isApp ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
         }`}
       >
-        {app === 'finderb' ? (
-          <FinderBAppFlow key={appKey} resetKey={appKey} />
+        {shown === 'finderb' ? (
+          <FinderBAppFlow key={`${shown}-${appKey}`} resetKey={appKey} />
         ) : (
-          <BusinessAppFlow key={appKey} resetKey={appKey} />
+          <BusinessAppFlow key={`${shown}-${appKey}`} resetKey={appKey} />
         )}
       </div>
     </div>
@@ -1538,7 +1530,7 @@ function PhoneMockup({
   tilt,
   className,
 }: {
-  app: 'finderb' | 'business';
+  app: 'finderb' | 'business' | 'both';
   tilt: 'left' | 'right';
   className?: string;
 }) {
@@ -1563,7 +1555,7 @@ function PhoneMockup({
             isBusiness ? 'text-[#f9b864]' : 'text-sky-300'
           }`}
         >
-          {isBusiness ? 'FinderB Business' : 'FinderB'}
+          {app === 'both' ? 'FinderB' : isBusiness ? 'FinderB Business' : 'FinderB'}
         </p>
         <div className="relative rounded-[2rem] bg-[#1a1a1c] p-[3px] shadow-[0_28px_70px_rgba(0,0,0,0.55)] ring-1 ring-white/10">
           <div className="overflow-hidden rounded-[1.85rem] bg-black">
@@ -1622,39 +1614,35 @@ export default function NativeAppsComingSoon() {
           <div className="relative grid items-center gap-12 px-4 py-6 sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-6 lg:p-12 xl:p-14">
             <div className="relative z-10 text-left">
               <h2 className="mb-4 text-3xl font-extrabold leading-[1.08] tracking-tight !text-white sm:text-4xl lg:text-[2.65rem]">
-                The FinderB app is{' '}
+                We&apos;re on{' '}
                 <span className="bg-gradient-to-r from-secondary via-amber-200 to-cyan-300 bg-[length:200%_auto] bg-clip-text text-transparent animate-coming-soon-shimmer">
-                  coming soon
-                </span>
+                  Google Play
+                </span>{' '}
+                now
               </h2>
 
               <p className="mb-8 max-w-lg text-sm leading-relaxed text-white/60 sm:text-base">
-                One app on the App Store and Google Play, with two sides:{' '}
-                <strong className="text-white/90">FinderB</strong> to discover local services,
-                and <strong className="text-secondary">FinderB Business</strong> for merchants
-                to manage listings, leads, and reviews.
+                One FinderB app on Google Play. Discover local services, and run your business, from the same app.
               </p>
+
+              <div className="mb-8">
+                <GooglePlayBadge className="h-14 w-auto" />
+              </div>
 
               <div className="space-y-3">
                 <FinderBAppCard
                   variant="finderb"
                   title="FinderB"
-                  tagline="Discover verified businesses, deals & services near you"
-                  features={FINDERB_FEATURES}
-                />
-                <FinderBAppCard
-                  variant="business"
-                  title="FinderB Business"
-                  tagline="Manage listings, leads, reviews & analytics on the go"
-                  features={BUSINESS_FEATURES}
+                  tagline="Customers find places nearby. Businesses manage the same listing."
+                  features={[...FINDERB_FEATURES, ...BUSINESS_FEATURES]}
                 />
                 <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-3 sm:p-3.5">
                   <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/35">
-                    Coming soon
+                    On Google Play
                   </p>
                   <StorePlatformsRow />
                   <p className="mt-2 text-[11px] leading-snug text-white/55">
-                    One app on both stores — FinderB and FinderB Business are two sides of the same app.
+                    One listing on the Play Store. Both sections open inside the FinderB app.
                   </p>
                 </div>
               </div>
@@ -1665,30 +1653,13 @@ export default function NativeAppsComingSoon() {
                 className="pointer-events-none absolute left-1/2 top-[45%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-[#215481]/30 via-secondary/15 to-[#4f8dc3]/20 blur-3xl"
                 aria-hidden
               />
-              <div
-                className="pointer-events-none absolute left-1/2 top-[36%] z-0 hidden h-px w-28 -translate-x-1/2 bg-gradient-to-r from-transparent via-secondary/50 to-transparent sm:block"
-                aria-hidden
-              />
-              <div className="pointer-events-none absolute left-1/2 top-[32%] z-0 hidden -translate-x-1/2 rounded-full border border-white/10 bg-[#071222]/90 px-3 py-1 text-[8px] font-bold uppercase tracking-[0.2em] text-white/50 sm:block">
-                One ecosystem
-              </div>
+              <PhoneMockup app="both" tilt="right" className="relative z-20" />
 
-              <PhoneMockup app="finderb" tilt="left" className="relative z-10 -mr-6 mt-4 sm:-mr-10" />
-              <PhoneMockup app="business" tilt="right" className="relative z-20" />
-
-              <div className="absolute right-0 top-6 z-30 hidden rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-md sm:block">
+              <div className="absolute right-2 top-6 z-30 hidden rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-md sm:block">
                 <p className="text-[8px] font-bold uppercase tracking-wider text-secondary">
-                  Coming soon
+                  Live now
                 </p>
-                <p className="text-[11px] font-semibold text-white">One app · two sides</p>
-              </div>
-
-              <div className="absolute bottom-24 left-0 z-30 hidden rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-md sm:block">
-                <div className="mb-1 flex items-center gap-1.5">
-                  <GooglePlayIcon className="h-3.5 w-3.5" />
-                  <AppStoreIcon className="h-3 w-3 text-white" />
-                </div>
-                <p className="text-[10px] font-medium text-white/70">Both app stores</p>
+                <p className="text-[11px] font-semibold text-white">One FinderB app</p>
               </div>
             </div>
           </div>
@@ -1696,7 +1667,7 @@ export default function NativeAppsComingSoon() {
           <div className="relative overflow-hidden border-t border-white/5 bg-white/[0.02] px-6 py-3">
             <div className="animate-shimmer absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent" />
             <p className="relative text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35">
-              FinderB · FinderB Business · App Store · Google Play · Coming soon
+              FinderB · Now on Google Play
             </p>
           </div>
         </div>

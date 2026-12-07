@@ -15,6 +15,8 @@ export type FcmPushMessage = {
   body: string;
   data?: Record<string, string>;
   channelId?: string;
+  /** Android raw resource name. `lead` plays res/raw/lead.wav. */
+  sound?: string;
   collapseTag?: string;
 };
 
@@ -187,7 +189,7 @@ export async function sendFcmPushMessages(
               collapse_key: item.collapseTag || item.data?.broadcastId || undefined,
               notification: {
                 channelId: item.channelId || 'finderb_heads_up',
-                sound: 'default',
+                sound: item.sound || 'default',
                 defaultVibrateTimings: true,
                 visibility: 'PUBLIC',
                 tag: item.collapseTag || item.data?.broadcastId || undefined,

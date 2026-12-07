@@ -156,6 +156,34 @@ function extractImage(itemXml: string): string | null {
   return img?.[1] || null;
 }
 
+function cleanRssText(raw: string): string {
+  let text = raw
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const cut = text.search(
+    /\b(also read|read more|related stories|follow us|download the app|advertisement|copyright|cookie policy)\b/i,
+  );
+  if (cut > 40) text = text.slice(0, cut).trim();
+  const commas = (text.match(/,/g) || []).length;
+  if (
+    /latest news on|news updates|top stories|all the latest/i.test(text) ||
+    (commas >= 3 && text.length < 180 && !/[।.!?]\s/.test(text))
+  ) {
+    return '';
+  }
+  return text.slice(0, 220);
+}
+
 function parseItems(xml: string, feed: Feed): NewsArticle[] {
   const chunks = xml.split(/<item[\s>]/i).slice(1);
   const out: NewsArticle[] = [];
@@ -167,7 +195,7 @@ function parseItems(xml: string, feed: Feed): NewsArticle[] {
       block.match(/<link[^>]+href=["']([^"']+)["']/i)?.[1] ||
       '';
     if (!title || !link) continue;
-    const description = tag(block, 'description') || tag(block, 'content:encoded');
+    const description = cleanRssText(tag(block, 'description') || tag(block, 'content:encoded'));
     const pubDate = tag(block, 'pubDate');
     out.push({
       id: link,

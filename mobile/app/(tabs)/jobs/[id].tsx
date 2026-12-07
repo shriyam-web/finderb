@@ -464,13 +464,19 @@ export default function JobDetailScreen() {
                       });
                       if (picked.canceled || !picked.assets?.[0]) return;
                       const asset = picked.assets[0];
-                      const name = asset.name || 'cv.pdf';
+                      const mime = asset.mimeType || '';
+                      let name = asset.name || 'cv';
                       if (!/\.(pdf|doc|docx)$/i.test(name)) {
-                        setFormError('Upload a PDF, DOC, or DOCX only.');
-                        return;
+                        if (mime === 'application/pdf') name = `${name}.pdf`;
+                        else if (mime === 'application/msword') name = `${name}.doc`;
+                        else if (mime.includes('wordprocessingml')) name = `${name}.docx`;
+                        else {
+                          setFormError('Upload a PDF, DOC, or DOCX only.');
+                          return;
+                        }
                       }
                       setFormError('');
-                      setCv({ uri: asset.uri, name, mime: asset.mimeType || 'application/octet-stream' });
+                      setCv({ uri: asset.uri, name, mime: mime || 'application/octet-stream' });
                     })();
                   }}
                   style={styles.input}

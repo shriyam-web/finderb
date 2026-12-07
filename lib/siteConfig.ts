@@ -1,4 +1,4 @@
-import { revalidateTag, unstable_cache } from 'next/cache';
+import { revalidatePath } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getPublicSupabase } from '@/lib/supabase/public';
 import { s3Env } from '@/lib/media/env';
@@ -25,11 +25,9 @@ export type {
   SitePricing,
 } from '@/lib/siteConfigShared';
 
-const SITE_CONFIG_CACHE_SECONDS = 15 * 60;
-const SITE_CONFIG_CACHE_TAG = 'site-config';
-
+/** Drop any page that printed contact, pricing, or feature flags from this config. */
 export function clearSiteConfigCache() {
-  revalidateTag(SITE_CONFIG_CACHE_TAG, 'max');
+  revalidatePath('/', 'layout');
 }
 
 function withStorageReady(config: SiteConfig): SiteConfig {
@@ -53,14 +51,9 @@ async function readSiteConfig(): Promise<SiteConfig> {
   return parseSiteConfig((data as { config?: unknown }).config);
 }
 
-const readCachedSiteConfig = unstable_cache(readSiteConfig, ['site-config-v1'], {
-  revalidate: SITE_CONFIG_CACHE_SECONDS,
-  tags: [SITE_CONFIG_CACHE_TAG],
-});
-
 export async function getSiteConfig(): Promise<SiteConfig> {
   try {
-    return withStorageReady(await readCachedSiteConfig());
+    return withStorageReady(await readSiteConfig());
   } catch {
     return withStorageReady(DEFAULT_SITE_CONFIG);
   }

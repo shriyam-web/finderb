@@ -71,7 +71,7 @@ const FAQS = [
   },
   {
     q: 'What happens when my plan expires?',
-    a: 'The listing can stay visible, but lead phone numbers and WhatsApp hide again until you renew. Reviews and photos stay. Renew from Plan before the date on the subscription card if you want no gap in lead access. Turning off auto-renew stops the next debit; it does not cut the days you have already paid.',
+    a: 'The listing can stay visible, but lead phone numbers and WhatsApp hide again until you renew. Reviews and photos stay. Renew and cancel auto-renew from Subscription on the FinderB website. Turning off auto-renew stops the next debit; it does not cut the days you have already paid.',
   },
   {
     q: 'How do I update hours, photos, or the map pin?',
