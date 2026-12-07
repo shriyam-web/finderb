@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { Menu, X, User, Briefcase, Globe, ChevronDown, Home, ArrowRight, Settings, LogIn, LogOut, LayoutDashboard, Newspaper, BookOpen, ClipboardList, CreditCard, MessageSquare, ExternalLink, Users, Star } from 'lucide-react';
+import { Menu, X, User, Briefcase, Store, Globe, ChevronDown, Home, ArrowRight, Settings, LogIn, LogOut, LayoutDashboard, Newspaper, BookOpen, ClipboardList, CreditCard, MessageSquare, ExternalLink, Users, Star } from 'lucide-react';
 import { getSession, logoutUser } from '@/app/actions/user';
 import { getBusinessSession, logoutBusiness } from '@/app/actions/business';
 import { useRouter } from 'next/navigation';
@@ -28,7 +28,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
   const router = useRouter();
   const isOnLoginPage = pathname === '/login';
   const loginHref = isOnLoginPage ? '/business/login' : '/login';
-  const loginLabel = isOnLoginPage ? 'Business Login' : 'Login / Sign Up';
+  const loginLabel = isOnLoginPage ? 'Business Login' : 'User Login / Signup';
 
   const whiteText = initialWhiteText;
   const isLight = !scrolled && whiteText;
@@ -539,7 +539,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                 <Link
                   key={item.name}
                   href={item.href}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`rounded-lg px-3 py-2 text-[12.6px] font-medium transition-colors ${
                     pathname === item.href
                       ? 'text-primary'
                       : 'text-slate-700 hover:text-primary'
@@ -554,9 +554,19 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
               {!isBusinessLoggedIn && (
                 <Link
                   href="/business/register"
-                  className="relative flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-[11px] font-semibold text-white transition-all hover:bg-primary/90"
+                  className="flex items-stretch overflow-hidden rounded-lg bg-[#1a6fe0] text-[11px] font-semibold text-white transition-colors hover:bg-[#1664cc]"
                 >
-                  <span className="relative z-10">+ Register Business</span>
+                  <span className="relative z-10 flex w-10 shrink-0 items-center justify-center bg-[#f0b429] text-[#1c1917]">
+                    <Store size={16} strokeWidth={2.25} aria-hidden />
+                    <span
+                      aria-hidden
+                      className="absolute top-0 -right-[7px] h-full w-2 bg-[#f0b429] [clip-path:polygon(0_0,0_100%,100%_50%)]"
+                    />
+                  </span>
+                  <span className="relative flex items-center overflow-hidden py-2.5 pl-4 pr-4">
+                    <span className="register-arrow-swipe pointer-events-none absolute inset-y-0 left-0" aria-hidden />
+                    <span className="relative z-10">Register Business</span>
+                  </span>
                 </Link>
               )}
 
@@ -630,9 +640,9 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
               ) : (
                 <Link
                   href={loginHref}
-                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-semibold text-slate-700 transition-all hover:border-primary/30 hover:text-primary"
+                  className="flex items-center gap-2 rounded-lg bg-[#f97316] px-4 py-2.5 text-[11px] font-semibold tracking-wide text-white transition-colors hover:bg-[#ea580c]"
                 >
-                  <LogIn size={16} />
+                  <LogIn size={15} />
                   <span>{loginLabel}</span>
                 </Link>
               )}
@@ -659,14 +669,10 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
             ) : (
               <Link
                 href={loginHref}
-                className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-all ${
-                  scrolled
-                    ? 'border border-primary/10 bg-white text-primary'
-                    : 'border border-primary/15 bg-white/90 text-primary backdrop-blur-sm'
-                }`}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] px-3 py-2 text-[10px] font-bold tracking-wide text-white transition-colors hover:bg-[#ea580c]"
               >
                 <LogIn size={14} />
-                {loginLabel}
+                <span>{loginLabel}</span>
               </Link>
             )}
 

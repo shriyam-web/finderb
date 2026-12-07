@@ -2241,7 +2241,24 @@ html.site-text-only canvas:not(.text-only-keep) {
   animation-name: living-fire-pop; animation-duration: 0.62s; animation-delay: 0.41s;
 }
 
+@keyframes register-arrow-swipe {
+  0% { transform: translateX(-140%); }
+  42% { transform: translateX(560%); }
+  100% { transform: translateX(560%); }
+}
+
+.register-arrow-swipe {
+  width: 2.35rem;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.5));
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
+  animation: register-arrow-swipe 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .register-arrow-swipe {
+    animation: none;
+  }
+
   .badge-shine {
     animation: none;
     background: none;

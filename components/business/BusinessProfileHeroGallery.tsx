@@ -139,7 +139,7 @@ const BusinessProfileHeroGallery = forwardRef(function BusinessProfileHeroGaller
   const showStack = stack.length > 0;
 
   return (
-    <div className="flex h-[min(68vw,22rem)] w-full bg-[#1c1917] sm:h-[20rem] lg:h-[22rem]">
+    <div className="relative flex h-[min(68vw,22rem)] w-full bg-[#1c1917] sm:h-[20rem] lg:h-[22rem]">
       <div className={`relative h-full min-w-0 overflow-hidden ${showStack ? 'w-[80%]' : 'w-full'}`}>
         {photos.length ? (
           <div
@@ -179,7 +179,7 @@ const BusinessProfileHeroGallery = forwardRef(function BusinessProfileHeroGaller
           aria-hidden
         />
 
-        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-3.5 pt-3">
+        <div className="absolute left-3.5 top-3 z-10">
           <button
             type="button"
             onClick={onBack}
@@ -188,25 +188,6 @@ const BusinessProfileHeroGallery = forwardRef(function BusinessProfileHeroGaller
           >
             <ChevronLeft size={20} />
           </button>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onSave}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0c0a09] shadow-sm"
-              aria-label={saved ? 'Remove from favourites' : 'Save to favourites'}
-            >
-              <Heart size={17} className={saved ? 'fill-rose-600 text-rose-600' : ''} />
-            </button>
-            <button
-              type="button"
-              onClick={onShare}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0c0a09] shadow-sm"
-              aria-label="Share"
-            >
-              <Share2 size={17} />
-            </button>
-            {menu}
-          </div>
         </div>
 
         {photos.length > 1 ? (
@@ -281,6 +262,26 @@ const BusinessProfileHeroGallery = forwardRef(function BusinessProfileHeroGaller
           })}
         </div>
       ) : null}
+
+      <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onSave}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0c0a09] shadow-sm"
+          aria-label={saved ? 'Remove from favourites' : 'Save to favourites'}
+        >
+          <Heart size={17} className={saved ? 'fill-rose-600 text-rose-600' : ''} />
+        </button>
+        <button
+          type="button"
+          onClick={onShare}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0c0a09] shadow-sm"
+          aria-label="Share"
+        >
+          <Share2 size={17} />
+        </button>
+        {menu}
+      </div>
 
       {lightboxOpen && photos.length > 0 ? (
         <PhotoLightbox
