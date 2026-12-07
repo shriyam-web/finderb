@@ -450,7 +450,7 @@ function HomeClientView({
     >
       {/* AI Search View */}
       {isAiSearchOpen && (
-        <div className="fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[#f7f9fc] pt-[4.25rem] sm:pt-24">
+        <div className="fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[#f7f9fc] pt-[6.5rem] sm:pt-24">
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
             <div className="absolute top-0 left-0 h-full w-full bg-[radial-gradient(circle_at_50%_20%,rgba(37,99,235,0.06),transparent_55%)]" />
             <div className="absolute top-1/4 -left-20 h-64 w-64 animate-pulse rounded-full bg-[#2563eb]/5 blur-[100px]" />

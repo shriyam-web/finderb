@@ -415,7 +415,7 @@ export default function HomeHero({
         className={`pointer-events-none absolute right-0 z-[1] ${
           isDesktop
             ? 'top-28 bottom-0 w-[min(50%,540px)]'
-            : 'top-[4.5rem] bottom-48 w-[min(44vw,188px)]'
+            : 'top-[6.5rem] bottom-48 w-[min(44vw,188px)]'
         }`}
         aria-hidden
       >
@@ -434,7 +434,7 @@ export default function HomeHero({
       </div>
 
       <div
-        className={`relative z-[2] ${isDesktop ? 'mx-auto max-w-7xl px-8 pb-2 pt-28' : 'pt-[4.5rem]'}`}
+        className={`relative z-[2] ${isDesktop ? 'mx-auto max-w-7xl px-8 pb-2 pt-28' : 'pt-[6.5rem]'}`}
       >
         <div className={isDesktop ? 'relative max-w-2xl' : 'pl-4 pr-1'}>
           <div className={isDesktop ? '' : 'max-w-[62%]'}>

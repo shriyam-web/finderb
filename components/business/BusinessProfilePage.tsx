@@ -678,11 +678,11 @@ export default function BusinessProfilePage({
   const avatarSrc = galleryImages[0];
 
   return (
-    <div className="business-profile relative bg-[#f6f5f3] pt-[4.25rem] sm:pt-24">
+    <div className="business-profile relative bg-[#f6f5f3] pt-[6.5rem] sm:pt-24">
       <OpenInAppPrefer slug={slugOrId} />
 
       <div
-        className={`fixed inset-x-0 top-[4.25rem] z-40 border-b border-stone-200 bg-white/95 backdrop-blur-md transition-opacity sm:top-24 ${
+        className={`fixed inset-x-0 top-[6.5rem] z-40 border-b border-stone-200 bg-white/95 backdrop-blur-md transition-opacity sm:top-24 ${
           compactVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
@@ -780,7 +780,7 @@ export default function BusinessProfilePage({
                 )}
               </button>
 
-              <div className="mt-4 min-w-0 flex-1 pt-2 sm:mb-2 sm:mt-6 sm:pt-4">
+              <div className="mt-3 min-w-0 flex-1 pt-0.5 sm:mb-2 sm:mt-3 sm:pt-1">
                 <h1 className="text-[22px] font-extrabold leading-7 tracking-tight text-[#0c0a09] lg:text-[28px] lg:leading-8">
                   {business.name}
                   {isVerified ? (
@@ -801,9 +801,7 @@ export default function BusinessProfilePage({
                       ) : null}
                     </>
                   ) : (
-                    <span className="rounded-[5px] bg-[#215481] px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                      New
-                    </span>
+                    <span className="text-[13px] font-medium text-stone-500">New</span>
                   )}
                 </div>
               </div>

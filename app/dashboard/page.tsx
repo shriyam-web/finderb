@@ -327,7 +327,7 @@ function DashboardContent() {
 
       {/* Main */}
       <div className="lg:pl-[272px]">
-        <main className="min-h-screen px-4 pb-10 pt-[4.25rem] sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
+        <main className="min-h-screen px-4 pb-10 pt-[6.5rem] sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
           {/* Overview */}
           {activeTab === 'profile' && (
             <div className="mx-auto max-w-5xl space-y-6">
