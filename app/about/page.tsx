@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
 import { getSiteConfig } from '@/lib/siteConfig';
 
+export const revalidate = 900;
+
 const faqs = [
   {
     question: 'What is FinderB?',

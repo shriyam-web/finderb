@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getPublicSupabase } from '@/lib/supabase/public';
 import { s3Env } from '@/lib/media/env';
@@ -25,9 +25,29 @@ export type {
   SitePricing,
 } from '@/lib/siteConfigShared';
 
+const SITE_CONFIG_TAG = 'site-config';
+
+/** Public pages that print the company name, email, phone, or address. */
+const SITE_CONFIG_PATHS = [
+  '/',
+  '/contact',
+  '/about',
+  '/privacy',
+  '/terms',
+  '/policy',
+  '/cancellation-refund',
+  '/shipping-delivery',
+  '/data-safety',
+  '/account-deletion',
+] as const;
+
 /** Drop any page that printed contact, pricing, or feature flags from this config. */
 export function clearSiteConfigCache() {
+  revalidateTag(SITE_CONFIG_TAG, 'max');
   revalidatePath('/', 'layout');
+  for (const path of SITE_CONFIG_PATHS) {
+    if (path !== '/') revalidatePath(path);
+  }
 }
 
 function withStorageReady(config: SiteConfig): SiteConfig {
@@ -51,9 +71,14 @@ async function readSiteConfig(): Promise<SiteConfig> {
   return parseSiteConfig((data as { config?: unknown }).config);
 }
 
+const readCachedSiteConfig = unstable_cache(readSiteConfig, ['site-config-v1'], {
+  revalidate: 900,
+  tags: [SITE_CONFIG_TAG],
+});
+
 export async function getSiteConfig(): Promise<SiteConfig> {
   try {
-    return withStorageReady(await readSiteConfig());
+    return withStorageReady(await readCachedSiteConfig());
   } catch {
     return withStorageReady(DEFAULT_SITE_CONFIG);
   }

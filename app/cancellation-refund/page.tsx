@@ -7,6 +7,8 @@ import LegalPageLayout, {
 import { LEGAL_COMPANY } from '@/lib/legalContent';
 import { getSiteConfig } from '@/lib/siteConfig';
 
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   title: 'Cancellation and Refund Policy',
   description:

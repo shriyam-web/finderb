@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { LEGAL_LAST_UPDATED } from '@/lib/legalContent';
 import { getSiteConfig } from '@/lib/siteConfig';
 
+export const revalidate = 900;
+
 export default async function PolicyPage() {
   const contact = (await getSiteConfig()).contact;
   const schema = {

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   DEFAULT_SITE_CONFIG,
   type SiteConfig,
@@ -18,28 +18,41 @@ export function SiteConfigProvider({
   children: ReactNode;
 }) {
   const [config, setConfig] = useState(value);
+  const fresh = useRef(false);
 
   useEffect(() => {
+    if (fresh.current) return;
     setConfig(value);
   }, [value]);
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/site-config', { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.contact?.email) return;
-        setConfig((current) => ({
-          ...current,
-          pricing: data.pricing ?? current.pricing,
-          contact: data.contact,
-          features: data.features ?? current.features,
-          media: { ...current.media, ...(data.media || {}) },
-        }));
-      })
-      .catch(() => undefined);
+    const pull = () => {
+      fetch('/api/site-config', { cache: 'no-store' })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (cancelled || !data?.contact?.email) return;
+          fresh.current = true;
+          setConfig((current) => ({
+            ...current,
+            pricing: data.pricing ?? current.pricing,
+            contact: data.contact,
+            features: data.features ?? current.features,
+            media: { ...current.media, ...(data.media || {}) },
+          }));
+        })
+        .catch(() => undefined);
+    };
+    pull();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') pull();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = window.setInterval(pull, 10 * 60 * 1000);
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(timer);
     };
   }, []);
 

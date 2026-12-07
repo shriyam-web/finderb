@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finderb-v5';
+const CACHE_NAME = 'finderb-v6';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -29,6 +29,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (requestUrl.origin !== self.location.origin) return;
+  if (requestUrl.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(event.request)

@@ -5,6 +5,8 @@ import { getSession } from '@/app/actions/user';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
 import { getSiteConfig } from '@/lib/siteConfig';
 
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   title: 'Delete your FinderB account',
   description:

@@ -12,8 +12,10 @@ export async function GET() {
   const config = await getSiteConfig();
   const published = publicSiteConfig(config);
   const effective = config.media.provider === 's3' && s3Env().ready ? 's3' : 'cloudinary';
-  return mobileApiJson({
+  const response = mobileApiJson({
     ...published,
     media: { provider: published.media.provider, effective },
   });
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 }

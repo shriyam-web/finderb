@@ -6,6 +6,8 @@ import LegalPageLayout, {
 } from '@/components/legal/LegalPageLayout';
 import { getSiteConfig } from '@/lib/siteConfig';
 
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   title: 'Shipping and Delivery Policy',
   description:
