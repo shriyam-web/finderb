@@ -13,6 +13,7 @@ import { getFeaturedBusinesses, searchPublicBusinesses } from '@/app/actions/bus
 import { getSession } from '@/app/actions/user';
 import CategoryIcon from '@/components/CategoryIcon';
 import {
+  businessAreaMatchesHint,
   businessMatchesNaturalSearch,
   parseNaturalSearchQuery,
   partitionBySearchRelevance,
@@ -174,7 +175,9 @@ export default function CategoriesPage({
 
   const [categorySearchHits, setCategorySearchHits] = useState<CategorySearchHit[]>([]);
   const [nameSearchBusinesses, setNameSearchBusinesses] = useState<any[]>([]);
-  const [isSearchCategoriesLoading, setIsSearchCategoriesLoading] = useState(false);
+  const [isSearchCategoriesLoading, setIsSearchCategoriesLoading] = useState(
+    () => Boolean(searchParams.get('search')?.trim())
+  );
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [listingStats, setListingStats] = useState<{
     shown: number;
@@ -252,6 +255,8 @@ export default function CategoriesPage({
       setSubCategories([]);
 
       const generation = ++searchGenerationRef.current;
+      setCategorySearchHits([]);
+      setNameSearchBusinesses([]);
       setIsSearchCategoriesLoading(true);
 
       const [result, businessResult] = await Promise.all([
@@ -1059,7 +1064,10 @@ export default function CategoriesPage({
                     <>
                       <span className="font-semibold text-slate-900">{globalSearchTotalCount}</span>{' '}
                       result{globalSearchTotalCount !== 1 ? 's' : ''}
-                      {parsedGlobalSearch.locationHint ? (
+                      {parsedGlobalSearch.locationHint &&
+                      filteredAndSortedBusinesses.some((biz) =>
+                        businessAreaMatchesHint(biz, parsedGlobalSearch.locationHint)
+                      ) ? (
                         <>
                           {' '}
                           in{' '}
@@ -1067,11 +1075,17 @@ export default function CategoriesPage({
                             {parsedGlobalSearch.locationHint}
                           </span>
                         </>
+                      ) : parsedGlobalSearch.locationHint ? (
+                        <>
+                          . No listing in{' '}
+                          <span className="capitalize font-medium text-slate-700">
+                            {parsedGlobalSearch.locationHint}
+                          </span>
+                          . Showing matches from other areas.
+                        </>
                       ) : null}
                     </>
-                  ) : (
-                    'No results'
-                  )}
+                  ) : null}
                 </p>
               </div>
 
@@ -1086,6 +1100,12 @@ export default function CategoriesPage({
                 </p>
               ) : null}
 
+              {isSearchCategoriesLoading ||
+              globalSearchCategoryPartitions.best.length > 0 ||
+              globalSearchCategoryPartitions.related.length > 0 ||
+              globalSearchBusinessPartitions.best.length > 0 ||
+              globalSearchBusinessPartitions.related.length > 0 ? (
+              <>
               <section className="space-y-2">
                 <h2 className="text-[12px] font-semibold text-slate-800">Categories</h2>
                 {isSearchCategoriesLoading ? (
@@ -1110,16 +1130,24 @@ export default function CategoriesPage({
                       </div>
                     ) : null}
                   </div>
-                ) : (
+                ) : !isSearchCategoriesLoading &&
+                  (globalSearchBusinessPartitions.best.length > 0 ||
+                    globalSearchBusinessPartitions.related.length > 0) ? (
                   <p className="py-3 text-sm text-slate-400">
                     No matching categories.
                   </p>
-                )}
+                ) : null}
               </section>
 
               <section className="space-y-2">
                 <h2 className="text-[12px] font-semibold text-slate-800">Businesses</h2>
-                {globalSearchBusinessPartitions.best.length > 0 ||
+                {isSearchCategoriesLoading ? (
+                  <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="h-24 animate-pulse rounded-xl border border-slate-100 bg-white" />
+                    ))}
+                  </div>
+                ) : globalSearchBusinessPartitions.best.length > 0 ||
                 globalSearchBusinessPartitions.related.length > 0 ? (
                   <div className="space-y-4">
                     {globalSearchBusinessPartitions.best.length > 0 ? (
@@ -1140,22 +1168,19 @@ export default function CategoriesPage({
                       </div>
                     ) : null}
                   </div>
-                ) : (
+                ) : globalSearchCategoryPartitions.best.length > 0 ||
+                  globalSearchCategoryPartitions.related.length > 0 ? (
                   <p className="py-3 text-sm text-slate-400">No matching businesses.</p>
-                )}
+                ) : null}
               </section>
-
-              {!isSearchCategoriesLoading &&
-                globalSearchCategoryPartitions.best.length === 0 &&
-                globalSearchCategoryPartitions.related.length === 0 &&
-                globalSearchBusinessPartitions.best.length === 0 &&
-                globalSearchBusinessPartitions.related.length === 0 && (
+              </>
+              ) : (
                   <div className="flex flex-col items-center py-16 text-slate-400">
                     <LayoutGrid size={36} className="mb-3 opacity-40" />
                     <p className="text-sm font-medium text-slate-500">Nothing matched your search</p>
                     <p className="mt-1 text-xs text-slate-400">Try a different spelling or keyword</p>
                   </div>
-                )}
+              )}
             </div>
           ) : (
             <div className="flex w-full flex-col">

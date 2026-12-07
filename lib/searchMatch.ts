@@ -446,21 +446,20 @@ export function businessMatchesNaturalSearch(
     return false;
   }
 
-  if (parsed.locationHint) {
-    const locFields = [biz.location, biz.city, biz.state];
-    const locBlob = locFields
-      .filter((f) => f != null)
-      .map((f) => normalizeSearchQuery(String(f)))
-      .join(' ');
-    const hintParts = parsed.locationHint
-      .split(',')
-      .map((part) => part.trim().toLowerCase())
-      .filter(Boolean);
-    if (hintParts.length === 0) return true;
-    return hintParts.some((part) => locBlob.includes(part));
-  }
-
   return true;
+}
+
+export function businessAreaMatchesHint(
+  area: { location?: string | null; city?: string | null; state?: string | null },
+  hint: string | null | undefined
+): boolean {
+  const place = normalizeSearchQuery(hint || '');
+  const parts = place.split(/[^a-z0-9]+/).filter((part) => part.length >= 2);
+  if (!parts.length) return false;
+  const blob = normalizeSearchQuery(
+    [area.city, area.location, area.state].filter((value) => value != null).join(' ')
+  );
+  return parts.every((part) => blob.includes(part));
 }
 
 export function getSearchTermsForQuery(query: string): string[] {

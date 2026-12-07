@@ -678,11 +678,11 @@ export default function BusinessProfilePage({
   const avatarSrc = galleryImages[0];
 
   return (
-    <div className="business-profile relative bg-[#f6f5f3] pt-14 sm:pt-16">
+    <div className="business-profile relative bg-[#f6f5f3] pt-20 sm:pt-24">
       <OpenInAppPrefer slug={slugOrId} />
 
       <div
-        className={`fixed inset-x-0 top-14 z-40 border-b border-stone-200 bg-white/95 backdrop-blur-md transition-opacity sm:top-16 ${
+        className={`fixed inset-x-0 top-20 z-40 border-b border-stone-200 bg-white/95 backdrop-blur-md transition-opacity sm:top-24 ${
           compactVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >

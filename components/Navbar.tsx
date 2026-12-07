@@ -513,7 +513,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
   return (
     <nav className={`fixed top-0 w-full z-[9999] transition-all duration-700 ${
       isBusinessProfile
-        ? 'border-b border-stone-200 bg-white py-1.5 shadow-sm'
+        ? 'border-b border-stone-200 bg-white py-3 shadow-sm sm:py-3.5'
         : scrolled
         ? 'bg-white border-b border-gray-100 shadow-md py-2 sm:py-3'
         : 'bg-transparent py-3 sm:py-6 border-b border-transparent'

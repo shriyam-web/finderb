@@ -69,7 +69,7 @@ import {
 } from '@/lib/businessAbout';
 import { parseCoordinate } from '@/lib/geo';
 import { revalidateSitemap } from '@/lib/sitemapData';
-import { businessNameSuggestionScore, escapeIlikePattern, parseNaturalSearchQuery, textMatchesSearchTerm } from '@/lib/searchMatch';
+import { businessAreaMatchesHint, businessNameSuggestionScore, escapeIlikePattern, parseNaturalSearchQuery, textMatchesSearchTerm } from '@/lib/searchMatch';
 import { getBusinessOpenStatus } from '@/lib/businessHours';
 import {
   PASSWORD_MIN_LENGTH_USER,
@@ -1184,13 +1184,7 @@ export async function searchPublicBusinesses(query: string) {
 
   try {
     const supabase = await createDataClient();
-    const typedTokens = query
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .map((token) => token.trim())
-      .filter((token) => token.length >= 2);
-    const patternTokens = typedTokens.length ? typedTokens : terms;
-    const pattern = `%${patternTokens.map((term) => escapeIlikePattern(term)).join('%')}%`;
+    const pattern = `%${terms.map((term) => escapeIlikePattern(term)).join('%')}%`;
     const { data, error } = await supabase
       .from('Business')
       .select('*')
@@ -1215,19 +1209,18 @@ export async function searchPublicBusinesses(query: string) {
           terms.every((term) => textMatchesSearchTerm(name, term));
         const categoryHit = terms.every((term) => textMatchesSearchTerm(category, term));
         if (!nameHit && !categoryHit) return false;
-        if (place) {
-          const area = `${business.city || ''} ${business.location || ''}`.toLowerCase();
-          if (!area.includes(place)) return false;
-        }
         if (wantsOpen && getBusinessOpenStatus(business.timings).status !== 'Open') return false;
         if (wantsBest && (business.rating || 0) < 4.2) return false;
         if (wantsVerified && !business.isFinderBVerified) return false;
         return true;
       })
       .sort((a, b) => {
+        const areaDelta =
+          Number(businessAreaMatchesHint(b, place)) - Number(businessAreaMatchesHint(a, place));
+        if (areaDelta) return areaDelta;
         const nameOf = (business: ReturnType<typeof mapBusinessRecord>) =>
           `${business.name || ''} ${business.businessName || ''} ${business.displayName || ''}`;
-        return businessNameSuggestionScore(nameOf(b), query) - businessNameSuggestionScore(nameOf(a), query);
+        return businessNameSuggestionScore(nameOf(b), terms.join(' ')) - businessNameSuggestionScore(nameOf(a), terms.join(' '));
       })
       .slice(0, 24);
 

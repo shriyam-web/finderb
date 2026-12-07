@@ -493,11 +493,11 @@ export default function HomeHero({
           </div>
         </div>
 
-        <div className={`${isDesktop ? 'mt-4 max-w-2xl' : 'mt-3 px-4'} relative z-30`}>
+        <div className={`${isDesktop ? 'mt-4 max-w-4xl' : 'mt-3 px-4'} relative z-30`}>
           {isDesktop ? (
             <div className="relative z-30 flex items-stretch overflow-visible rounded-xl border border-gray-100/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.07)]">
               <div
-                className={`relative flex min-w-0 flex-[1.4] items-center gap-2 border-r border-gray-100 px-3.5 py-2.5 transition-colors ${
+                className={`relative flex min-w-0 flex-[2] items-center gap-2 border-r border-gray-100 px-3.5 py-2.5 transition-colors ${
                   searchHint ? 'rounded-l-xl bg-amber-50/60 ring-2 ring-inset ring-amber-300' : ''
                 }`}
               >
@@ -529,7 +529,7 @@ export default function HomeHero({
                   <Mic size={17} strokeWidth={2} className={voiceActive ? 'animate-bounce' : ''} />
                 </button>
               </div>
-              <div className="relative z-30 flex min-w-0 flex-[1.1] items-center overflow-visible border-r border-gray-100 px-3.5 py-2.5">
+              <div className="relative z-30 flex min-w-0 flex-[0.9] items-center overflow-visible border-r border-gray-100 px-3.5 py-2.5">
                 <HeroLocationField />
               </div>
               <button
