@@ -462,7 +462,10 @@ export default function FinderBTutorialsSection({ playlists }: FinderBTutorialsS
             <div className="relative aspect-video w-full bg-black">
               <iframe
                 title={activeVideo.title}
-                src={youtubeEmbedUrl(activeVideo.id)}
+                src={youtubeEmbedUrl(
+                  activeVideo.id,
+                  typeof window === 'undefined' ? undefined : window.location.origin,
+                )}
                 className="absolute inset-0 h-full w-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen

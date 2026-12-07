@@ -127,8 +127,15 @@ export function youtubeThumbnailUrl(videoId: string, quality: 'hq' | 'max' = 'hq
     : `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 }
 
-export function youtubeEmbedUrl(videoId: string): string {
-  return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`;
+export function youtubeEmbedUrl(videoId: string, origin?: string): string {
+  const params = new URLSearchParams({
+    autoplay: '1',
+    rel: '0',
+    modestbranding: '1',
+    playsinline: '1',
+  });
+  if (origin) params.set('origin', origin);
+  return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
 }
 
 export function youtubeWatchUrl(videoId: string, isShort = false): string {
