@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useSiteContact } from '@/components/SiteConfigProvider';
+import AppStoreComingSoonBadge from '@/components/AppStoreComingSoonBadge';
 import GooglePlayBadge from '@/components/GooglePlayBadge';
 import IndianFlagIcon from '@/components/icons/IndianFlagIcon';
 import {
@@ -431,8 +432,11 @@ export default function Footer() {
               <div className="flex items-start gap-2.5 pt-1">
                 <Smartphone size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-neutral-400" />
                 <div className="space-y-2.5">
-                  <p className="text-sm text-neutral-600">We&apos;re on Google Play now</p>
-                  <GooglePlayBadge className="h-12 w-auto" />
+                  <p className="text-sm text-neutral-600">FinderB mobile app</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <GooglePlayBadge className="h-12 w-auto" />
+                    <AppStoreComingSoonBadge className="h-12 w-auto" />
+                  </div>
                 </div>
               </div>
             </div>

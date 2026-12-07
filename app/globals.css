@@ -1801,25 +1801,164 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-.profile-offer-card__stub::before,
-.profile-offer-card__stub::after {
-  content: '';
-  position: absolute;
-  right: -5px;
-  z-index: 1;
-  width: 8px;
-  height: 8px;
-  border: 1px solid #bbf7d0;
-  border-radius: 50%;
+/* FinderB Savings coupon — same layout as the mobile offer banner. */
+.finderb-savings-banner {
+  position: relative;
+  display: flex;
+  min-height: 92px;
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1px dashed #d6d3d1;
+  border-radius: 12px;
   background: #fff;
 }
 
-.profile-offer-card__stub::before {
-  top: -5px;
+.finderb-savings-banner__save {
+  z-index: 1;
+  display: flex;
+  width: 68px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #d6d3d1;
+  padding: 12px 5px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: #1c1917;
 }
 
-.profile-offer-card__stub::after {
-  bottom: -5px;
+.finderb-savings-banner__body {
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 13px 80px 13px 14px;
+}
+
+.finderb-savings-banner__deal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+
+.finderb-savings-banner__amount {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 24px;
+  letter-spacing: -0.4px;
+  color: #0c0a09;
+}
+
+.finderb-savings-banner__suffix {
+  font-size: 13px;
+  font-weight: 600;
+  color: #57534e;
+}
+
+.finderb-savings-banner__detail {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #57534e;
+}
+
+.finderb-savings-banner__lane {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 72px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.finderb-savings-emoji {
+  position: absolute;
+  bottom: 4px;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  animation-fill-mode: forwards;
+}
+
+.finderb-savings-emoji--sway {
+  animation-name: finderb-savings-sway;
+}
+
+.finderb-savings-emoji--zigzag {
+  animation-name: finderb-savings-zigzag;
+}
+
+.finderb-savings-emoji--driftLeft {
+  animation-name: finderb-savings-drift-left;
+}
+
+.finderb-savings-emoji--driftRight {
+  animation-name: finderb-savings-drift-right;
+}
+
+.finderb-savings-emoji--popRise {
+  animation-name: finderb-savings-pop;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes finderb-savings-sway {
+  0% { opacity: 0; transform: translate3d(0, 32px, 0) rotate(calc(var(--rot) * -0.35)) scale(0.65); }
+  12% { opacity: 1; transform: translate3d(0, 16px, 0) rotate(0deg) scale(1.12); }
+  25% { transform: translate3d(var(--drift), 0, 0) rotate(var(--rot)) scale(1.02); }
+  50% { transform: translate3d(calc(var(--drift) * -0.65), calc(var(--rise) * -0.45), 0) rotate(calc(var(--rot) * -0.55)) scale(1.02); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(var(--drift) * 0.1), calc(var(--rise) * -1), 0) rotate(0deg) scale(0.9); }
+}
+
+@keyframes finderb-savings-zigzag {
+  0% { opacity: 0; transform: translate3d(0, 32px, 0) scale(0.7); }
+  12% { opacity: 1; transform: translate3d(0, 18px, 0) scale(1.08); }
+  18% { transform: translate3d(var(--drift), 8px, 0) rotate(var(--rot)); }
+  36% { transform: translate3d(calc(var(--drift) * -0.85), -12px, 0) rotate(calc(var(--rot) * -1)); }
+  54% { transform: translate3d(calc(var(--drift) * 0.95), -28px, 0) rotate(calc(var(--rot) * 0.7)); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(var(--drift) * 0.1), calc(var(--rise) * -1), 0) scale(0.92); }
+}
+
+@keyframes finderb-savings-drift-left {
+  0% { opacity: 0; transform: translate3d(10px, 32px, 0) rotate(8deg) scale(0.75); }
+  15% { opacity: 1; transform: translate3d(4px, 12px, 0) scale(1.1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(-1 * var(--drift) - 10px), calc(var(--rise) * -1), 0) rotate(calc(var(--rot) * -1)) scale(0.9); }
+}
+
+@keyframes finderb-savings-drift-right {
+  0% { opacity: 0; transform: translate3d(-10px, 32px, 0) rotate(-8deg) scale(0.75); }
+  15% { opacity: 1; transform: translate3d(-4px, 12px, 0) scale(1.1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(var(--drift) + 12px), calc(var(--rise) * -1), 0) rotate(var(--rot)) scale(0.9); }
+}
+
+@keyframes finderb-savings-pop {
+  0% { opacity: 0; transform: translate3d(0, 32px, 0) scale(0.35); }
+  10% { opacity: 1; transform: translate3d(0, 18px, 0) scale(1.22); }
+  22% { transform: translate3d(calc(var(--drift) * 0.2), 4px, 0) rotate(calc(var(--rot) * 0.55)) scale(1.05); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(var(--drift) * 0.05), calc(var(--rise) * -1), 0) scale(0.88); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finderb-savings-emoji {
+    display: none;
+  }
 }
 
 .profile-job-ticket {

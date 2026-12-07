@@ -48,7 +48,7 @@ export default function OwnThisBusiness({ businessId, businessName }: { business
   };
 
   return (
-    <div className="border-t border-stone-200 px-4 py-5">
+    <div className="px-4 py-5">
       <p className="text-sm font-semibold text-zinc-900">Own this business?</p>
       <p className="mt-1 text-xs leading-relaxed text-zinc-500">
         If you run {businessName}, request owner access.

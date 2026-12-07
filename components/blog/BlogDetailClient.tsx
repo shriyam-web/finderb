@@ -7,6 +7,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Calendar, Share2, Bookmark, User } from 'lucide-react';
 import { stripHtml } from '@/lib/stripHtml';
+import { shareBusinessPage } from '@/lib/businessContact';
+import { isBlogSaved, toggleSavedBlog } from '@/lib/savedBlogs';
 
 function shouldShowExcerpt(excerpt: string | undefined, title: string): boolean {
   const plain = stripHtml(excerpt || '').trim();
@@ -35,6 +37,9 @@ type BlogDetailClientProps = {
 export default function BlogDetailClient({ slugOrId, initialArticle = null }: BlogDetailClientProps) {
   const [article, setArticle] = useState<BlogArticle | null>(initialArticle);
   const [loading, setLoading] = useState(!initialArticle);
+  const [saved, setSaved] = useState(false);
+  const [actionNote, setActionNote] = useState('');
+  const [shareLink, setShareLink] = useState('');
 
   useEffect(() => {
     if (initialArticle) {
@@ -61,6 +66,38 @@ export default function BlogDetailClient({ slugOrId, initialArticle = null }: Bl
     }
     fetchBlog();
   }, [slugOrId, initialArticle]);
+
+  useEffect(() => {
+    if (!article?.id) return;
+    setSaved(isBlogSaved(article.id));
+  }, [article?.id]);
+
+  const handleShare = async () => {
+    if (!article || typeof window === 'undefined') return;
+    setActionNote('');
+    setShareLink('');
+    const url = window.location.href;
+    const result = await shareBusinessPage(article.title, url);
+    if (result === 'copied') setActionNote('Link copied');
+    else if (result === 'shared') setActionNote('Shared');
+    else if (result === 'cancelled') setActionNote('');
+    else {
+      setShareLink(url);
+      setActionNote('Select the link below and copy it');
+    }
+  };
+
+  const handleSave = () => {
+    if (!article) return;
+    const nextSaved = toggleSavedBlog({
+      id: article.id,
+      slug: article.slug || slugOrId,
+      title: article.title,
+      image: article.image,
+    });
+    setSaved(nextSaved);
+    setActionNote(nextSaved ? 'Saved on this browser' : 'Removed from saved articles');
+  };
 
   if (loading) {
     return (
@@ -163,9 +200,10 @@ export default function BlogDetailClient({ slugOrId, initialArticle = null }: Bl
               </span>
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => void handleShare()}
               className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-[#475569] transition-colors hover:border-[#2563eb]/30 hover:text-[#2563eb]"
             >
               <Share2 size={14} />
@@ -173,11 +211,31 @@ export default function BlogDetailClient({ slugOrId, initialArticle = null }: Bl
             </button>
             <button
               type="button"
-              className="rounded-lg border border-gray-200 bg-white p-2 text-[#94a3b8] transition-colors hover:text-[#2563eb]"
-              aria-label="Bookmark"
+              onClick={handleSave}
+              aria-pressed={saved}
+              className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition-colors ${
+                saved
+                  ? 'border-[#2563eb]/30 bg-[#eff6ff] text-[#2563eb]'
+                  : 'border-gray-200 bg-white text-[#475569] hover:border-[#2563eb]/30 hover:text-[#2563eb]'
+              }`}
             >
-              <Bookmark size={18} />
+              <Bookmark size={14} className={saved ? 'fill-current' : ''} />
+              {saved ? 'Saved' : 'Save'}
             </button>
+            {actionNote ? (
+              <p className="text-xs font-medium text-[#2563eb]" role="status">
+                {actionNote}
+              </p>
+            ) : null}
+            {shareLink ? (
+              <input
+                readOnly
+                value={shareLink}
+                onFocus={(event) => event.currentTarget.select()}
+                aria-label="Article link"
+                className="w-full min-w-[16rem] rounded-lg border border-gray-200 bg-[#f8fafc] px-3 py-2 text-xs text-[#334155] sm:w-auto"
+              />
+            ) : null}
           </div>
         </div>
       </article>

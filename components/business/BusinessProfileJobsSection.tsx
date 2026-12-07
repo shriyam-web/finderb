@@ -134,7 +134,7 @@ export default function BusinessProfileJobsSection({ jobs }: { jobs: ProfileJob[
 
   return (
     <>
-      <section id="jobs" className="scroll-mt-40 border-t border-stone-200/60 pt-5 lg:border-t-0 lg:pt-0">
+      <section id="jobs" className="scroll-mt-40 pt-5">
         <div className="profile-careers-board overflow-hidden rounded-[1.35rem] border border-[#153551]/10 bg-[#fbfaf7]">
           <div className="relative border-b border-[#153551]/8 px-4 py-4 sm:px-5">
             <div

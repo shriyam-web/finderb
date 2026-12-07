@@ -11,7 +11,7 @@ export default function BusinessSeoContent({ business }: BusinessSeoContentProps
   return (
     <section
       aria-label="Business information"
-      className="border-t border-stone-200 bg-[#fafaf9] py-10"
+      className="bg-[#f6f5f3] pb-10 pt-3"
     >
       <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:max-w-7xl">
         <article>

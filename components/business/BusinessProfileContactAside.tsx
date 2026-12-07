@@ -96,14 +96,14 @@ function ContactRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[11px] font-medium text-stone-400">{label}</span>
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm font-semibold text-[#153551]">{value}</span>
           {verified ? <Check size={14} className="shrink-0 text-green-600" aria-label="Verified" /> : null}
-          {note ? <span className="shrink-0 text-[11px] font-medium text-[#9a3412]">{note}</span> : null}
-          {onClick && look.action && !note ? (
-            <span className="shrink-0 text-[11px] font-medium text-stone-400">· {look.action}</span>
-          ) : null}
         </span>
+        {note ? <span className="mt-0.5 block text-[11px] font-medium text-[#9a3412]">{note}</span> : null}
+        {onClick && look.action && !note ? (
+          <span className="mt-0.5 block text-[11px] font-medium text-stone-400">{look.action}</span>
+        ) : null}
       </span>
       {onClick ? <ChevronRight size={16} className="shrink-0 text-stone-300" /> : null}
     </>
@@ -150,7 +150,7 @@ export default function BusinessProfileContactAside({
   const hasContact = Boolean(phoneLink || email || whatsappNumber || website || address);
 
   return (
-    <section id="contact" className={`scroll-mt-40 px-4 pt-6 lg:rounded-[28px] lg:border lg:border-[#e7e5e4] lg:bg-white lg:p-5 lg:shadow-[0_18px_50px_-32px_rgba(28,25,23,0.28)] ${className}`}>
+    <section id="contact" className={`scroll-mt-40 px-4 pt-8 lg:rounded-[28px] lg:border lg:border-[#e7e5e4] lg:bg-white lg:p-5 ${className}`}>
       <h2 className="text-[20px] font-extrabold tracking-tight text-[#153551]">Contact</h2>
 
       {!contactRevealed ? (

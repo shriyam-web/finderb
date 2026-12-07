@@ -5,8 +5,9 @@ import { articles } from '@/lib/mockData';
 import { getBlogs } from '@/app/actions/blog';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Calendar, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Calendar, ArrowRight, ArrowLeft, Bookmark } from 'lucide-react';
 import { stripHtml } from '@/lib/stripHtml';
+import { readSavedBlogs, SAVED_BLOGS_EVENT, type SavedBlog } from '@/lib/savedBlogs';
 
 export default function BlogListingClient({
   initialBlogs = [],
@@ -15,6 +16,18 @@ export default function BlogListingClient({
 }) {
   const [realBlogs, setRealBlogs] = useState<any[]>(initialBlogs.length > 0 ? initialBlogs : articles);
   const [loading, setLoading] = useState(initialBlogs.length === 0);
+  const [savedBlogs, setSavedBlogs] = useState<SavedBlog[]>([]);
+
+  useEffect(() => {
+    const loadSaved = () => setSavedBlogs(readSavedBlogs());
+    loadSaved();
+    window.addEventListener(SAVED_BLOGS_EVENT, loadSaved);
+    window.addEventListener('storage', loadSaved);
+    return () => {
+      window.removeEventListener(SAVED_BLOGS_EVENT, loadSaved);
+      window.removeEventListener('storage', loadSaved);
+    };
+  }, []);
 
   useEffect(() => {
     if (initialBlogs.length > 0) {
@@ -54,6 +67,25 @@ export default function BlogListingClient({
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        {savedBlogs.length > 0 ? (
+          <section className="mb-8">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#1e293b]">
+              <Bookmark size={15} className="fill-current text-[#2563eb]" />
+              Saved articles
+            </h2>
+            <div className="flex gap-3 overflow-x-auto pb-1">
+              {savedBlogs.map((blog) => (
+                <Link
+                  key={blog.id}
+                  href={`/blog/${blog.slug || blog.id}`}
+                  className="min-w-[220px] max-w-[260px] shrink-0 rounded-xl border border-[#2563eb]/15 bg-white px-4 py-3 text-sm font-semibold leading-snug text-[#1e293b] hover:border-[#2563eb]/40"
+                >
+                  <span className="line-clamp-2">{blog.title}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
         {loading ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((i) => (

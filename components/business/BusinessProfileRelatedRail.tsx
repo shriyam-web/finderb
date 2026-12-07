@@ -17,9 +17,11 @@ export default function BusinessProfileRelatedRail({
   if (businesses.length === 0) return null;
 
   return (
-    <section className="px-4 pt-6">
-      <h2 className="text-[20px] font-extrabold tracking-tight text-[#153551]">Similar nearby</h2>
-      <div className="mt-3 flex gap-3 overflow-x-auto pb-1 scrollbar-hide lg:grid lg:grid-cols-3 lg:overflow-visible">
+    <section className="w-full pt-4">
+      <h2 className="mx-auto max-w-6xl px-4 text-[20px] font-extrabold tracking-tight text-[#153551] lg:px-6">
+        Similar nearby
+      </h2>
+      <div className="mt-3 flex w-full gap-3 overflow-x-auto px-4 pb-2 scrollbar-hide lg:px-6">
         {businesses.map((item) => {
           const cover = getBusinessListingImage(item) || BUSINESS_IMAGE_FALLBACK;
           const dist = formatDistanceFromUser(userCoords, item.latitude, item.longitude);
@@ -27,7 +29,8 @@ export default function BusinessProfileRelatedRail({
             <Link
               key={item.id}
               href={getBusinessProfilePath(item)}
-              className="w-[min(220px,58vw)] shrink-0 lg:w-auto"
+              className="block w-[220px] max-w-[78vw] shrink-0"
+              style={{ flex: '0 0 220px' }}
             >
               <div className="relative h-[150px] overflow-hidden rounded-2xl bg-stone-200">
                 <Image

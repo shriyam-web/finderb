@@ -1,4 +1,6 @@
-import { Tag } from 'lucide-react';
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type BusinessProfileOfferBannerProps = {
   headline: string;
@@ -6,74 +8,156 @@ type BusinessProfileOfferBannerProps = {
   label: string;
 };
 
-function splitHeadline(headline: string): { primary: string; secondary: string | null } {
+const SAVING_EMOJIS = ['💰', '🏷️', '💸', '✨', '%', '💵'] as const;
+const MAX_VISIBLE = 2;
+
+type MotionPattern = 'sway' | 'zigzag' | 'driftLeft' | 'driftRight' | 'popRise';
+
+type Floater = {
+  id: number;
+  emoji: string;
+  x: number;
+  drift: number;
+  duration: number;
+  size: number;
+  pattern: MotionPattern;
+  rotateAmt: number;
+  rise: number;
+};
+
+const PATTERNS: MotionPattern[] = ['sway', 'zigzag', 'driftLeft', 'driftRight', 'popRise'];
+
+function splitDeal(headline: string): { amount: string; suffix: string | null } {
   const trimmed = headline.trim();
-  const offMatch = trimmed.match(/^(.+?)\s+(off)$/i);
-  if (offMatch) {
-    return { primary: offMatch[1], secondary: 'off' };
-  }
-
-  const words = trimmed.split(/\s+/);
-  if (words.length >= 2) {
-    return {
-      primary: words.slice(0, -1).join(' '),
-      secondary: words[words.length - 1],
-    };
-  }
-
-  return { primary: trimmed, secondary: null };
+  const match = trimmed.match(/^(.*?)(\s+off)$/i);
+  if (match) return { amount: match[1].trim(), suffix: 'off' };
+  return { amount: trimmed, suffix: null };
 }
 
+function SavingEmojiRain() {
+  const [floaters, setFloaters] = useState<Floater[]>([]);
+  const nextId = useRef(0);
+  const emojiIndex = useRef(0);
+  const activeCount = useRef(0);
+  const mounted = useRef(true);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const removeFloater = useCallback((id: number) => {
+    activeCount.current = Math.max(0, activeCount.current - 1);
+    setFloaters((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    mounted.current = true;
+
+    const clearTimers = () => {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+    };
+
+    const spawnOne = () => {
+      if (!mounted.current || activeCount.current >= MAX_VISIBLE) return;
+      const id = nextId.current++;
+      const emoji = SAVING_EMOJIS[emojiIndex.current % SAVING_EMOJIS.length];
+      emojiIndex.current += 1;
+      activeCount.current += 1;
+      const pattern = PATTERNS[Math.floor(Math.random() * PATTERNS.length)];
+      setFloaters((prev) => [
+        ...prev,
+        {
+          id,
+          emoji,
+          x: 2 + Math.random() * 30,
+          drift: 8 + Math.random() * 14,
+          duration:
+            pattern === 'popRise'
+              ? 3800 + Math.random() * 900
+              : pattern === 'zigzag'
+                ? 4800 + Math.random() * 1200
+                : 4200 + Math.random() * 1600,
+          size: emoji === '%' ? 24 : 24 + Math.floor(Math.random() * 6),
+          pattern,
+          rotateAmt: 10 + Math.random() * 12,
+          rise: 100 + Math.random() * 24,
+        },
+      ]);
+    };
+
+    const scheduleNext = () => {
+      if (!mounted.current) return;
+      const wait = 900 + Math.random() * 1800;
+      const timer = setTimeout(() => {
+        spawnOne();
+        if (Math.random() > 0.55 && activeCount.current < MAX_VISIBLE) {
+          const burst = setTimeout(spawnOne, 400 + Math.random() * 500);
+          timers.current.push(burst);
+        }
+        scheduleNext();
+      }, wait);
+      timers.current.push(timer);
+    };
+
+    const kick = setTimeout(() => {
+      spawnOne();
+      const second = setTimeout(spawnOne, 500 + Math.random() * 400);
+      timers.current.push(second);
+      scheduleNext();
+    }, 250);
+    timers.current.push(kick);
+
+    return () => {
+      mounted.current = false;
+      clearTimers();
+    };
+  }, []);
+
+  return (
+    <div className="finderb-savings-banner__lane" aria-hidden>
+      {floaters.map((item) => (
+        <span
+          key={item.id}
+          className={`finderb-savings-emoji finderb-savings-emoji--${item.pattern}`}
+          style={{
+            left: item.x,
+            fontSize: item.size,
+            animationDuration: `${item.duration}ms`,
+            ['--drift' as string]: `${item.drift}px`,
+            ['--rise' as string]: `${item.rise}px`,
+            ['--rot' as string]: `${item.rotateAmt}deg`,
+          }}
+          onAnimationEnd={() => removeFloater(item.id)}
+        >
+          {item.emoji}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** White FinderB Savings coupon, matching the mobile app offer banner. */
 export default function BusinessProfileOfferBanner({
   headline,
   detail,
-  label,
 }: BusinessProfileOfferBannerProps) {
-  const { primary, secondary } = splitHeadline(headline);
-  const showExtraLabel =
-    !label.includes('%') && label.toLowerCase() !== headline.toLowerCase();
+  const { amount, suffix } = splitDeal(headline);
+  const note = detail?.trim() || '';
 
   return (
-    <div className="profile-offer-card relative overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/95 via-white to-cyan-50/70">
-      <div className="flex min-h-[5.25rem]">
-        <div className="profile-offer-card__stub relative flex w-[4.8rem] shrink-0 flex-col items-center justify-center gap-1.5 border-r border-dashed border-emerald-300/80 bg-gradient-to-b from-emerald-500/15 via-emerald-100/75 to-emerald-50 px-2 py-3">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-emerald-700 ring-1 ring-emerald-200/80">
-            <Tag size={15} strokeWidth={2.25} aria-hidden />
-          </span>
-          <span className="text-center text-[9px] font-extrabold uppercase leading-tight tracking-[0.14em] text-emerald-900/85">
-            Current
-            <br />
-            offer
-          </span>
-        </div>
-
-        <div className="relative z-[1] flex min-w-0 flex-1 flex-col justify-center px-4 py-3">
-          <div className="mb-1.5">
-            <span className="inline-flex items-center rounded-full border border-emerald-300/70 bg-white/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-800">
-              Limited offer
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-[1.55rem] font-black leading-none tracking-tight text-[#153551] sm:text-[1.75rem]">
-              {primary}
-            </span>
-            {secondary ? (
-              <span className="rounded-md bg-emerald-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
-                {secondary}
-              </span>
-            ) : null}
-          </div>
-
-          <p className="mt-2 text-xs leading-relaxed text-stone-600 sm:text-[13px]">{detail}</p>
-
-          {showExtraLabel ? (
-            <p className="mt-1.5 inline-flex w-fit items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-              {label}
-            </p>
-          ) : null}
-        </div>
+    <div className="finderb-savings-banner">
+      <div className="finderb-savings-banner__save">
+        FinderB
+        <br />
+        Savings
       </div>
+      <div className="finderb-savings-banner__body">
+        <p className="finderb-savings-banner__deal">
+          <span className="finderb-savings-banner__amount">{amount}</span>
+          {suffix ? <span className="finderb-savings-banner__suffix">{suffix}</span> : null}
+        </p>
+        {note ? <p className="finderb-savings-banner__detail">{note}</p> : null}
+      </div>
+      <SavingEmojiRain />
     </div>
   );
 }

@@ -377,16 +377,6 @@ export default function BusinessProfilePage({
   }, [business, businessId, isLoading]);
 
   useEffect(() => {
-    if (isLoading || !business) return;
-
-    const timer = window.setTimeout(() => {
-      setConnectModalOpen(true);
-    }, 10_000);
-
-    return () => window.clearTimeout(timer);
-  }, [isLoading, business?.id]);
-
-  useEffect(() => {
     if (!business?.id) {
       setJobs([]);
       return;
@@ -688,7 +678,7 @@ export default function BusinessProfilePage({
   const avatarSrc = galleryImages[0];
 
   return (
-    <div className="business-profile relative min-h-screen bg-[#f6f5f3] pt-[4.25rem] pb-8 sm:pt-24">
+    <div className="business-profile relative bg-[#f6f5f3] pt-[4.25rem] sm:pt-24">
       <OpenInAppPrefer slug={slugOrId} />
 
       <div
@@ -739,51 +729,50 @@ export default function BusinessProfilePage({
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl lg:px-6 lg:pb-8">
-        {managesThisProfile ? (
-          <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-2.5" role="status">
-            <p className="text-center text-sm font-semibold text-emerald-800">
-              You manage this profile
-            </p>
-          </div>
-        ) : null}
-        <div ref={heroRef} className="lg:pt-5">
-          <div className="overflow-hidden lg:rounded-[28px] lg:shadow-[0_28px_70px_-40px_rgba(28,25,23,0.7)]">
-          <BusinessProfileHeroGallery
-            ref={galleryRef}
-            images={galleryImages}
-            alt={business.name}
-            saved={saved}
-            onBack={handleBack}
-            onShare={() => void handleShare()}
-            onSave={() => void handleSave()}
-            menu={
-              managesThisProfile ? null : (
-                <ReportBusinessMenu
-                  businessId={business.id}
-                  signedIn={Boolean(sessionUser)}
-                  loginHref={buildLoginHref(profileRedirectPath)}
-                />
-              )
-            }
-          />
-          </div>
+      {managesThisProfile ? (
+        <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-2.5" role="status">
+          <p className="text-center text-sm font-semibold text-emerald-800">
+            You manage this profile
+          </p>
         </div>
+      ) : null}
+      <div ref={heroRef} className="w-full">
+        <BusinessProfileHeroGallery
+          ref={galleryRef}
+          images={galleryImages}
+          youtubeUrl={business.youtubeUrl}
+          alt={business.name}
+          saved={saved}
+          onBack={handleBack}
+          onShare={() => void handleShare()}
+          onSave={() => void handleSave()}
+          menu={
+            managesThisProfile ? null : (
+              <ReportBusinessMenu
+                businessId={business.id}
+                signedIn={Boolean(sessionUser)}
+                loginHref={buildLoginHref(profileRedirectPath)}
+              />
+            )
+          }
+        />
+      </div>
 
-        <div className="relative z-10 -mt-[18px] rounded-t-[22px] bg-[#f6f5f3] pt-[18px] lg:-mt-12 lg:rounded-none lg:bg-transparent lg:pt-0">
+      <div className="mx-auto max-w-6xl lg:px-6">
+        <div className="relative z-10 bg-[#f6f5f3] lg:bg-transparent">
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-start lg:gap-x-8 lg:gap-y-8">
-          <div className="lg:col-start-1 lg:row-start-1 lg:rounded-[28px] lg:border lg:border-[#e7e5e4] lg:bg-white lg:px-6 lg:pb-6 lg:pt-2 lg:shadow-[0_18px_50px_-32px_rgba(28,25,23,0.35)]">
+          <div className="lg:col-start-1 lg:row-start-1">
           <div className="relative px-4 lg:px-0">
-            <div className="flex items-start gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:gap-5">
               <button
                 type="button"
                 disabled={!avatarSrc}
                 onClick={() => galleryRef.current?.openPhoto(0)}
-                className="relative -mt-8 h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[20px] border-2 border-[#f6f5f3] bg-[#1c1917] shadow-[0_8px_18px_rgba(28,25,23,0.16)] lg:border-white"
+                className="relative z-20 -mt-16 h-[120px] w-[120px] shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-[#1c1917] sm:-mt-[5.5rem] sm:h-[168px] sm:w-[168px] sm:rounded-3xl"
                 aria-label="View profile photo"
               >
                 {avatarSrc ? (
-                  <Image src={avatarSrc} alt="" fill className="object-cover" sizes="72px" />
+                  <Image src={avatarSrc} alt="" fill className="object-cover" sizes="168px" />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center bg-[#215481] text-2xl font-bold text-white">
                     {business.name.slice(0, 1).toUpperCase()}
@@ -791,7 +780,7 @@ export default function BusinessProfilePage({
                 )}
               </button>
 
-              <div className="min-w-0 flex-1 pr-[108px]">
+              <div className="mt-4 min-w-0 flex-1 pt-2 sm:mb-2 sm:mt-6 sm:pt-4">
                 <h1 className="text-[22px] font-extrabold leading-7 tracking-tight text-[#0c0a09] lg:text-[28px] lg:leading-8">
                   {business.name}
                   {isVerified ? (
@@ -818,12 +807,17 @@ export default function BusinessProfilePage({
                   )}
                 </div>
               </div>
+            </div>
 
-              <div className="absolute right-0 top-0 flex w-[96px] flex-col gap-1.5">
+            <div className="mt-3 flex flex-col gap-3">
+              <p className="text-[13px] font-medium text-stone-500">
+                {categoryYearsLine(business.category, business.yearsInBusiness)}
+              </p>
+              <div className="flex flex-wrap gap-2">
                 {managesThisProfile ? (
                   <Link
                     href="/business/dashboard?tab=settings"
-                    className="inline-flex items-center justify-center gap-1 rounded-full border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-800"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-800"
                   >
                     <Pencil size={14} />
                     Edit
@@ -833,7 +827,7 @@ export default function BusinessProfilePage({
                   <button
                     type="button"
                     onClick={() => void handleContactAction('call')}
-                    className="inline-flex items-center justify-center gap-1 rounded-full bg-[#15803D] px-3 py-2 text-xs font-semibold text-white"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#15803D] px-3.5 py-2 text-xs font-semibold text-white"
                   >
                     <Phone size={14} />
                     Call
@@ -843,19 +837,13 @@ export default function BusinessProfilePage({
                   <button
                     type="button"
                     onClick={() => void handleContactAction('whatsapp')}
-                    className="inline-flex items-center justify-center gap-1 rounded-full bg-[#128C7E] px-3 py-2 text-xs font-semibold text-white"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#128C7E] px-3.5 py-2 text-xs font-semibold text-white"
                   >
                     <FaWhatsapp size={14} />
                     WhatsApp
                   </button>
                 ) : null}
               </div>
-            </div>
-
-            <div className="mt-2.5 flex flex-col gap-2">
-              <p className="text-[13px] font-medium text-stone-500">
-                {categoryYearsLine(business.category, business.yearsInBusiness)}
-              </p>
 
               {(business.badges || []).some((badge) => badge.id === 'trusted') ? (
                 <PublicBadgeRow badges={(business.badges || []).filter((badge) => badge.id === 'trusted')} />
@@ -905,7 +893,7 @@ export default function BusinessProfilePage({
                   {locationLabel ? (
                     <p className="flex items-start gap-1 text-xs leading-[17px] text-stone-500">
                       <MapPin size={13} className="mt-px shrink-0 text-amber-800" />
-                      <span>{locationLabel}</span>
+                      <span className="line-clamp-2">{locationLabel}</span>
                     </p>
                   ) : null}
                   {(distanceLabel || directionsLink) && (
@@ -997,7 +985,7 @@ export default function BusinessProfilePage({
           ) : null}
           </div>
 
-          <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-28">
+          <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mt-6 lg:sticky lg:top-28">
           <BusinessProfileContactAside
             className="lg:px-5 lg:pt-5"
             contactRevealed={contactRevealed}
@@ -1275,15 +1263,15 @@ export default function BusinessProfilePage({
             <OwnThisBusiness businessId={business.id} businessName={business.name} />
           ) : null}
 
-          <BusinessProfileRelatedRail businesses={related} userCoords={userCoords} />
-
-          <div className="border-t border-[#e7e5e4] px-4 pb-8 pt-4">
+          <div className="px-4 pb-8 pt-4">
             <BusinessProfileBreadcrumb business={business} categoryBreadcrumb={categoryBreadcrumb} />
           </div>
           </div>
           </div>
         </div>
       </div>
+
+      <BusinessProfileRelatedRail businesses={related} userCoords={userCoords} />
 
       {shareMessage ? (
         <div className="pointer-events-none fixed inset-x-6 bottom-24 z-[70] mx-auto flex max-w-sm items-center justify-center gap-2 rounded-full bg-black/90 px-4 py-3 text-sm font-semibold text-white">
