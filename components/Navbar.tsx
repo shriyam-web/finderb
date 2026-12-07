@@ -272,6 +272,19 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
   const languages = ['English', 'Hindi', 'Bengali', 'Tamil', 'Telugu'];
 
   const showBusinessLogo = pathname === '/business/register';
+  const businessProfileRoot = pathname.startsWith('/business/')
+    ? pathname.slice('/business/'.length).split('/')[0]
+    : '';
+  const isBusinessProfile = Boolean(businessProfileRoot) && ![
+    'dashboard',
+    'login',
+    'register',
+    'list',
+    'kyc',
+    'payment',
+    'invite',
+    'onboarding-preview',
+  ].includes(businessProfileRoot);
 
   const mobileMenu = (
     <>
@@ -499,7 +512,9 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
 
   return (
     <nav className={`fixed top-0 w-full z-[9999] transition-all duration-700 ${
-      scrolled
+      isBusinessProfile
+        ? 'border-b border-stone-200 bg-white py-1.5 shadow-sm'
+        : scrolled
         ? 'bg-white border-b border-gray-100 shadow-md py-2 sm:py-3'
         : 'bg-transparent py-3 sm:py-6 border-b border-transparent'
     }`}>
@@ -520,7 +535,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
               priority
               unoptimized
             />
-            <span className="text-[16px] font-semibold leading-none tracking-tight text-[#153551] sm:text-[19px]">
+            <span className={`text-[16px] font-semibold leading-none tracking-tight text-[#153551] sm:text-[19px] ${isBusinessProfile ? 'max-lg:hidden' : ''}`}>
               {showBusinessLogo ? (
                 <>
                   <span className="mr-1.5 font-medium text-[#8AA0B5]" aria-hidden>|</span>
@@ -649,21 +664,21 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
             </div>
           </div>
 
-          <div className="flex lg:hidden items-center gap-2.5">
-            <div className={`flex items-center gap-2 ${!isLoggedIn && !isBusinessLoggedIn ? 'max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5' : ''}`}>
+          <div className={`flex lg:hidden items-center ${isBusinessProfile ? 'gap-1.5 max-[360px]:gap-1' : 'gap-2.5'}`}>
+            <div className={`flex items-center ${isBusinessProfile ? 'gap-1.5 max-[360px]:gap-1' : `gap-2 ${!isLoggedIn && !isBusinessLoggedIn ? 'max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5' : ''}`}`}>
               {!isBusinessLoggedIn && (
                 <Link
                   href="/business/register"
-                  className="flex items-stretch overflow-hidden rounded-lg bg-[#1a6fe0] text-[11px] font-semibold text-white"
+                  className={`flex items-stretch overflow-hidden rounded-lg bg-[#1a6fe0] font-semibold text-white ${isBusinessProfile ? 'text-[10px]' : 'text-[11px]'}`}
                 >
-                  <span className="relative z-10 flex w-7 shrink-0 items-center justify-center bg-[#f0b429] text-[#1c1917]">
-                    <Store size={14} strokeWidth={2.25} aria-hidden />
+                  <span className={`relative z-10 flex shrink-0 items-center justify-center bg-[#f0b429] text-[#1c1917] ${isBusinessProfile ? 'w-6' : 'w-7'}`}>
+                    <Store size={isBusinessProfile ? 12 : 14} strokeWidth={2.25} aria-hidden />
                     <span
                       aria-hidden
                       className="absolute top-0 -right-[5px] h-full w-1.5 bg-[#f0b429] [clip-path:polygon(0_0,0_100%,100%_50%)]"
                     />
                   </span>
-                  <span className="relative flex items-center overflow-hidden py-2 pl-2.5 pr-2">
+                  <span className={`relative flex items-center overflow-hidden ${isBusinessProfile ? 'py-1.5 pl-2 pr-1.5 max-[360px]:pl-1.5 max-[360px]:pr-1' : 'py-2 pl-2.5 pr-2'}`}>
                     <span className="register-arrow-swipe pointer-events-none absolute inset-y-0 left-0" aria-hidden />
                     <span className="relative z-10 whitespace-nowrap">Register Business</span>
                   </span>
@@ -688,9 +703,9 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
               ) : (
                 <Link
                   href={loginHref}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#f97316] px-2.5 py-2 text-[11px] font-bold tracking-wide text-white transition-colors hover:bg-[#ea580c]"
+                  className={`inline-flex items-center justify-center rounded-lg bg-[#f97316] font-bold tracking-wide text-white transition-colors hover:bg-[#ea580c] ${isBusinessProfile ? 'gap-1 px-2 py-1.5 text-[10px] max-[360px]:gap-0 max-[360px]:px-1.5' : 'gap-1.5 px-2.5 py-2 text-[11px]'}`}
                 >
-                  <LogIn size={14} />
+                  <LogIn size={isBusinessProfile ? 12 : 14} className={isBusinessProfile ? 'max-[360px]:hidden' : ''} />
                   <span className="whitespace-nowrap">{loginLabel}</span>
                 </Link>
               )}
@@ -700,7 +715,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
             {!isOpen && (
               <button
                 onClick={() => setIsOpen(true)}
-                className="relative z-[10002] flex h-9 w-9 shrink-0 items-center justify-center text-[#153551]"
+                className={`relative z-[10002] flex shrink-0 items-center justify-center text-[#153551] ${isBusinessProfile ? 'h-8 w-8 max-[360px]:h-7 max-[360px]:w-7' : 'h-9 w-9'}`}
                 aria-label="Open menu"
               >
                 <Menu size={22} strokeWidth={2} />
