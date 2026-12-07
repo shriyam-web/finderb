@@ -520,7 +520,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
               priority
               unoptimized
             />
-            <span className="text-[19px] font-semibold leading-none tracking-tight text-[#153551]">
+            <span className="text-[16px] font-semibold leading-none tracking-tight text-[#153551] sm:text-[19px]">
               {showBusinessLogo ? (
                 <>
                   <span className="mr-1.5 font-medium text-[#8AA0B5]" aria-hidden>|</span>
@@ -649,38 +649,58 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
             </div>
           </div>
 
-          <div className="flex lg:hidden items-center gap-2">
-            {isLoggedIn ? (
-              <Link
-                href="/dashboard"
-                className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all ${
-                  scrolled
-                    ? 'text-primary border border-primary/10 bg-white'
-                    : 'text-primary border border-primary/15 bg-white/90 shadow-sm backdrop-blur-sm'
-                }`}
-              >
-                My Account
-              </Link>
-            ) : isBusinessLoggedIn ? (
-              <div className="relative z-[10002]">
-                {renderBusinessTrigger({ compact: true })}
-                {isBusinessMenuOpen && renderBusinessMenuPanel(true)}
-              </div>
-            ) : (
-              <Link
-                href={loginHref}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] px-3 py-2 text-[10px] font-bold tracking-wide text-white transition-colors hover:bg-[#ea580c]"
-              >
-                <LogIn size={14} />
-                <span>{loginLabel}</span>
-              </Link>
-            )}
+          <div className="flex lg:hidden items-center gap-1.5">
+            <div className={`flex items-center gap-1.5 ${!isLoggedIn && !isBusinessLoggedIn ? 'max-sm:flex-col max-sm:items-stretch max-sm:gap-1' : ''}`}>
+              {!isBusinessLoggedIn && (
+                <Link
+                  href="/business/register"
+                  className="flex items-stretch overflow-hidden rounded-lg bg-[#1a6fe0] text-[10px] font-semibold text-white"
+                >
+                  <span className="relative z-10 flex w-6 shrink-0 items-center justify-center bg-[#f0b429] text-[#1c1917]">
+                    <Store size={12} strokeWidth={2.25} aria-hidden />
+                    <span
+                      aria-hidden
+                      className="absolute top-0 -right-[5px] h-full w-1.5 bg-[#f0b429] [clip-path:polygon(0_0,0_100%,100%_50%)]"
+                    />
+                  </span>
+                  <span className="relative flex items-center overflow-hidden py-1.5 pl-2 pr-1.5">
+                    <span className="register-arrow-swipe pointer-events-none absolute inset-y-0 left-0" aria-hidden />
+                    <span className="relative z-10 whitespace-nowrap">Register Business</span>
+                  </span>
+                </Link>
+              )}
+              {isLoggedIn ? (
+                <Link
+                  href="/dashboard"
+                  className={`rounded-lg px-3 py-1.5 text-center text-[10px] font-bold uppercase tracking-wider transition-all ${
+                    scrolled
+                      ? 'text-primary border border-primary/10 bg-white'
+                      : 'text-primary border border-primary/15 bg-white/90 shadow-sm backdrop-blur-sm'
+                  }`}
+                >
+                  My Account
+                </Link>
+              ) : isBusinessLoggedIn ? (
+                <div className="relative z-[10002]">
+                  {renderBusinessTrigger({ compact: true })}
+                  {isBusinessMenuOpen && renderBusinessMenuPanel(true)}
+                </div>
+              ) : (
+                <Link
+                  href={loginHref}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#f97316] px-2 py-1.5 text-[10px] font-bold tracking-wide text-white transition-colors hover:bg-[#ea580c]"
+                >
+                  <LogIn size={12} />
+                  <span className="whitespace-nowrap">{loginLabel}</span>
+                </Link>
+              )}
+            </div>
 
 
             {!isOpen && (
               <button
                 onClick={() => setIsOpen(true)}
-                className="relative z-[10002] flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0f766e] shadow-sm ring-1 ring-teal-100 transition-all hover:bg-teal-50 active:scale-95"
+                className="relative z-[10002] flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#0f766e] shadow-sm ring-1 ring-teal-100 transition-all hover:bg-teal-50 active:scale-95 sm:h-10 sm:w-10"
                 aria-label="Open menu"
               >
                 <Menu size={24} strokeWidth={1.75} />
