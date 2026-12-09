@@ -2,6 +2,7 @@ import type { Ionicons } from '@expo/vector-icons';
 import { formatEstablishmentYearsLabel } from '../../lib/establishmentYear';
 import { parseBusinessServices } from '../../lib/merchants';
 import type { ConsoleOverview, Timings } from '../../lib/merchantConsoleApi';
+import { hasSavedBusinessHours } from '../../lib/suggestedHours';
 
 export type SectionKey = 'basics' | 'contact' | 'location' | 'hours' | 'offers' | 'social';
 
@@ -55,7 +56,7 @@ export function dayLabel(timings: Timings, day: string): string {
 
 export function hoursSummary(timings: Timings): string {
   const set = DAYS.filter((day) => timings?.[day]);
-  if (!set.length) return 'Not set yet';
+  if (!set.length || !hasSavedBusinessHours(timings)) return '9:00 AM – 5:00 PM · save to publish';
   const labels = DAYS.map((day) => dayLabel(timings, day));
   if (labels.every((label) => label === labels[0])) return `Every day · ${labels[0]}`;
   const weekday = labels.slice(0, 5);

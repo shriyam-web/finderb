@@ -111,6 +111,21 @@ export function reviewQrCardHtml(input: {
     }));
   }
 
+  function drawCenterMark(logo, qx, qy, qSize) {
+    if (!logo) return;
+    var mark = Math.round(qSize * 0.2);
+    var pad = Math.round(mark * 0.16);
+    var box = mark + pad * 2;
+    var x = qx + (qSize - box) / 2;
+    var y = qy + (qSize - box) / 2;
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    roundRect(x, y, box, box, Math.round(box * 0.22));
+    ctx.fill();
+    ctx.drawImage(logo, x + pad, y + pad, mark, mark);
+    ctx.restore();
+  }
+
   function drawLockup(logo, y, mark, wordSize) {
     var label = 'Business';
     var pipe = '|';
@@ -202,7 +217,11 @@ export function reviewQrCardHtml(input: {
     tick(plateX + 38, plateY + plate - 38, 1, -1, 42);
     tick(plateX + plate - 38, plateY + plate - 38, -1, -1, 42);
 
-    ctx.drawImage(qr, plateX + 70, plateY + 70, plate - 140, plate - 140);
+    var qrX = plateX + 70;
+    var qrY = plateY + 70;
+    var qrSize = plate - 140;
+    ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
+    drawCenterMark(logo, qrX, qrY, qrSize);
 
     ctx.fillStyle = BLUE;
     ctx.font = '600 36px ' + font;

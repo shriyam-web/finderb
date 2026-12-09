@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Platform, Text, View } from 'react-native';
 import { Asset } from 'expo-asset';
 import { WebView } from 'react-native-webview';
-import { Ionicons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system/legacy';
 import { fonts } from '../../constants/typography';
-import { useConsoleColors } from '../../constants/consoleColors';
 import { FinderBLogo } from '../BrandMark';
 import { buildReviewInviteUrl } from '../../lib/reviewInvite';
+import { finderBReviewQrUrl } from '../../lib/reviewQrImage';
 import { reviewQrCardHtml } from '../../lib/reviewQrCardHtml';
 import { downloadQrSourceBase64, saveReviewQrPng } from '../../lib/saveReviewQrPng';
 import { shareMessage } from '../../lib/shareMessage';
@@ -48,9 +47,8 @@ export function FinderBQrStudio({
   onClose: () => void;
 }) {
   const styles = useStyles();
-  const c = useConsoleColors();
   const reviewUrl = buildReviewInviteUrl(slugOrId, PUBLIC_SITE);
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=12&data=${encodeURIComponent(reviewUrl)}`;
+  const qrUrl = finderBReviewQrUrl(reviewUrl, 1000);
   const place = [category, city].filter(Boolean).join(' · ');
   const [qrBase64, setQrBase64] = useState<string | null>(null);
   const [logoBase64, setLogoBase64] = useState<string | null>(null);
@@ -126,15 +124,17 @@ export function FinderBQrStudio({
         <Text style={styles.name}>{businessName}</Text>
         {place ? <Text style={styles.place}>{place}</Text> : null}
         <View style={styles.qrPlate}>
-          <Image source={{ uri: qrUrl }} style={styles.qr} resizeMode="contain" />
+          <View style={styles.qrFrame}>
+            <Image source={{ uri: qrUrl }} style={styles.qr} resizeMode="contain" />
+            <View style={styles.qrBadge} pointerEvents="none">
+              <Image source={FB_MARK} style={styles.qrBadgeImg} resizeMode="contain" accessibilityLabel="FinderB" />
+            </View>
+          </View>
         </View>
         <Text style={styles.hint}>Scan to leave a review</Text>
         <Text style={styles.site}>finderb.com</Text>
         <View style={styles.bottomRibbon} />
       </View>
-      <Text style={styles.url} selectable>
-        {reviewUrl}
-      </Text>
       <Text style={styles.meta}>
         {pngBase64 ? '1080×1920 PNG is ready to save.' : 'Preparing the high-quality card…'}
       </Text>
@@ -146,10 +146,6 @@ export function FinderBQrStudio({
         disabled={!pngBase64 || busy}
         busy={busy}
       />
-      <Pressable onPress={onClose} style={styles.close} accessibilityRole="button">
-        <Ionicons name="close" size={16} color={c.muted} />
-        <Text style={styles.closeText}>Close</Text>
-      </Pressable>
       {visible && qrBase64 ? (
         <WebView
           originWhitelist={['*']}
@@ -253,7 +249,18 @@ const useStyles = createConsoleStyles((c) => ({
     borderWidth: 1,
     borderColor: '#E4EBF3',
   },
+  qrFrame: { width: 188, height: 188, alignItems: 'center', justifyContent: 'center' },
   qr: { width: 188, height: 188 },
+  qrBadge: {
+    position: 'absolute',
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrBadgeImg: { width: 40, height: 40 },
   hint: {
     marginTop: 8,
     fontFamily: fonts.semiBold,
@@ -266,31 +273,14 @@ const useStyles = createConsoleStyles((c) => ({
     color: '#5B6B7C',
     marginBottom: 8,
   },
-  url: {
-    marginTop: 12,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: c.muted,
-    textAlign: 'center',
-  },
   meta: {
-    marginTop: 8,
+    marginTop: 12,
     marginBottom: 4,
     fontFamily: fonts.medium,
     fontSize: 12,
     color: c.muted,
     textAlign: 'center',
   },
-  close: {
-    marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-  },
-  closeText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
   hiddenWeb: {
     height: 1,
     width: 1,

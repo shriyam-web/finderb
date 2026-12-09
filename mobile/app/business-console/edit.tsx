@@ -41,6 +41,7 @@ import {
   dayLabel,
   type SectionKey,
 } from '../../components/console/listingSections';
+import { hasSavedBusinessHours, suggestedBusinessHours } from '../../lib/suggestedHours';
 
 const SECTION_FIELDS: Record<SectionKey, (keyof ConsoleProfile)[]> = {
   basics: ['displayName', 'about', 'keywords', 'serviceCategory'],
@@ -238,7 +239,7 @@ function HoursEditor({ timings, onChange }: { timings: Timings; onChange: (next:
   const [picking, setPicking] = useState<{ day: string; edge: 'open' | 'close' } | null>(null);
 
   const update = (day: string, patch: DayTiming) => {
-    const current = timings[day] || { open: '09:00', close: '21:00' };
+    const current = timings[day] || { open: '09:00', close: '17:00' };
     onChange({ ...timings, [day]: { ...current, ...patch } });
   };
 
@@ -252,7 +253,7 @@ function HoursEditor({ timings, onChange }: { timings: Timings; onChange: (next:
         isClosed: false,
         is24Hours: false,
         open: reset ? '09:00' : current.open,
-        close: reset ? '21:00' : current.close,
+        close: reset ? '17:00' : current.close,
       });
     }
   };
@@ -439,8 +440,15 @@ function EditBody({ o, section }: { o: ConsoleOverview; section: SectionKey }) {
   const navigation = useNavigation();
   const { run, notify } = useMerchantConsole();
   const meta = LISTING_SECTIONS.find((item) => item.key === section) ?? LISTING_SECTIONS[0];
-  const [form, setForm] = useState<ConsoleProfile>(() => profileSnapshot(o.profile));
+  const [form, setForm] = useState<ConsoleProfile>(() => profileSnapshot(o.profile, section));
   const [committed, setCommitted] = useState<ConsoleProfile>(() => profileSnapshot(o.profile));
+
+  useEffect(() => {
+    if (section !== 'hours' || hasSavedBusinessHours(o.profile.timings)) return;
+    setForm((current) =>
+      hasSavedBusinessHours(current.timings) ? current : { ...current, timings: suggestedBusinessHours() },
+    );
+  }, [section, o.profile.timings]);
   const [saving, setSaving] = useState(false);
   const [placeMenu, setPlaceMenu] = useState<'state' | 'city' | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
@@ -878,6 +886,11 @@ function EditBody({ o, section }: { o: ConsoleOverview; section: SectionKey }) {
 
       {section === 'hours' ? (
         <>
+          {!hasSavedBusinessHours(committed.timings) ? (
+            <Text style={styles.hint}>
+              9:00 AM – 5:00 PM is filled in for every day. Customers will not see these hours until you save.
+            </Text>
+          ) : null}
           {errors.timings ? <Text style={styles.error}>{errors.timings}</Text> : null}
           <HoursEditor timings={form.timings} onChange={(next) => set('timings', next)} />
         </>
@@ -1048,8 +1061,12 @@ function AboutField({
   );
 }
 
-function profileSnapshot(profile: ConsoleProfile): ConsoleProfile {
-  return { ...profile, timings: { ...(profile.timings || {}) } };
+function profileSnapshot(profile: ConsoleProfile, section?: SectionKey): ConsoleProfile {
+  const timings = { ...(profile.timings || {}) };
+  if (section === 'hours' && !hasSavedBusinessHours(timings)) {
+    return { ...profile, timings: suggestedBusinessHours() };
+  }
+  return { ...profile, timings };
 }
 
 function valuesEqual(left: unknown, right: unknown) {

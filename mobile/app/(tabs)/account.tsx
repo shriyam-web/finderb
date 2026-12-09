@@ -737,7 +737,7 @@ export default function AccountScreen() {
             </View>
 
             <Text style={styles.madeInIndia}>
-              Proudly Made in India 🇮🇳 by FinderB Team
+              Proudly built in India 🇮🇳. MAAGAA Connect Private Limited.
             </Text>
             <Text style={styles.appVersion}>{getAppVersionLabel()}</Text>
           </ScrollView>

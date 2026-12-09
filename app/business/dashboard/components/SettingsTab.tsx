@@ -90,6 +90,7 @@ import ChangePasswordPanel from './ChangePasswordPanel';
 import TeamAccessPanel from './TeamAccessPanel';
 import AlsoServesEditor from './AlsoServesEditor';
 import { categoryDisplayTags } from '@/lib/alsoServes';
+import { hasSavedBusinessHours, suggestedBusinessHours } from '@/lib/suggestedBusinessHours';
 
 const discountOptions = [
   '5% - 10% OFF',
@@ -237,7 +238,7 @@ interface SettingsTabProps {
   updating: boolean;
   successMessage: string | null;
   updateField: (field: string, value: any) => void;
-  handleUpdateProfile: (e: React.FormEvent) => Promise<void>;
+  handleUpdateProfile: (e: React.FormEvent, patch?: Record<string, unknown>) => Promise<void>;
   handleUploadSuccess: (result: any) => Promise<void>;
   handleSetProfile: (url: string) => Promise<void>;
   setImageToDelete: (url: string | null) => void;
@@ -312,6 +313,7 @@ export default function SettingsTab({
   const [whatsappProof, setWhatsappProof] = useState<{ mobile: string; token: string } | null>(null);
   const whatsappVerified = whatsappProof?.mobile === editedWhatsapp;
   const [activeModal, setActiveModal] = useState<string | null>(null);
+  const [hoursDraft, setHoursDraft] = useState<TimingsMap | null>(null);
   const [mounted, setMounted] = useState(false);
   const [syncMondayToAll, setSyncMondayToAll] = useState(false);
   const [fieldError, setFieldError] = useState('');
@@ -343,6 +345,7 @@ export default function SettingsTab({
   useEffect(() => {
     if (activeModal !== 'timings') {
       setSyncMondayToAll(false);
+      setHoursDraft(null);
     }
     setFieldError('');
   }, [activeModal]);
@@ -402,7 +405,9 @@ export default function SettingsTab({
       const count = syncBusinessImagesWithCover(images, profilePictureUrl).length;
       return `${count} photo${count === 1 ? '' : 's'}`;
     }
-    if (field.key === 'timings') return Object.keys(profileData.timings || {}).length > 0 ? 'Set' : 'Not set';
+    if (field.key === 'timings') {
+      return hasSavedBusinessHours(profileData.timings) ? 'Set' : '9:00 AM – 5:00 PM · not saved';
+    }
     if (field.key === 'yearsInBusiness') {
       return formatEstablishmentYearDisplay(profileData.yearsInBusiness) || 'Not set';
     }
@@ -483,12 +488,19 @@ export default function SettingsTab({
     ? profileData.paymentModes
     : [];
 
+  const hoursForEditor = (): TimingsMap => {
+    if (hoursDraft) return hoursDraft;
+    if (hasSavedBusinessHours(profileData.timings)) return profileData.timings as TimingsMap;
+    return suggestedBusinessHours();
+  };
+
   const updateDayTiming = (day: string, patch: Partial<DayTiming>) => {
     if (patch.isClosed && day === MONDAY) {
       setSyncMondayToAll(false);
     }
 
-    const current = (profileData.timings?.[day] as DayTiming | undefined) ?? {};
+    const source = hoursForEditor();
+    const current = (source[day] as DayTiming | undefined) ?? {};
     let nextTiming: DayTiming = { ...current, ...patch };
 
     if (patch.is24Hours) {
@@ -518,7 +530,7 @@ export default function SettingsTab({
     }
 
     const nextTimings: TimingsMap = {
-      ...(profileData.timings || {}),
+      ...source,
       [day]: nextTiming,
     };
 
@@ -528,11 +540,11 @@ export default function SettingsTab({
       !nextTiming.isClosed &&
       (nextTiming.is24Hours || (nextTiming.open && nextTiming.close))
     ) {
-      updateField('timings', applyDayTimingsToAll(nextTimings, MONDAY));
+      setHoursDraft(applyDayTimingsToAll(nextTimings, MONDAY));
       return;
     }
 
-    updateField('timings', nextTimings);
+    setHoursDraft(nextTimings);
   };
 
   const togglePaymentMode = (mode: string) => {
@@ -714,7 +726,11 @@ export default function SettingsTab({
                   e.preventDefault();
                   if (activeModal === 'category' || activeModal === 'businessName' || activeModal === 'displayName') return;
                   if (!(await validateActiveModalField())) return;
-                  await handleUpdateProfile(e);
+                  if (activeModal === 'timings') {
+                    await handleUpdateProfile(e, { timings: hoursForEditor() });
+                  } else {
+                    await handleUpdateProfile(e);
+                  }
                   setActiveModal(null);
                 }}
                 className="flex min-h-0 flex-1 flex-col"
@@ -1087,12 +1103,18 @@ export default function SettingsTab({
                         disable its hours. On Monday, use &quot;Apply same to all days&quot; to copy Monday&apos;s
                         timings to the rest of the week.
                       </p>
+                      {!hasSavedBusinessHours(profileData.timings) ? (
+                        <p className="text-xs text-zinc-600">
+                          9:00 AM – 5:00 PM is filled in for every day. Customers will not see these hours until you save.
+                        </p>
+                      ) : null}
                       {WEEKDAYS.map((day) => {
-                        const dayTiming = profileData.timings?.[day] as DayTiming | undefined;
+                        const editorTimings = hoursForEditor();
+                        const dayTiming = editorTimings[day] as DayTiming | undefined;
                         const isClosed = Boolean(dayTiming?.isClosed);
                         const is24Hours = Boolean(dayTiming?.is24Hours);
                         const timesDisabled = isClosed || is24Hours;
-                        const mondayTiming = profileData.timings?.[MONDAY] as DayTiming | undefined;
+                        const mondayTiming = editorTimings[MONDAY] as DayTiming | undefined;
                         const showMondaySyncToggle =
                           day === MONDAY &&
                           !isClosed &&
@@ -1156,10 +1178,7 @@ export default function SettingsTab({
                                   onChange={(e) => {
                                     if (e.target.checked) {
                                       setSyncMondayToAll(true);
-                                      updateField(
-                                        'timings',
-                                        applyDayTimingsToAll(profileData.timings || {}, MONDAY),
-                                      );
+                                      setHoursDraft(applyDayTimingsToAll(editorTimings, MONDAY));
                                       return;
                                     }
                                     setSyncMondayToAll(false);

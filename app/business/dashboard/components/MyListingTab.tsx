@@ -24,6 +24,7 @@ import { categoryDisplayTags } from '@/lib/alsoServes';
 import BusinessLocationMap from '@/components/business/BusinessLocationMap';
 import { directionsHref, mapEmbedSrc, phoneHref } from '@/lib/businessContact';
 import { getBusinessOpenStatus } from '@/lib/businessHours';
+import { hasSavedBusinessHours, suggestedBusinessHours } from '@/lib/suggestedBusinessHours';
 import { normalizeExternalHref } from '@/lib/validateProfileUrl';
 import {
   getPublicReviewRating,
@@ -126,7 +127,8 @@ function listingEditableRows(
   profileData: ProfileData,
   flags: { phoneVerified?: boolean; emailVerified?: boolean; whatsappVerified?: boolean },
 ) {
-  const hours = profileData.timings
+  const hoursLive = hasSavedBusinessHours(profileData.timings);
+  const hours = hoursLive
     ? WEEKDAYS.filter((day) => profileData.timings?.[day]).length
     : 0;
   return [
@@ -147,7 +149,7 @@ function listingEditableRows(
       label: 'Map pin',
       value: profileData.latitude && profileData.longitude ? 'Pinned on map' : 'Not set',
     },
-    { key: 'timings', label: 'Opening hours', value: hours ? `${hours} days set` : 'Not set' },
+    { key: 'timings', label: 'Opening hours', value: hours ? `${hours} days set` : '9:00 AM – 5:00 PM · not saved' },
     {
       key: 'paymentModes',
       label: 'Payment modes',
@@ -558,7 +560,10 @@ export default function MyListingTab({
                 </div>
               )}
 
-              {profileData.timings && Object.keys(profileData.timings).length > 0 ? (
+              {(() => {
+                const hoursLive = hasSavedBusinessHours(profileData.timings);
+                const shownTimings = hoursLive ? profileData.timings : suggestedBusinessHours();
+                return (
                 <div className="mt-4 overflow-hidden rounded-lg border border-zinc-200/80 bg-white">
                   <div className="flex items-center gap-2 border-b border-zinc-100 px-3.5 py-2.5">
                     <HiOutlineClock size={14} className="text-[#3F3F46]" />
@@ -566,9 +571,14 @@ export default function MyListingTab({
                       Opening hours
                     </span>
                   </div>
+                  {!hoursLive ? (
+                    <p className="border-b border-zinc-100 px-3.5 py-2 text-xs text-zinc-500">
+                      9:00 AM – 5:00 PM is filled in until you set your own hours. Customers will not see them until you save.
+                    </p>
+                  ) : null}
                   <ul className="divide-y divide-zinc-100">
                     {WEEKDAYS.map((day) => {
-                      const timing = profileData.timings?.[day];
+                      const timing = shownTimings?.[day];
                       const isToday = day === todayName;
                       const isClosed =
                         !timing ||
@@ -597,15 +607,8 @@ export default function MyListingTab({
                     })}
                   </ul>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpenSettingsField?.('timings') ?? onEditProfile()}
-                  className="mt-4 text-sm text-zinc-400 hover:text-[#3F3F46]"
-                >
-                  Hours not listed — set opening hours in Settings
-                </button>
-              )}
+                );
+              })()}
             </section>
 
             {/* Contact */}

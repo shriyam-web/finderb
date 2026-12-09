@@ -532,12 +532,12 @@ export default function HomeScreen() {
                   style={styles.madeInIndia}
                   onPress={onMadeInIndiaTap}
                   accessibilityRole="text"
-                  accessibilityLabel="Proudly Made in India by FinderB Team"
+                  accessibilityLabel="Proudly built in India. MAAGAA Connect Private Limited."
                 >
                   <Text style={styles.madeInIndiaText}>
-                    Proudly Made in India{' '}
+                    Proudly built in India{' '}
                     <Text style={styles.madeInIndiaFlag}>🇮🇳</Text>
-                    {' '}by FinderB Team
+                    {'. MAAGAA Connect Private Limited.'}
                   </Text>
                   <Text style={styles.appVersion}>{getAppVersionLabel()}</Text>
                   {showDevCredit ? (

@@ -652,15 +652,17 @@ function DashboardContent() {
     }
   };
 
-  const handleUpdateProfile = async (e: React.FormEvent) => {
+  const handleUpdateProfile = async (e: React.FormEvent, patch?: Record<string, unknown>) => {
     e.preventDefault();
     if (!businessId) return;
 
+    const next = patch ? { ...profileData, ...patch } : profileData;
     setUpdating(true);
-    const res = await updateBusinessProfile(businessId, profileData);
+    const res = await updateBusinessProfile(businessId, next);
     setUpdating(false);
 
     if (res.success) {
+      if (patch) setProfileData(next);
       setSuccessMessage('Profile updated successfully');
       setTimeout(() => setSuccessMessage(null), 3000);
       setBusiness(res.business);

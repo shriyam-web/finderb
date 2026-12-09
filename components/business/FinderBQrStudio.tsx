@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HiOutlineArrowDownTray, HiOutlineShare, HiOutlineXMark } from 'react-icons/hi2';
 import { buildReviewInviteUrl } from '@/lib/reviewInvite';
+import { finderBReviewQrUrl } from '@/lib/reviewQrImage';
 
 type FinderBQrStudioProps = {
   businessName: string;
@@ -69,7 +70,7 @@ export default function FinderBQrStudio({
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const reviewUrl = useMemo(() => buildReviewInviteUrl(business), [business]);
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=720x720&margin=10&data=${encodeURIComponent(reviewUrl)}`;
+  const qrUrl = finderBReviewQrUrl(reviewUrl, 1000);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,10 +103,11 @@ export default function FinderBQrStudio({
       ctx.fillRect(0, CARD_H - 22, CARD_W, 22);
 
       let logoHeight = 110;
+      let brandLogo: HTMLImageElement | null = null;
       try {
-        const logo = await loadImage('/brands/fb-mark-240.png');
+        brandLogo = await loadImage('/brands/fb-mark-240.png');
         if (cancelled) return;
-        drawLockup(ctx, logo, 96, 122, 54);
+        drawLockup(ctx, brandLogo, 96, 122, 54);
         logoHeight = 122;
       } catch {
         ctx.fillStyle = BLUE;
@@ -147,7 +149,11 @@ export default function FinderBQrStudio({
       try {
         const qr = await loadImage(qrUrl);
         if (cancelled) return;
-        ctx.drawImage(qr, plateX + 70, plateY + 70, plate - 140, plate - 140);
+        const qrX = plateX + 70;
+        const qrY = plateY + 70;
+        const qrSize = plate - 140;
+        ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
+        if (brandLogo) drawCenterMark(ctx, brandLogo, qrX, qrY, qrSize);
       } catch {
         ctx.fillStyle = MUTED;
         ctx.font = `500 24px ${FONT}`;
@@ -301,6 +307,26 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+function drawCenterMark(
+  ctx: CanvasRenderingContext2D,
+  logo: HTMLImageElement,
+  qx: number,
+  qy: number,
+  qSize: number,
+) {
+  const mark = Math.round(qSize * 0.2);
+  const pad = Math.round(mark * 0.16);
+  const box = mark + pad * 2;
+  const x = qx + (qSize - box) / 2;
+  const y = qy + (qSize - box) / 2;
+  ctx.save();
+  ctx.fillStyle = '#FFFFFF';
+  roundRect(ctx, x, y, box, box, Math.round(box * 0.22));
+  ctx.fill();
+  ctx.drawImage(logo, x + pad, y + pad, mark, mark);
+  ctx.restore();
 }
 
 function drawTicks(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
