@@ -126,7 +126,15 @@ function BottomNavbarContent() {
 
   const checkSession = useCallback(async () => {
     const [userResult, businessResult] = await Promise.all([getSession(), getBusinessSession()]);
-    const user = userResult?.success ? userResult.user : null;
+    const user = userResult?.success
+      ? (userResult.user as {
+          fullName?: string | null;
+          avatarUrl?: string | null;
+          isBusinessAccount?: boolean;
+          businessId?: string | null;
+          businessName?: string | null;
+        })
+      : null;
     const business = businessResult?.success ? businessResult.business : null;
     const userOwnsBusiness = Boolean(user?.isBusinessAccount && user?.businessId);
 
