@@ -92,12 +92,13 @@ import { socialProfileError } from '@/lib/profileLinkExists.server';
 import { removeUserAccountsMovedToBusiness } from '@/lib/accountDeletion.server';
 import { enforceRateLimit } from '@/lib/security/enforceRateLimit.server';
 import { redactPublicBusinessFields } from '@/lib/security/businessFields';
-import { type CategoryTreeRef } from '@/lib/categoryTree';
 import {
-  applyFixedSlotOrder,
-  getCategoryFixedSlotIds,
-  type CategoryFixedSlotRow,
-} from '@/lib/categoryFixedSlots';
+  decorateSearchSponsorship,
+  mergePinnedBusinesses,
+  orderWithSponsoredSlots,
+  resolveSponsoredSlots,
+  type SponsorshipSurface,
+} from '@/lib/sponsorships.server';
 import {
   assertEmailVerificationProof,
   MERCHANT_EMAIL_UPDATE_PURPOSE,
@@ -1224,7 +1225,8 @@ export async function searchPublicBusinesses(query: string) {
       })
       .slice(0, 24);
 
-    return { success: true as const, businesses };
+    const withSponsorship = await decorateSearchSponsorship(supabase, businesses, query);
+    return { success: true as const, businesses: withSponsorship };
   } catch (error: any) {
     return { success: false as const, error: handleError(error, 'Search Businesses') };
   }
@@ -1292,39 +1294,18 @@ function toCategoryLookupSlug(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-const CATEGORY_SLOT_SELECT =
-  'id, name, parent_id, level, fixed_slots, position_1_business_id, position_2_business_id, position_3_business_id, position_4_business_id, position_5_business_id';
-
-type CategoryLookupRow = CategoryTreeRef & CategoryFixedSlotRow;
-
 async function resolveCategoryListingContext(
   supabase: Awaited<ReturnType<typeof createDataClient>>,
-  categoryName: string
+  categoryName: string,
+  surface: SponsorshipSurface = 'results'
 ): Promise<{ needles: string[]; slotIds: Array<string | null> }> {
   const needles = await resolveBusinessCategoryNeedles(supabase, categoryName);
   const raw = categoryName.trim();
   if (!raw || raw.toLowerCase() === 'all') {
     return { needles, slotIds: [] };
   }
-
-  const asSlug = toCategoryLookupSlug(raw);
-  let row: CategoryLookupRow | null = null;
-  const { data: bySlug } = await supabase
-    .from('categories')
-    .select(CATEGORY_SLOT_SELECT)
-    .eq('slug', asSlug)
-    .maybeSingle();
-  if (bySlug?.id) row = bySlug as CategoryLookupRow;
-  if (!row) {
-    const { data: byName } = await supabase
-      .from('categories')
-      .select(CATEGORY_SLOT_SELECT)
-      .eq('name', raw)
-      .maybeSingle();
-    if (byName?.id) row = byName as CategoryLookupRow;
-  }
-
-  return { needles, slotIds: getCategoryFixedSlotIds(row) };
+  const slots = await resolveSponsoredSlots(supabase, categoryName, surface);
+  return { needles, slotIds: slots.slotIds };
 }
 
 async function resolveBusinessCategoryNeedles(
@@ -1442,7 +1423,7 @@ export async function getBusinessesByCategoryAndCity(
     const fetchLimit = Math.min(Math.max(needed * 4, pageSize * 4), 500);
 
     const supabase = await createDataClient();
-    const { needles, slotIds } = await resolveCategoryListingContext(supabase, categorySlug);
+    const { needles, slotIds } = await resolveCategoryListingContext(supabase, categorySlug, 'results');
     const escapedCity = escapeIlikePattern(citySlug.replace(/-/g, ' '));
 
     let query = supabase
@@ -1458,12 +1439,11 @@ export async function getBusinessesByCategoryAndCity(
 
     if (error) throw error;
 
-    const withPhotos = applyFixedSlotOrder(
-      filterBusinessesWithPublicPhotos(
-        (businesses ?? []).map((b: Record<string, unknown>) => mapBusinessRecord(b)).filter((b) => b.id)
-      ),
-      slotIds
+    const photoList = filterBusinessesWithPublicPhotos(
+      (businesses ?? []).map((b: Record<string, unknown>) => mapBusinessRecord(b)).filter((b) => b.id)
     );
+    const withPinned = await mergePinnedBusinesses(supabase, photoList, slotIds);
+    const withPhotos = orderWithSponsoredSlots(withPinned, slotIds);
     const mappedBusinesses = withPhotos.slice((page - 1) * pageSize, page * pageSize);
 
     // Approximate public total from the photo ratio in the fetched window.
@@ -1481,7 +1461,7 @@ export async function getBusinessesByCategoryAndCity(
       page,
       pageSize,
       hasMore: withPhotos.length > page * pageSize || fetchLimit < (count ?? 0),
-      fixedSlotIds: slotIds.filter((id): id is string => Boolean(id)),
+      fixedSlotIds: slotIds,
     };
   } catch (error: any) {
     const errorMessage = handleError(error, 'Get Businesses By Category And City');
@@ -1516,7 +1496,7 @@ function seededShuffle<T>(items: T[], seed: string): T[] {
 
 export async function getBusinessesByCategory(
   categoryName: string,
-  options?: { page?: number; pageSize?: number; shuffleSeed?: string }
+  options?: { page?: number; pageSize?: number; shuffleSeed?: string; surface?: SponsorshipSurface }
 ) {
   try {
     const page = Math.max(1, options?.page ?? 1);
@@ -1539,8 +1519,9 @@ export async function getBusinessesByCategory(
 
     let slotIds: Array<string | null> = [];
 
+    const surface: SponsorshipSurface = options?.surface === 'home' ? 'home' : 'results';
     if (categoryName !== 'all') {
-      const context = await resolveCategoryListingContext(supabase, categoryName);
+      const context = await resolveCategoryListingContext(supabase, categoryName, surface);
       slotIds = context.slotIds;
       query = applyBusinessCategoryFilter(query, context.needles);
     }
@@ -1554,8 +1535,12 @@ export async function getBusinessesByCategory(
     const photoList = filterBusinessesWithPublicPhotos(
       (businesses ?? []).map((b: Record<string, unknown>) => mapBusinessRecord(b)).filter((b) => b.id)
     );
-    const rotated = options?.shuffleSeed ? seededShuffle(photoList, options.shuffleSeed) : photoList;
-    const withPhotos = applyFixedSlotOrder(rotated, slotIds);
+    const withPinned = await mergePinnedBusinesses(supabase, photoList, slotIds);
+    const withPhotos = orderWithSponsoredSlots(
+      withPinned,
+      slotIds,
+      options?.shuffleSeed ? (rows) => seededShuffle(rows, options.shuffleSeed as string) : undefined
+    );
     const mappedBusinesses = withPhotos.slice((page - 1) * pageSize, page * pageSize);
 
     const ids = mappedBusinesses.map((business) => business.id);
@@ -1593,7 +1578,7 @@ export async function getBusinessesByCategory(
       page,
       pageSize,
       hasMore: withPhotos.length > page * pageSize || fetchLimit < (count ?? 0),
-      fixedSlotIds: slotIds.filter((id): id is string => Boolean(id)),
+      fixedSlotIds: slotIds,
     };
   } catch (error: any) {
     const errorMessage = handleError(error, 'Get Businesses By Category');

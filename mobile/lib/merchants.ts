@@ -61,6 +61,8 @@ export type Merchant = {
   emailVerified: boolean;
   whatsappVerified: boolean;
   hasMapPin: boolean;
+  sponsored?: boolean;
+  sponsoredPosition?: number | null;
 };
 
 /** Green FinderB tick is only for an active paid plan, not Starter. */

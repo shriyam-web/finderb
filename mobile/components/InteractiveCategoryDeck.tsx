@@ -17,7 +17,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fetchBusinessesByCategory, type HomeCategory } from '../lib/api';
+import { fetchHomeCategoryPreview, type HomeCategory } from '../lib/api';
+import { restoreSponsoredPositions } from '../lib/categoryFixedSlots';
+import { SponsoredTag } from './SponsoredTag';
 import { getBusinessOpenStatus } from '../lib/businessHours';
 import { getRatingDisplay, UNRATED_LABEL } from '../lib/ratingDisplay';
 import { RatingBadge } from './RatingBadge';
@@ -798,6 +800,11 @@ function BusinessCard({
             <Text style={styles.initial}>{merchant.name.slice(0, 1)}</Text>
           </LinearGradient>
         )}
+        {merchant.sponsored ? (
+          <View style={styles.sponsoredTag}>
+            <SponsoredTag />
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.body}>
@@ -1068,10 +1075,7 @@ export function InteractiveCategoryDeck({
     (async () => {
       setLoading(true);
       setError('');
-      const result = await fetchBusinessesByCategory(active.name, {
-        page: 1,
-        pageSize: 24,
-      });
+      const result = await fetchHomeCategoryPreview(active.name);
       if (cancelled) return;
       const ranked = sortByUserLocation(result.merchants, {
         coords: userCoords,
@@ -1089,7 +1093,7 @@ export function InteractiveCategoryDeck({
 
   const visibleMerchants = useMemo(() => {
     const filtered = applyShelfFilters(merchants, filters, userCoords, sort);
-    return filtered.slice(0, 8);
+    return restoreSponsoredPositions(filtered).slice(0, 8);
   }, [merchants, filters, userCoords, sort]);
 
   const draftMatchCount = useMemo(
@@ -2332,6 +2336,11 @@ const useStyles = createThemedStyles((colors) => ({
   photo: {
     height: 112,
     backgroundColor: colors.muted,
+  },
+  sponsoredTag: {
+    position: 'absolute',
+    left: 8,
+    top: 8,
   },
   photoImg: {
     width: '100%',

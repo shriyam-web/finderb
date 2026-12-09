@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getCategories } from '@/app/actions/category';
 import { getBusinessesByCategoryAndCity } from '@/app/actions/business';
 import CategoryBusinessList from '@/components/category/CategoryBusinessList';
+import CategoryBannerCarousel from '@/components/category/CategoryBannerCarousel';
 import JsonLd from '@/components/JsonLd';
 import RelatedCategoryLinks from '@/components/seo/RelatedCategoryLinks';
 import { CATEGORY_LISTINGS_PAGE_SIZE } from '@/lib/categoryListings';
@@ -124,7 +125,8 @@ export default async function CategoryCityPage({ params }: PageProps) {
             </aside>
           ) : null}
 
-          <div className="flex-1">
+          <div className="flex-1 space-y-4">
+            <CategoryBannerCarousel categoryKey={categorySlug} />
             <CategoryBusinessList
               categorySlug={categorySlug}
               citySlug={citySlug}

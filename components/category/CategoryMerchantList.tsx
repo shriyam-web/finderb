@@ -17,6 +17,9 @@ import MerchantOfferBadge from '@/components/business/MerchantOfferBadge';
 import CategoryListingsLoading from '@/components/category/CategoryListingsLoading';
 import { VerifiedBusinessName } from '@/components/business/VerifiedMark';
 import BusinessListingImage from '@/components/business/BusinessListingImage';
+import SponsoredTag from '@/components/business/SponsoredTag';
+import CategoryBannerCarousel from '@/components/category/CategoryBannerCarousel';
+import { restoreSponsoredPositions } from '@/lib/categoryFixedSlots';
 
 type MerchantListing = {
   id: string;
@@ -43,6 +46,8 @@ type MerchantListing = {
   description?: string;
   latitude?: number | null;
   longitude?: number | null;
+  sponsored?: boolean;
+  sponsoredPosition?: number | null;
 };
 
 type CategoryMerchantListProps = {
@@ -194,6 +199,11 @@ function MerchantRow({
           className="object-cover object-center"
           sizes="104px"
         />
+        {biz.sponsored ? (
+          <span className="absolute left-1.5 top-1.5">
+            <SponsoredTag />
+          </span>
+        ) : null}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
@@ -351,10 +361,12 @@ export default function CategoryMerchantList({
       rows = rows.filter((biz) => Boolean(biz.isFinderBVerified || biz.hasVerifiedBadge));
     }
 
-    return sortMerchantsForBrowse(rows, userCoords, {
-      preferNearest,
-      sortOrder,
-    });
+    return restoreSponsoredPositions(
+      sortMerchantsForBrowse(rows, userCoords, {
+        preferNearest,
+        sortOrder,
+      })
+    );
   }, [activeFilters, businesses, preferNearest, searchQuery, sortOrder, userCoords]);
 
   const onStatsChangeRef = useRef(onStatsChange);
@@ -436,8 +448,11 @@ export default function CategoryMerchantList({
 
   if (!loading && visibleBusinesses.length === 0) {
     return (
-      <div className="flex flex-col items-center rounded-xl bg-white py-12 text-slate-400 ring-1 ring-slate-200/70">
-        <p className="text-sm font-medium text-slate-500">{emptyMessage}</p>
+      <div className="space-y-3">
+        <CategoryBannerCarousel categoryKey={categorySlug} />
+        <div className="flex flex-col items-center rounded-xl bg-white py-12 text-slate-400 ring-1 ring-slate-200/70">
+          <p className="text-sm font-medium text-slate-500">{emptyMessage}</p>
+        </div>
       </div>
     );
   }
@@ -449,6 +464,7 @@ export default function CategoryMerchantList({
 
   return (
     <div className="space-y-3">
+      <CategoryBannerCarousel categoryKey={categorySlug} />
       <div
         className={`grid grid-cols-1 gap-2 lg:grid-cols-2 ${loading ? 'opacity-60' : ''}`}
         aria-busy={loading}

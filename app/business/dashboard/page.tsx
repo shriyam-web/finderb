@@ -12,7 +12,9 @@ import { HiOutlineSquares2X2,
   HiOutlineCursorArrowRays,
   HiOutlineCreditCard,
   HiOutlineStar,
+  HiOutlineSparkles,
 } from 'react-icons/hi2';
+import GrowthOpportunities from '@/components/business/GrowthOpportunities';
 import { RiDashboardFill, RiListCheck, RiMessage3Line, RiSettings4Line, RiStarFill } from 'react-icons/ri';
 import {
   getBusinessSession,
@@ -693,8 +695,21 @@ function DashboardContent() {
     { id: 'messages', label: 'Messages', icon: HiOutlineChatBubbleLeftRight, activeIcon: RiMessage3Line },
     { id: 'settings', label: 'Settings', icon: HiOutlineCog8Tooth, activeIcon: RiSettings4Line },
   ].filter((item) => canView(item.id as TeamTabKey));
+  const growthItem = {
+    id: 'growth',
+    label: 'Growth',
+    icon: HiOutlineSparkles,
+    activeIcon: HiOutlineSparkles,
+  };
+  const menuWithGrowth = canView('overview')
+    ? [menuItems[0], growthItem, ...menuItems.slice(1)].filter(Boolean)
+    : menuItems;
 
   useEffect(() => {
+    if (activeTab === 'growth') {
+      if (!canView('overview')) setActiveTab(firstVisibleTeamTab(teamAccess, isOwner));
+      return;
+    }
     if (!canView(activeTab as TeamTabKey)) {
       setActiveTab(firstVisibleTeamTab(teamAccess, isOwner));
     }
@@ -898,7 +913,7 @@ function DashboardContent() {
   return (
     <div className="merchant-dashboard-canvas min-h-screen">
       <DashboardSidebar
-        menuItems={menuItems}
+        menuItems={menuWithGrowth}
         showPromote={promoteOnline}
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -1026,6 +1041,11 @@ function DashboardContent() {
           </div>
         )}
 
+        {activeTab === 'growth' && businessId && (
+          <DashboardTabShell>
+            <GrowthOpportunities businessId={businessId} />
+          </DashboardTabShell>
+        )}
         {activeTab === 'overview' && (
           <DashboardTabShell>
             {businessId && canView('leads') ? (

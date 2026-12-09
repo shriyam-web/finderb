@@ -28,7 +28,8 @@ import { categoryBrowseHref } from '@/lib/categoryDisplay';
 import BusinessListingImage from '@/components/business/BusinessListingImage';
 import { getBusinessProfilePath } from '@/lib/businessSlug';
 import { getBusinessOpenStatus } from '@/lib/businessHours';
-import { shufflePreservingFixedSlots } from '@/lib/categoryFixedSlots';
+import { applyFixedSlotOrder } from '@/lib/categoryFixedSlots';
+import SponsoredTag from '@/components/business/SponsoredTag';
 import { getDiscountOfferCardLabel } from '@/lib/discountOffer';
 import { getRatingDisplay } from '@/lib/ratingDisplay';
 import { formatDistanceFromUser, getDistanceKm } from '@/lib/geo';
@@ -80,6 +81,8 @@ type MerchantCard = {
   hasActiveJobs?: boolean;
   latitude?: number | null;
   longitude?: number | null;
+  sponsored?: boolean;
+  sponsoredPosition?: number | null;
 };
 
 const HOME_MERCHANT_PAGE_SIZE = 24;
@@ -363,7 +366,7 @@ function applyMerchantFilters(
   activeFilters: MerchantFilterId[],
   userCoords: { lat: number; lng: number } | null,
   shuffleSeed: string,
-  fixedSlotIds: string[] = []
+  fixedSlotIds: Array<string | null> = []
 ) {
   let rows = [...merchants];
 
@@ -387,11 +390,8 @@ function applyMerchantFilters(
     rows = rows.filter((biz) => Boolean(biz.hasActiveJobs));
   }
 
-  // Default: randomised order, but keep admin-fixed partner slots in place.
   if (activeFilters.length === 0) {
-    return shufflePreservingFixedSlots(rows, fixedSlotIds, (list) =>
-      seededShuffle(list, shuffleSeed)
-    );
+    return applyFixedSlotOrder(seededShuffle(rows, shuffleSeed), fixedSlotIds);
   }
 
   const preferNearest = activeFilters.includes('nearest') && userCoords;
@@ -426,11 +426,11 @@ function applyMerchantFilters(
 
       return 0;
     });
-    return rows;
+    return applyFixedSlotOrder(rows, fixedSlotIds);
   }
 
   rows.sort((a, b) => trendingScore(b) - trendingScore(a));
-  return rows;
+  return applyFixedSlotOrder(rows, fixedSlotIds);
 }
 
 function emptyFilterTip(activeFilters: MerchantFilterId[]) {
@@ -502,6 +502,12 @@ function MerchantPortraitCard({
           sizes="208px"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-70" />
+
+        {biz.sponsored ? (
+          <div className="pointer-events-none absolute left-2 top-2 z-[1]">
+            <SponsoredTag />
+          </div>
+        ) : null}
 
         {showTrending ? (
           <div className="pointer-events-none absolute bottom-2 right-2 z-[1] inline-flex items-center gap-0.5 text-[10px] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
@@ -656,7 +662,7 @@ export default function FeaturedCategoryGroup({
   const [nestedSelectedId, setNestedSelectedId] = useState('');
   const [subReady, setSubReady] = useState(false);
   const [merchants, setMerchants] = useState<MerchantCard[]>([]);
-  const [fixedSlotIds, setFixedSlotIds] = useState<string[]>([]);
+  const [fixedSlotIds, setFixedSlotIds] = useState<Array<string | null>>([]);
   const [loading, setLoading] = useState(false);
   const [activeFilters, setActiveFilters] = useState<MerchantFilterId[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -807,6 +813,7 @@ export default function FeaturedCategoryGroup({
       const result = await getBusinessesByCategory(query, {
         page: 1,
         pageSize: HOME_MERCHANT_PAGE_SIZE,
+        surface: 'home',
         ...(shuffle ? { shuffleSeed: loadSeed.current } : {}),
       });
       if (cancelled) return;

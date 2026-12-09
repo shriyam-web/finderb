@@ -1200,6 +1200,17 @@ export async function runConsoleAction(userId: string, businessId: string, body:
       });
     case 'markNotificationsRead':
       return markRead(businessId);
+    case 'positioningDesk':
+      return (await import('@/lib/positioningRequests.server')).positioningDesk(businessId);
+    case 'submitPositioning':
+      return (await import('@/lib/positioningRequests.server')).submitPositioningRequest(businessId, {
+        kind: body.kind,
+        categoryId: body.categoryId,
+        surface: body.surface,
+        position: body.position,
+        message: body.message,
+        contactPhone: body.contactPhone,
+      });
     case 'notifications': {
       const business = await loadBusiness(businessId);
       if ('success' in business) return business;

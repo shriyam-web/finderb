@@ -19,6 +19,7 @@ import {
   MerchantFilterTrigger,
 } from './MerchantFilterSheet';
 import { applyFixedSlotOrder } from '../lib/categoryFixedSlots';
+import { SponsoredTag } from './SponsoredTag';
 import {
   fetchHomeCategoryPreview,
   getHomeShelfPool,
@@ -209,6 +210,11 @@ function MerchantCard({
             <Text style={styles.initial}>{merchant.name.slice(0, 1)}</Text>
           </LinearGradient>
         )}
+        {merchant.sponsored ? (
+          <View style={styles.sponsoredTag}>
+            <SponsoredTag />
+          </View>
+        ) : null}
       </View>
       <View collapsable={false}>
       <View
@@ -688,17 +694,23 @@ export function HomeFeaturedGroup({
   const filtersIdle = isDefaultFilters(filters);
 
   const previewMerchants = useMemo(() => {
-    if (filtersIdle) {
-      return applyFixedSlotOrder(shuffleMerchants(merchants, orderSeed), slotIds).slice(0, 8);
-    }
-    const ranked = sortByUserLocation(merchants, {
-      coords: userCoords,
-      city,
-    });
-    return applyFilters(ranked, filters, userCoords).slice(0, 8);
+    const base = filtersIdle
+      ? shuffleMerchants(merchants, orderSeed)
+      : applyFilters(
+          sortByUserLocation(merchants, {
+            coords: userCoords,
+            city,
+          }),
+          filters,
+          userCoords,
+        );
+    return applyFixedSlotOrder(base, slotIds).slice(0, 8);
   }, [city, filters, filtersIdle, merchants, orderSeed, slotIds, userCoords]);
   const roadOrdered = useRoadDistanceOrder(previewMerchants);
-  const visibleMerchants = filters.distance !== 'any' ? roadOrdered : previewMerchants;
+  const visibleMerchants = applyFixedSlotOrder(
+    filters.distance !== 'any' ? roadOrdered : previewMerchants,
+    slotIds,
+  );
 
   const filterMatchCount = useMemo(
     () => applyFilters(merchants, filters, userCoords).length,
@@ -1461,6 +1473,11 @@ const useStyles = createThemedStyles((colors) => ({
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: colors.muted,
+  },
+  sponsoredTag: {
+    position: 'absolute',
+    left: 8,
+    top: 8,
   },
   photoCompact: {
     height: 108,

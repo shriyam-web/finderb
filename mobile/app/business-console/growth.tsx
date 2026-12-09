@@ -7,6 +7,7 @@ import { BadgeLabel } from '../../components/PublicBadgeRow';
 import { LivingFire } from '../../components/LivingFire';
 import { ConsolePage, Panel, createConsoleStyles } from '../../components/console/kit';
 import type { ConsoleOverview } from '../../lib/merchantConsoleApi';
+import { PositioningEnquiry } from '../../components/console/PositioningEnquiry';
 
 type BadgeId = 'verified' | 'best' | 'quickReply' | 'highlyRated' | 'popularMonth' | 'newOnFinderB' | 'trusted';
 
@@ -221,6 +222,7 @@ function GrowthBody({ o }: { o: ConsoleOverview }) {
 
   return (
     <ConsolePage title="Growth opportunity" subtitle="Badges customers see on your public profile" docked>
+      <PositioningEnquiry />
       <Text style={styles.intro}>How these badges help you</Text>
       {CARDS.map((card) => {
         const state = cardState(card.id, o);

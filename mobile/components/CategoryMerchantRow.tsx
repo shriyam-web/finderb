@@ -11,6 +11,7 @@ import { listingThumbUrl, type Merchant } from '../lib/merchants';
 import { ListSignalChips } from './ListSignalChips';
 import { MerchantOfferBanner } from './MerchantOfferBanner';
 import { fonts } from '../constants/typography';
+import { SponsoredTag } from './SponsoredTag';
 import { useTheme } from '../context/ThemeContext';
 import { createThemedStyles } from '../hooks/useThemedStyles';
 
@@ -68,6 +69,11 @@ export function CategoryMerchantRow({
             <Text style={styles.initial}>{merchant.name.slice(0, 1)}</Text>
           </LinearGradient>
         )}
+        {merchant.sponsored ? (
+          <View style={styles.sponsoredTag}>
+            <SponsoredTag />
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.body}>
@@ -177,6 +183,7 @@ const useStyles = createThemedStyles((colors) => ({
     overflow: 'hidden',
     backgroundColor: colors.surfaceSoft,
   },
+  sponsoredTag: { position: 'absolute', left: 4, top: 4 },
   thumb: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
   initial: {
     fontFamily: fonts.semiBold,

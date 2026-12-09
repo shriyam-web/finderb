@@ -54,6 +54,9 @@ export interface Business {
   averageResponse?: string | null;
   /** Chips earned from replies, reviews, popularity, recency, or an admin award. */
   badges?: PublicBadge[];
+  /** True only while this listing is in an active sponsored position for the current surface. */
+  sponsored?: boolean;
+  sponsoredPosition?: number | null;
 }
 
 export interface Category {

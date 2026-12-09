@@ -10,6 +10,7 @@ import BusinessListingImage from '@/components/business/BusinessListingImage';
 import { primaryBusinessCategory } from '@/lib/categoryTree';
 import { getRatingDisplay } from '@/lib/ratingDisplay';
 import { ListingSignalRow } from '@/components/business/ListingSignalRow';
+import SponsoredTag from '@/components/business/SponsoredTag';
 
 interface BusinessCardProps {
   business: Business;
@@ -66,6 +67,11 @@ export default function BusinessCard({
             className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             sizes="(max-width: 640px) 100vw, 50vw"
           />
+          {business.sponsored ? (
+            <div className="absolute left-2 top-2">
+              <SponsoredTag />
+            </div>
+          ) : null}
           {ratingDisplay.rated ? (
             <div className="absolute right-2 top-2 flex items-center gap-0.5 rounded-md border border-stone-200/80 bg-white/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#153551]">
               <Star size={10} className="fill-amber-500 text-amber-500" />
@@ -134,6 +140,11 @@ export default function BusinessCard({
           className="object-cover transition-transform duration-1000 group-hover:scale-105"
           sizes={uniform ? '300px' : '(max-width: 768px) 100vw, 50vw'}
         />
+        {business.sponsored ? (
+          <div className={`absolute z-10 ${compact ? 'left-2 top-2' : 'left-3 top-3'}`}>
+            <SponsoredTag />
+          </div>
+        ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80 group-hover:opacity-60 transition-opacity" />
 
         {ratingDisplay.rated ? (

@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CategoryMerchantRow } from '../../../components/CategoryMerchantRow';
+import { CategoryBannerCarousel } from '../../../components/CategoryBannerCarousel';
 import { CategorySymbol } from '../../../components/CategorySymbol';
 import {
   MerchantFilterSheet,
@@ -28,6 +29,8 @@ import {
   type HomeCategory,
 } from '../../../lib/api';
 import { formatDistanceFromUser, sortByUserLocation } from '../../../lib/geo';
+import { restoreSponsoredPositions } from '../../../lib/categoryFixedSlots';
+import { bannerProfileKey } from '../../../lib/categoryBanners';
 import { goBackOrHome } from '../../../lib/navigation';
 import {
   getHomeBootstrapCache,
@@ -278,9 +281,11 @@ export default function CategoryExpandScreen() {
   );
   const visibleMerchants = useMemo(
     () =>
-      filtersIdle
-        ? orderedMerchants
-        : applyFilters(orderedMerchants, filters, location.coords),
+      restoreSponsoredPositions(
+        filtersIdle
+          ? orderedMerchants
+          : applyFilters(orderedMerchants, filters, location.coords),
+      ),
     [filters, filtersIdle, location.coords, orderedMerchants],
   );
   const filterMatchCount = visibleMerchants.length;
@@ -456,6 +461,13 @@ export default function CategoryExpandScreen() {
             <Text style={styles.listEyebrow} numberOfLines={1}>
               {heading}
             </Text>
+
+            <CategoryBannerCarousel
+              categoryQuery={listingQuery}
+              onOpen={(banner) =>
+                router.push(`/(tabs)/merchant/${bannerProfileKey(banner)}` as Href)
+              }
+            />
 
             {loadingList ? (
               <View style={styles.boot}>

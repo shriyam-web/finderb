@@ -4,7 +4,14 @@ import { getBusinessOpenStatus } from './businessHours';
 import { lookupCityCoords, INDIA_CITY_COORDS } from './cityCoords';
 import { getDistanceKm, sortByUserLocation, type Coords } from './geo';
 import { mapMerchantRow, merchantHasPublicPhoto, rankMerchants, type Merchant } from './merchants';
-import { applyFixedSlotOrder, getCategoryFixedSlotIds } from './categoryFixedSlots';
+import {
+  applyFixedSlotOrder,
+  getCategoryFixedSlotIds,
+  placementIsLive,
+  slotIdsFromPlacements,
+  stampSponsored,
+  type SponsoredPlacementRow,
+} from './categoryFixedSlots';
 import {
   EXACT_CATEGORY_SCORE,
   categoryMatchScore,
@@ -601,19 +608,11 @@ export function getCategoryMerchantPool(categoryQuery: string): Merchant[] | nul
 
 /** Home shelf pool: the short preview, or a full list already loaded for the category page. */
 export function getHomeShelfPool(categoryQuery: string): Merchant[] | null {
-  return (
-    storedMerchantList(categoryQuery, 'preview')?.merchants ??
-    storedMerchantList(categoryQuery, 'full')?.merchants ??
-    null
-  );
+  return storedMerchantList(categoryQuery, 'preview')?.merchants ?? null;
 }
 
 export function getHomeShelfSlotIds(categoryQuery: string): Array<string | null> {
-  return (
-    storedMerchantList(categoryQuery, 'preview')?.slotIds ??
-    storedMerchantList(categoryQuery, 'full')?.slotIds ??
-    []
-  );
+  return storedMerchantList(categoryQuery, 'preview')?.slotIds ?? [];
 }
 
 export function peekHomeShelf(categoryQuery: string): BusinessPage | null {
@@ -801,9 +800,35 @@ export async function fetchSubCategories(
   return result;
 }
 
+async function loadSponsoredSlotIds(
+  categoryQuery: string,
+  surface: 'home' | 'results',
+): Promise<Array<string | null>> {
+  if (!supabase) return [];
+  const asSlug = toCategoryLookupSlug(categoryQuery);
+  const select =
+    'id, fixed_slots, position_1_business_id, position_2_business_id, position_3_business_id';
+  const bySlug = await supabase.from('categories').select(select).eq('slug', asSlug).maybeSingle();
+  const row =
+    bySlug.data ||
+    (await supabase.from('categories').select(select).eq('name', categoryQuery.trim()).maybeSingle())
+      .data;
+  if (!row?.id) return [];
+  const placements = await supabase
+    .from('category_sponsored_placements')
+    .select('position, business_id, active, allow_duplicate, starts_at, expires_at')
+    .eq('category_id', row.id)
+    .eq('surface', surface);
+  if (placements.error) return getCategoryFixedSlotIds(row);
+  const live = ((placements.data ?? []) as SponsoredPlacementRow[]).filter((placement) =>
+    placementIsLive(placement),
+  );
+  return slotIdsFromPlacements(live);
+}
+
 async function loadMerchantList(
   categoryQuery: string,
-  options?: { limit?: number; columns?: string },
+  options?: { limit?: number; columns?: string; surface?: 'home' | 'results' },
 ): Promise<MerchantListResult> {
   if (!isSupabaseConfigured || !supabase) {
     return { merchants: [], error: 'Supabase is not configured' };
@@ -813,33 +838,10 @@ async function loadMerchantList(
     0,
     16,
   );
+  const surface = options?.surface === 'home' ? 'home' : 'results';
   let slotIds: Array<string | null> = [];
-  if (
-    categoryQuery.trim() &&
-    categoryQuery.trim().toLowerCase() !== 'all' &&
-    supabase
-  ) {
-    const asSlug = toCategoryLookupSlug(categoryQuery);
-    const { data: slotRow } =
-      (await supabase
-        .from('categories')
-        .select(
-          'fixed_slots, position_1_business_id, position_2_business_id, position_3_business_id, position_4_business_id, position_5_business_id',
-        )
-        .eq('slug', asSlug)
-        .maybeSingle()) || {};
-    const row =
-      slotRow ||
-      (
-        await supabase
-          .from('categories')
-          .select(
-            'fixed_slots, position_1_business_id, position_2_business_id, position_3_business_id, position_4_business_id, position_5_business_id',
-          )
-          .eq('name', categoryQuery.trim())
-          .maybeSingle()
-      ).data;
-    slotIds = getCategoryFixedSlotIds(row);
+  if (categoryQuery.trim() && categoryQuery.trim().toLowerCase() !== 'all' && supabase) {
+    slotIds = await loadSponsoredSlotIds(categoryQuery, surface);
   }
 
   const preview = options?.columns === MERCHANT_PREVIEW_SELECT;
@@ -871,7 +873,7 @@ async function loadMerchantList(
 
   let rows = (data ?? []) as unknown as Record<string, unknown>[];
   const pinned = slotIds.filter((id): id is string => Boolean(id));
-  if (limit < 400 && pinned.length) {
+  if (pinned.length) {
     const have = new Set(rows.map((row) => String(row.id || '')));
     const missing = pinned.filter((id) => !have.has(id));
     if (missing.length) {
@@ -886,13 +888,15 @@ async function loadMerchantList(
     }
   }
 
-  return {
-    merchants: applyFixedSlotOrder(
-      rows
-        .map((row) => mapMerchantRow(row))
-        .filter(merchantHasPublicPhoto),
+  const mapped = stampSponsored(
+    applyFixedSlotOrder(
+      rows.map((row) => mapMerchantRow(row)).filter(merchantHasPublicPhoto),
       slotIds,
     ),
+    slotIds,
+  );
+  return {
+    merchants: mapped,
     slotIds,
   };
 }
@@ -914,11 +918,13 @@ export async function fetchHomeCategoryPreview(
         const first = await loadMerchantList(categoryQuery, {
           limit: HOME_CATEGORY_PREVIEW_LIMIT,
           columns: MERCHANT_PREVIEW_SELECT,
+          surface: 'home',
         });
         if (!first.error) return first;
         return loadMerchantList(categoryQuery, {
           limit: HOME_CATEGORY_PREVIEW_LIMIT,
           columns: MERCHANT_PREVIEW_SELECT,
+          surface: 'home',
         });
       }),
     Boolean(options?.force),
@@ -941,7 +947,7 @@ export async function fetchBusinessesByCategory(
 
   const result = await merchantListMemo.get(
     key,
-    () => loadMerchantList(categoryQuery),
+    () => loadMerchantList(categoryQuery, { surface: 'results' }),
     Boolean(options?.force),
   );
   if (result.error) merchantListMemo.delete(key);
@@ -1218,7 +1224,50 @@ export async function searchMerchantsByQuery(
       (a, b) => merchantMatchTier(a, required) - merchantMatchTier(b, required),
     );
 
-  return { merchants: ranked.slice(0, limit) };
+  return { merchants: await decorateResultSponsorship(ranked.slice(0, limit), q) };
+}
+
+async function decorateResultSponsorship(merchants: Merchant[], query: string): Promise<Merchant[]> {
+  if (!supabase || !merchants.length) return merchants;
+  const placements = await supabase
+    .from('category_sponsored_placements')
+    .select('category_id, surface, position, business_id, active, allow_duplicate, starts_at, expires_at')
+    .eq('active', true)
+    .eq('surface', 'results')
+    .in('business_id', merchants.map((merchant) => merchant.id));
+  if (placements.error || !placements.data?.length) {
+    return merchants.map((merchant) => ({ ...merchant, sponsored: false, sponsoredPosition: null }));
+  }
+  const live = (
+    placements.data as Array<SponsoredPlacementRow & { category_id?: string; surface?: string }>
+  ).filter((row) => placementIsLive(row));
+  const sponsoredIds = new Set(live.map((row) => String(row.business_id)));
+  let tagged = merchants.map((merchant) => ({
+    ...merchant,
+    sponsored: sponsoredIds.has(merchant.id),
+    sponsoredPosition: null as number | null,
+  }));
+  const categoryIds = [...new Set(live.map((row) => String(row.category_id || '')).filter(Boolean))];
+  const categories = categoryIds.length
+    ? await supabase.from('categories').select('id, name, slug').in('id', categoryIds)
+    : { data: [] as Array<{ id: string; name?: string; slug?: string | null }> };
+  const q = query.trim().toLowerCase();
+  const matched = ((categories.data ?? []) as Array<{ id: string; name?: string; slug?: string | null }>).filter(
+    (category) => {
+      const name = (category.name || '').trim().toLowerCase();
+      const slug = (category.slug || '').trim().toLowerCase();
+      return name.length >= 3 && (name === q || slug === q || name.includes(q) || (name.length >= 4 && q.includes(name)));
+    },
+  );
+  if (matched.length !== 1) return tagged;
+  const slots = slotIdsFromPlacements(
+    live.filter((row) => String(row.category_id || '') === matched[0].id),
+  );
+  tagged = stampSponsored(tagged, slots).map((merchant) => ({
+    ...merchant,
+    sponsored: Boolean(merchant.sponsored) || sponsoredIds.has(merchant.id),
+  }));
+  return applyFixedSlotOrder(tagged, slots);
 }
 
 /** Names that start with, contain, or nearly spell what the user typed. */

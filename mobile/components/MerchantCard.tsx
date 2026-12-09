@@ -6,6 +6,7 @@ import { listingThumbUrl, type Merchant } from '../lib/merchants';
 import { getRatingDisplay, UNRATED_LABEL } from '../lib/ratingDisplay';
 import { RatingBadge } from './RatingBadge';
 import { fonts } from '../constants/typography';
+import { SponsoredTag } from './SponsoredTag';
 import { useTheme } from '../context/ThemeContext';
 import { createThemedStyles } from '../hooks/useThemedStyles';
 
@@ -72,6 +73,12 @@ export function MerchantCard({
             </Text>
           </LinearGradient>
         )}
+
+        {merchant.sponsored ? (
+          <View style={styles.sponsoredTag}>
+            <SponsoredTag />
+          </View>
+        ) : null}
 
         {distanceLabel ? (
           <View style={styles.distancePill}>
@@ -143,6 +150,7 @@ const useStyles = createThemedStyles((colors) => ({
     height: 118,
     backgroundColor: colors.muted,
   },
+  sponsoredTag: { position: 'absolute', left: 8, top: 8 },
   heroSpotlight: { height: 148 },
   heroCompact: { height: 100 },
   image: { width: '100%', height: '100%' },

@@ -33,6 +33,7 @@ import MerchantListingRating from '@/components/business/MerchantListingRating';
 import { VerifiedBusinessName } from '@/components/business/VerifiedMark';
 import { ListingSignalRow } from '@/components/business/ListingSignalRow';
 import BusinessListingImage from '@/components/business/BusinessListingImage';
+import SponsoredTag from '@/components/business/SponsoredTag';
 
 const RESERVED_CATEGORY_SEGMENTS = new Set(['job']);
 
@@ -719,6 +720,11 @@ export default function CategoriesPage({
           className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           sizes="108px"
         />
+        {biz.sponsored ? (
+          <span className="absolute left-1.5 top-1.5">
+            <SponsoredTag />
+          </span>
+        ) : null}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-0.5">
         {subLabel ? (

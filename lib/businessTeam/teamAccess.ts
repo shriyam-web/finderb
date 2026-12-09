@@ -122,6 +122,8 @@ export const CONSOLE_ACTION_ACCESS: Record<
   verifyKyb: { owner: true },
   respondOwnership: { owner: true },
   markNotificationsRead: { tab: 'overview', mode: 'view' },
+  positioningDesk: { tab: 'overview', mode: 'view' },
+  submitPositioning: { tab: 'overview', mode: 'view' },
   promotions: { owner: true },
   createPromotion: { owner: true },
   deletePromotion: { owner: true },
