@@ -164,7 +164,7 @@ export default function SignupScreen() {
           >
             <View style={styles.sheetStack}>
               <View>
-                <Text style={[styles.headline, { fontSize: type.headline, lineHeight: type.headlineLine }]}>Join FinderB</Text>
+                <Text style={[styles.headline, { fontSize: type.headline, lineHeight: type.headlineLine }]}>Sign up on FinderB</Text>
                 <Text style={[styles.subhead, { fontSize: type.subhead, lineHeight: type.subheadLine }]}>
                   Save places, follow offers, and search your city in one tap.
                 </Text>
@@ -252,7 +252,7 @@ export default function SignupScreen() {
 const useStyles = createThemedStyles((colors) => ({
   root: {
     flex: 1,
-    backgroundColor: '#E8F4FF',
+    backgroundColor: '#FFFFFF',
   },
   skipBtn: {
     paddingHorizontal: 4,

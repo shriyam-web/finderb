@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { AuthSkyHeader } from '../components/AuthSkyHeader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FinderBLogo } from '../components/BrandMark';
 import { fonts } from '../constants/typography';
 import { useBottomInset } from '../hooks/useAppSafeArea';
 
@@ -12,14 +13,17 @@ import { useBottomInset } from '../hooks/useAppSafeArea';
  */
 export default function ChooseRoleScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const bottomInset = useBottomInset(20);
 
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
-      <AuthSkyHeader />
-      <View style={[styles.sheet, { paddingBottom: bottomInset }]}>
-        <Text style={styles.kicker}>Welcome</Text>
+      <View style={[styles.sheet, { paddingTop: insets.top + 28, paddingBottom: bottomInset }]}>
+        <View style={styles.brandRow}>
+          <FinderBLogo size={28} />
+          <Text style={styles.word}>FinderB</Text>
+        </View>
         <Text style={styles.title}>How do you want to use FinderB?</Text>
         <Text style={styles.body}>
           Customers discover places nearby. Businesses manage their listing, leads, and reviews.
@@ -31,9 +35,7 @@ export default function ChooseRoleScreen() {
           accessibilityRole="button"
           accessibilityLabel="Continue as a user"
         >
-          <View style={[styles.icon, styles.iconUser]}>
-            <Ionicons name="person" size={22} color="#215481" />
-          </View>
+          <Image source={require('../assets/role-user-3d.jpg')} style={styles.icon} accessibilityIgnoresInvertColors />
           <View style={styles.cardCopy}>
             <Text style={styles.cardTitle}>Continue as a user</Text>
             <Text style={styles.cardBody}>Search businesses, news, jobs, and saved places.</Text>
@@ -47,9 +49,7 @@ export default function ChooseRoleScreen() {
           accessibilityRole="button"
           accessibilityLabel="Continue as a business"
         >
-          <View style={[styles.icon, styles.iconBusiness]}>
-            <Ionicons name="storefront" size={22} color="#9A3412" />
-          </View>
+          <Image source={require('../assets/role-business-3d.jpg')} style={styles.icon} accessibilityIgnoresInvertColors />
           <View style={styles.cardCopy}>
             <Text style={styles.cardTitle}>Continue as a business</Text>
             <Text style={styles.cardBody}>Sign in to your listing or register a new one.</Text>
@@ -62,23 +62,24 @@ export default function ChooseRoleScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F7FB' },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   sheet: {
     flex: 1,
-    marginTop: -28,
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
     paddingHorizontal: 20,
-    paddingTop: 22,
     gap: 12,
   },
-  kicker: {
-    fontFamily: fonts.semiBold,
-    fontSize: 13,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    color: '#E8811E',
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  word: {
+    fontFamily: fonts.extraBold,
+    fontSize: 22,
+    letterSpacing: -0.4,
+    color: '#153551',
   },
   title: {
     fontFamily: fonts.extraBold,
@@ -107,14 +108,10 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.92 },
   icon: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 52,
+    height: 52,
+    borderRadius: 16,
   },
-  iconUser: { backgroundColor: '#E7F1FA' },
-  iconBusiness: { backgroundColor: '#FFEDD5' },
   cardCopy: { flex: 1, gap: 2 },
   cardTitle: {
     fontFamily: fonts.bold,

@@ -28,7 +28,7 @@
     },
     "android": {
       "package": "com.finderb.app",
-      "versionCode": 37,
+      "versionCode": 38,
       "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [

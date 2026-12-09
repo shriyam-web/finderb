@@ -185,10 +185,9 @@ export default function LoginScreen() {
           >
             <View style={styles.sheetStack}>
               <View>
-                <View style={styles.sheetHandle} />
                 <Text style={[styles.headline, { fontSize: type.headline, lineHeight: type.headlineLine }]}>Welcome to FinderB</Text>
                 <Text style={[styles.subhead, { fontSize: type.subhead, lineHeight: type.subheadLine }]}>
-                  Pick up your saved places, reviews, and local searches.
+                  Log back into your account
                 </Text>
               </View>
 
@@ -277,7 +276,7 @@ export default function LoginScreen() {
 const useStyles = createThemedStyles((colors) => ({
   root: {
     flex: 1,
-    backgroundColor: '#E8F4FF',
+    backgroundColor: '#FFFFFF',
   },
   skipBtn: {
     paddingHorizontal: 4,
@@ -351,15 +350,6 @@ const useStyles = createThemedStyles((colors) => ({
   },
   sheetScrollForm: {
     paddingBottom: 160,
-  },
-  sheetHandle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderStrong,
-    marginBottom: 6,
-    opacity: 0.7,
   },
   headline: {
     fontFamily: fonts.extraBold,
