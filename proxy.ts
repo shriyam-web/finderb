@@ -56,6 +56,20 @@ function requireSession(
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
+    .split(',')[0]
+    .trim()
+    .split(':')[0]
+    .toLowerCase();
+  // www must serve Android App Links itself. A redirect of assetlinks.json fails Play's domain check.
+  if (host === 'www.finderb.com' && !pathname.startsWith('/.well-known/')) {
+    const url = request.nextUrl.clone();
+    url.hostname = 'finderb.com';
+    url.protocol = 'https:';
+    url.port = '';
+    return NextResponse.redirect(url, 308);
+  }
+
   const businessHostUrl = businessSubdomainDestination(
     request.headers.get('x-forwarded-host') || request.headers.get('host'),
     pathname,
