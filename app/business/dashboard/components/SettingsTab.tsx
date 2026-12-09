@@ -241,6 +241,7 @@ interface SettingsTabProps {
   handleUpdateProfile: (e: React.FormEvent, patch?: Record<string, unknown>) => Promise<void>;
   handleUploadSuccess: (result: any) => Promise<void>;
   handleSetProfile: (url: string) => Promise<void>;
+  handleReplaceImage?: (oldUrl: string, newUrl: string) => Promise<void>;
   setImageToDelete: (url: string | null) => void;
   setShowDeleteModal: (show: boolean) => void;
   showDeleteModal: boolean;
@@ -266,6 +267,7 @@ export default function SettingsTab({
   handleUpdateProfile,
   handleUploadSuccess,
   handleSetProfile,
+  handleReplaceImage,
   setImageToDelete,
   setShowDeleteModal,
   showDeleteModal,
@@ -742,23 +744,66 @@ export default function SettingsTab({
                       return (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {mediaImages.map((url, index) => (
-                        <div key={`${url}-${index}`} className="relative aspect-square overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
-                          <Image src={url} alt="" fill className="object-cover" sizes="160px" />
-                          <div className="absolute inset-0 flex flex-col justify-end gap-1 bg-gradient-to-t from-black/70 to-transparent p-2 opacity-0 transition-opacity hover:opacity-100">
+                        <div key={`${url}-${index}`} className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                          <div className="relative aspect-square bg-zinc-100">
+                            <Image src={url} alt="" fill className="object-cover" sizes="160px" />
+                            {profilePictureUrl === url ? (
+                              <span className="absolute left-1.5 top-1.5 rounded bg-white/95 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-900">
+                                Cover
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className={`grid border-t border-zinc-200 text-[10px] font-semibold ${photoStore === 's3' ? 'grid-cols-3' : 'grid-cols-2'}`}>
                             <button
                               type="button"
-                              onClick={() => handleSetProfile(url)}
-                              className="rounded bg-white py-1 text-[10px] font-semibold text-zinc-900"
+                              onClick={() => void handleSetProfile(url)}
+                              className="px-1 py-2 text-zinc-800 hover:bg-zinc-50"
                             >
                               {profilePictureUrl === url ? 'Cover' : 'Set cover'}
                             </button>
+                            {photoStore === 's3' ? (
+                            <label className="cursor-pointer border-x border-zinc-200 px-1 py-2 text-center text-zinc-800 hover:bg-zinc-50">
+                              Replace
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="sr-only"
+                                disabled={photoBusy || !handleReplaceImage}
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  event.target.value = '';
+                                  if (!file || !business?.id || !handleReplaceImage) return;
+                                  if (file.size > 5_000_000) {
+                                    setPhotoError('This photo is too large. Choose a smaller one.');
+                                    return;
+                                  }
+                                  setPhotoError('');
+                                  setPhotoBusy(true);
+                                  const reader = new FileReader();
+                                  reader.onload = () => {
+                                    void uploadOwnedBusinessPhoto(String(business.id), String(reader.result || ''))
+                                      .then(async (saved) => {
+                                        if (!saved.success) {
+                                          setPhotoError(saved.error);
+                                          return;
+                                        }
+                                        await handleReplaceImage(url, saved.url);
+                                      })
+                                      .catch(() => setPhotoError('Could not replace the photo. Please try again.'))
+                                      .finally(() => setPhotoBusy(false));
+                                  };
+                                  reader.readAsDataURL(file);
+                                }}
+                              />
+                            </label>
+                            ) : null}
                             <button
                               type="button"
                               onClick={() => {
                                 setImageToDelete(url);
                                 setShowDeleteModal(true);
                               }}
-                              className="rounded bg-rose-600 py-1 text-[10px] font-semibold text-white"
+                              className="px-1 py-2 text-rose-700 hover:bg-rose-50"
                             >
                               Delete
                             </button>

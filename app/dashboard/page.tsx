@@ -23,6 +23,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { getSession, logoutUser } from '@/app/actions/user';
+import { openCurrentUserMerchantPortal } from '@/app/actions/merchantPortal';
 import { getUserNotifications } from '@/app/actions/notifications';
 import { getCategories } from '@/app/actions/category';
 import { getFeaturedBusinesses, getBusinessSummariesByIds } from '@/app/actions/business';
@@ -86,6 +87,17 @@ function DashboardContent() {
       ]);
 
       if (session?.success) {
+        if (session.user?.isBusinessAccount && session.user?.businessId) {
+          const opened = await openCurrentUserMerchantPortal();
+          const businessId = opened.success ? opened.businessId : session.user.businessId;
+          if (opened.twoFactor && opened.ticket) {
+            const params = new URLSearchParams({ ticket: opened.ticket, email: opened.email || '' });
+            router.replace(`/business/login?${params.toString()}`);
+            return;
+          }
+          router.replace(`/business/dashboard?id=${businessId}`);
+          return;
+        }
         if (needsMobileNumber(session.user)) {
           router.replace(verifyMobileHref('/dashboard'));
           return;

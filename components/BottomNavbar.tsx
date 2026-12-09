@@ -16,6 +16,8 @@ type TabItem = {
   icon: LucideIcon;
   center?: boolean;
   avatarUrl?: string | null;
+  /** Business login replaces the Business and Account tabs with one wider tab. */
+  wide?: boolean;
 };
 
 function FinderBAiNavIcon() {
@@ -100,6 +102,7 @@ function BottomNavbarContent() {
   const [businessName, setBusinessName] = useState<string | null>(null);
   const [businessAvatarUrl, setBusinessAvatarUrl] = useState<string | null>(null);
   const [businessId, setBusinessId] = useState<string | null>(null);
+  const [ownsBusiness, setOwnsBusiness] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navShadowId = useId().replace(/:/g, '');
 
@@ -123,36 +126,46 @@ function BottomNavbarContent() {
 
   const checkSession = useCallback(async () => {
     const [userResult, businessResult] = await Promise.all([getSession(), getBusinessSession()]);
+    const user = userResult?.success ? userResult.user : null;
+    const business = businessResult?.success ? businessResult.business : null;
+    const userOwnsBusiness = Boolean(user?.isBusinessAccount && user?.businessId);
 
-    if (userResult?.success && userResult.user) {
-      setUserName(userResult.user.fullName || null);
-      setUserAvatarUrl(
-        typeof userResult.user.avatarUrl === 'string' && userResult.user.avatarUrl.trim()
-          ? userResult.user.avatarUrl
-          : null
+    if (business?.id || userOwnsBusiness) {
+      setOwnsBusiness(true);
+      setUserName(null);
+      setUserAvatarUrl(null);
+      setBusinessId(business?.id || user?.businessId || null);
+      setBusinessName(
+        business?.displayName ||
+          business?.name ||
+          business?.businessName ||
+          user?.businessName ||
+          null,
       );
-      setBusinessName(null);
-      setBusinessAvatarUrl(null);
-      setBusinessId(null);
+      const picture =
+        business?.profilePictureUrl ||
+        business?.image ||
+        business?.images?.[0] ||
+        (userOwnsBusiness ? user?.avatarUrl : null);
+      setBusinessAvatarUrl(typeof picture === 'string' && picture.trim() ? picture : null);
+      return;
+    }
+
+    setOwnsBusiness(false);
+    setBusinessName(null);
+    setBusinessAvatarUrl(null);
+    setBusinessId(null);
+
+    if (user) {
+      setUserName(user.fullName || null);
+      setUserAvatarUrl(
+        typeof user.avatarUrl === 'string' && user.avatarUrl.trim() ? user.avatarUrl : null,
+      );
       return;
     }
 
     setUserName(null);
     setUserAvatarUrl(null);
-
-    if (businessResult?.success && businessResult.business?.id) {
-      const business = businessResult.business;
-      setBusinessName(business.name || business.businessName || null);
-      setBusinessAvatarUrl(
-        business.profilePictureUrl || business.image || business.images?.[0] || null
-      );
-      setBusinessId(business.id);
-      return;
-    }
-
-    setBusinessName(null);
-    setBusinessAvatarUrl(null);
-    setBusinessId(null);
   }, []);
 
   useEffect(() => {
@@ -175,27 +188,44 @@ function BottomNavbarContent() {
     const businessHref = businessId
       ? `/business/dashboard?id=${businessId}`
       : '/business/register';
+    const shared = [
+      { id: 'home' as const, label: 'Home', icon: House, href: '/' },
+      { id: 'categories' as const, label: 'Categories', icon: LayoutGrid, href: '/categories' },
+      { id: 'ai' as const, label: 'FinderB AI', icon: House, href: '/?tab=ai', center: true },
+    ];
+
+    if (ownsBusiness) {
+      return [
+        ...shared,
+        {
+          id: 'business' as const,
+          label: 'My business',
+          icon: Briefcase,
+          href: businessHref,
+          avatarUrl: businessAvatarUrl,
+          wide: true,
+        },
+      ];
+    }
 
     return [
-      { id: 'home', label: 'Home', icon: House, href: '/' },
-      { id: 'categories', label: 'Categories', icon: LayoutGrid, href: '/categories' },
-      { id: 'ai', label: 'FinderB AI', icon: House, href: '/?tab=ai', center: true },
+      ...shared,
       {
-        id: 'business',
+        id: 'business' as const,
         label: businessLabel,
         icon: Briefcase,
         href: businessHref,
         avatarUrl: businessAvatarUrl,
       },
       {
-        id: 'account',
+        id: 'account' as const,
         label: accountLabel,
         icon: User,
         href: accountHref,
         avatarUrl: userAvatarUrl,
       },
     ];
-  }, [userName, userAvatarUrl, businessName, businessAvatarUrl, businessId]);
+  }, [ownsBusiness, userName, userAvatarUrl, businessName, businessAvatarUrl, businessId]);
 
   const isTabActive = (tab: TabItem) => {
     if (tab.center) return isAiActive;
@@ -310,7 +340,9 @@ function BottomNavbarContent() {
                 <Link
                   key={tab.id}
                   href={tab.href}
-                  className="flex h-full flex-col items-center justify-end gap-1"
+                  className={`flex h-full flex-col items-center justify-end gap-1 ${
+                    tab.wide ? 'col-span-2' : ''
+                  }`}
                   title={tab.label}
                 >
                   <NavTabIcon
@@ -320,9 +352,9 @@ function BottomNavbarContent() {
                     label={tab.label}
                   />
                   <span
-                    className={`max-w-[4.25rem] truncate text-[10px] leading-none tracking-tight ${
-                      active ? 'font-medium text-[#215481]' : 'font-normal text-slate-500'
-                    }`}
+                    className={`truncate text-[10px] leading-none tracking-tight ${
+                      tab.wide ? 'max-w-[7rem]' : 'max-w-[4.25rem]'
+                    } ${active ? 'font-medium text-[#215481]' : 'font-normal text-slate-500'}`}
                   >
                     {tab.label}
                   </span>

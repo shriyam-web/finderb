@@ -4,7 +4,10 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { getSafeRedirectPath } from '@/lib/authRedirect';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { confirmBusinessLoginTwoFactor, loginBusiness } from '@/app/actions/business';
+import { markLoginRole } from '@/lib/loginRoleToast';
+import { withLoginRole } from '@/lib/loginRole';
 import UserAuthShell, { UserAuthTrustRow } from '@/components/auth/UserAuthShell';
 import AuthIntentModal from '@/components/auth/AuthIntentModal';
 import SocialAuthButtons from '@/components/auth/SocialAuthButtons';
@@ -12,7 +15,14 @@ import AuthRedirectScreen from '@/components/auth/AuthRedirectScreen';
 import { useAlreadyLoggedInRedirect } from '@/hooks/useAlreadyLoggedInRedirect';
 
 function LoginContent() {
+  const router = useRouter();
   const [socialError, setSocialError] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [ticket, setTicket] = useState('');
+  const [code, setCode] = useState('');
+  const [notice, setNotice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const searchParams = useSearchParams();
   const redirectTo = getSafeRedirectPath(searchParams.get('redirect'));
   const authRedirect = useAlreadyLoggedInRedirect({
@@ -31,6 +41,69 @@ function LoginContent() {
       : searchParams.get('signup') === 'success'
         ? 'Account created. Sign in to continue.'
         : '';
+
+  const openBusiness = (businessId?: string) => {
+    const params = new URLSearchParams();
+    if (businessId) params.set('id', businessId);
+    const qs = params.toString();
+    const destination = withLoginRole(
+      qs ? `/business/dashboard?${qs}` : '/business/dashboard',
+      'business',
+    );
+    markLoginRole('business');
+    window.dispatchEvent(new CustomEvent('finderb-session-change', { detail: { type: 'business' } }));
+    router.refresh();
+    router.replace(destination);
+  };
+
+  const handleBusinessLogin = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!identifier.trim() || !password) {
+      setSocialError('Enter the email or mobile number and password for your business.');
+      return;
+    }
+    setSubmitting(true);
+    setSocialError('');
+    try {
+      const result = await loginBusiness(identifier.trim(), password);
+      if (result.success && result.twoFactorRequired && result.ticket) {
+        setTicket(result.ticket);
+        setNotice(result.message || 'Enter the 6-digit code sent to your email.');
+        return;
+      }
+      if (result.success) {
+        openBusiness(result.businessId);
+        return;
+      }
+      setSocialError(result.error || 'Could not sign in.');
+    } catch {
+      setSocialError('Could not sign in. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBusinessCode = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!ticket || code.trim().length < 6) {
+      setSocialError('Enter the 6-digit code from your email.');
+      return;
+    }
+    setSubmitting(true);
+    setSocialError('');
+    try {
+      const result = await confirmBusinessLoginTwoFactor(ticket, code.trim());
+      if (result.success) {
+        openBusiness(result.businessId);
+        return;
+      }
+      setSocialError(result.error || 'That code did not work.');
+    } catch {
+      setSocialError('Could not confirm the code. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   if (authRedirect.status === 'checking') {
     return <LoginFallback />;
@@ -101,6 +174,59 @@ function LoginContent() {
       )}
 
       <SocialAuthButtons mode="login" redirectPath={redirectTo} onError={setSocialError} />
+
+      <div className="my-5 flex items-center gap-3 text-[11px] font-medium uppercase tracking-wide text-slate-400">
+        <span className="h-px flex-1 bg-slate-200" />
+        Business email or mobile
+        <span className="h-px flex-1 bg-slate-200" />
+      </div>
+
+      {notice ? <p className="mb-3 text-sm text-slate-600">{notice}</p> : null}
+
+      {ticket ? (
+        <form onSubmit={handleBusinessCode} className="space-y-3">
+          <input
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="6-digit code"
+            className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-[#215481]"
+          />
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-xl bg-[#215481] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {submitting ? 'Checking…' : 'Open my business'}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={handleBusinessLogin} className="space-y-3">
+          <input
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            autoComplete="username"
+            placeholder="Work email or mobile number"
+            className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-[#215481]"
+          />
+          <input
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            type="password"
+            autoComplete="current-password"
+            placeholder="Password"
+            className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-[#215481]"
+          />
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-xl bg-[#0f273b] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {submitting ? 'Signing in…' : 'Open my business'}
+          </button>
+        </form>
+      )}
 
       <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
         By continuing, you agree to FinderB&apos;s{' '}

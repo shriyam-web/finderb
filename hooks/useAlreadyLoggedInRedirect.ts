@@ -42,6 +42,16 @@ export function useAlreadyLoggedInRedirect(
           const result = await getSession();
           if (cancelled) return;
 
+          if (result?.success && result.user?.isBusinessAccount && result.user?.businessId) {
+            const path = `/business/dashboard?id=${result.user.businessId}`;
+            setState({
+              status: 'redirecting',
+              message: message ?? "You're already logged in. Opening your business…",
+            });
+            timer = setTimeout(() => router.replace(path), delayMs);
+            return;
+          }
+
           if (result?.success) {
             const path = redirectTo ?? '/dashboard';
             setState({

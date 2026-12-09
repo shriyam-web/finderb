@@ -61,6 +61,8 @@ import ProfileIncompleteBanner from './components/ProfileIncompleteBanner';
 import ReviewsTab from './components/ReviewsTab';
 import { getMerchantNotifications, markMerchantNotificationsRead } from '@/app/actions/merchantNotifications';
 import { ownershipDetailsHold } from '@/app/actions/ownershipRequest';
+import { openCurrentUserMerchantPortal } from '@/app/actions/merchantPortal';
+import BusinessAppPrompt from './components/BusinessAppPrompt';
 import { merchantNotificationCta } from '@/lib/merchantNotificationCta';
 import { broadcastTargetsMerchants } from '@/lib/broadcastAudience';
 import { getMerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
@@ -309,12 +311,26 @@ function DashboardContent() {
           profileQrLink: resBusiness.profileQrLink || '',
         });
       } else {
+        const opened = await openCurrentUserMerchantPortal();
+        if (opened.success) {
+          if (searchParams.get('portal') === '1') {
+            router.push('/business/login');
+            return;
+          }
+          window.location.assign(`/business/dashboard?id=${opened.businessId}&portal=1`);
+          return;
+        }
+        if (opened.twoFactor && opened.ticket) {
+          const params = new URLSearchParams({ ticket: opened.ticket, email: opened.email || '' });
+          router.push(`/business/login?${params.toString()}`);
+          return;
+        }
         router.push('/business/login');
       }
       setLoading(false);
     };
     fetchBusiness();
-  }, [router]);
+  }, [router, searchParams]);
 
   // Reset idle timer on real activity; poll only to detect expiry.
   useEffect(() => {
@@ -599,6 +615,27 @@ function DashboardContent() {
           alert('Failed to update business images: ' + res.error);
         }
       }
+    }
+  };
+
+  const handleReplaceImage = async (oldUrl: string, newUrl: string) => {
+    const updatedImages = images.map((url) => (url === oldUrl ? newUrl : url));
+    const newProfilePic = profilePictureUrl === oldUrl ? newUrl : profilePictureUrl;
+    const prevImages = [...images];
+    const prevProfile = profilePictureUrl;
+    setImages(updatedImages);
+    setprofilePictureUrl(newProfilePic);
+    if (!businessId) return;
+    setUpdating(true);
+    const res = await updateBusinessImages(businessId, updatedImages, newProfilePic || undefined);
+    setUpdating(false);
+    if (res.success) {
+      setSuccessMessage('Photo updated');
+      setTimeout(() => setSuccessMessage(null), 3000);
+    } else {
+      setImages(prevImages);
+      setprofilePictureUrl(prevProfile);
+      alert(res.error || 'Could not update that photo.');
     }
   };
 
@@ -1278,6 +1315,7 @@ function DashboardContent() {
             handleUpdateProfile={handleUpdateProfile}
             handleUploadSuccess={handleUploadSuccess}
             handleSetProfile={handleSetProfile}
+            handleReplaceImage={handleReplaceImage}
             setImageToDelete={setImageToDelete}
             setShowDeleteModal={setShowDeleteModal}
             showDeleteModal={showDeleteModal}
@@ -1293,6 +1331,7 @@ function DashboardContent() {
           />
           </DashboardTabShell>
         )}
+        {!supportSession && businessId ? <BusinessAppPrompt /> : null}
         <MerchantSupportFab />
         <OfflineNotice />
       </main>
