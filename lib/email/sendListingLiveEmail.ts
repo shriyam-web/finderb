@@ -37,11 +37,11 @@ export async function sendListingLiveEmail(
     ...paragraphs,
     '',
     'The FinderB app',
-    'Download it from Google Play to update your page and reply when a customer writes.',
+    'Download it from Google Play to update your page, reply to customers, and see your leads.',
     params.appUrl,
     '',
     'Choosing a plan',
-    'A paid plan puts you further forward in search. Open the link in your browser. The app cannot take this payment.',
+    'A paid plan puts you further forward in search.',
     params.payUrl,
     '',
     `${params.primaryLabel}: ${params.primaryUrl}`,
@@ -75,13 +75,13 @@ export async function sendListingLiveEmail(
             <td style="padding:24px;">
               ${paragraphHtml}
               <p style="margin:0 0 6px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#8a7b68;">The FinderB app</p>
-              <p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:#5f564a;">Download it from Google Play to update your page and reply when a customer writes.</p>
+              <p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:#5f564a;">Download it from Google Play to update your page, reply to customers, and see your leads.</p>
               <a href="${escapeHtml(params.appUrl)}"
                  style="display:inline-block;background:#153551;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 18px;border-radius:999px;">
                 Get the app
               </a>
               <p style="margin:18px 0 6px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#8a7b68;">Choosing a plan</p>
-              <p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:#5f564a;">A paid plan puts you further forward in search. Open this in your browser. The app cannot take the payment.</p>
+              <p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:#5f564a;">A paid plan puts you further forward in search.</p>
               <a href="${escapeHtml(params.payUrl)}"
                  style="display:inline-block;background:#ffffff;color:#153551;border:1px solid #153551;text-decoration:none;font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;">
                 Pay for a plan

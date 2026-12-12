@@ -6,6 +6,7 @@ import {
   getWhatsAppCloudConfig,
   WHATSAPP_LISTING_LIVE_TEMPLATE,
   WHATSAPP_LISTING_LIVE_TEMPLATE_V3,
+  WHATSAPP_LISTING_LIVE_TEMPLATE_V4,
 } from '@/lib/whatsapp/cloudConfig';
 
 export type ListingLiveWhatsAppParams = {
@@ -98,11 +99,19 @@ export async function sendListingLiveWhatsApp(
 
   const sent = await postTemplate({
     to,
-    name: WHATSAPP_LISTING_LIVE_TEMPLATE_V3,
+    name: WHATSAPP_LISTING_LIVE_TEMPLATE_V4,
     body: [owner, business, nextStep],
     paySuffix,
   });
   if (sent) return true;
+
+  const previous = await postTemplate({
+    to,
+    name: WHATSAPP_LISTING_LIVE_TEMPLATE_V3,
+    body: [owner, business, nextStep],
+    paySuffix,
+  });
+  if (previous) return true;
 
   return postTemplate({
     to,

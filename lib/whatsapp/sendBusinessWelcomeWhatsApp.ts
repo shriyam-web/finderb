@@ -6,6 +6,7 @@ import {
   getWhatsAppCloudConfig,
   WHATSAPP_BUSINESS_WELCOME_TEMPLATE,
   WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V2,
+  WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V3,
 } from '@/lib/whatsapp/cloudConfig';
 
 export type BusinessWelcomeWhatsAppParams = {
@@ -97,11 +98,19 @@ export async function sendBusinessWelcomeWhatsApp(
 
   const sent = await postTemplate({
     to,
-    name: WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V2,
+    name: WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V3,
     body: [owner, business, registration],
     paySuffix,
   });
   if (sent) return true;
+
+  const previous = await postTemplate({
+    to,
+    name: WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V2,
+    body: [owner, business, registration],
+    paySuffix,
+  });
+  if (previous) return true;
 
   return postTemplate({
     to,

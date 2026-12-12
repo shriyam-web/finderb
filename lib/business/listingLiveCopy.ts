@@ -92,7 +92,7 @@ export function buildListingLiveCopy(facts: ListingLiveFacts): ListingLiveCopy {
 
   if (needsPlan) {
     paragraphs.push(
-      `You are still on the free listing, which is a perfectly good start. When you want more people to see ${business}, choose a plan on the FinderB website. Payment stays in the browser, because the app cannot take it.`,
+      `You are still on the free listing, which is a perfectly good start. When you want more people to see ${business}, choose a plan and we will put you further forward.`,
     );
   }
 
@@ -106,7 +106,7 @@ export function buildListingLiveCopy(facts: ListingLiveFacts): ListingLiveCopy {
     );
   } else {
     paragraphs.push(
-      'We are glad you are with FinderB. Open the app when you have a minute, and reply to people quickly. That is what turns a live listing into regular work.',
+      'We are glad you are with FinderB. Open the app to see your leads and reply to people quickly. That is what turns a live listing into regular work.',
     );
   }
 

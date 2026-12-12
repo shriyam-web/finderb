@@ -46,12 +46,11 @@ export async function sendBusinessWelcomeEmail(
     'Your listing is registered. Our team will review it, and once it is approved, people nearby can find you.',
     '',
     'Download the FinderB app',
-    'The app is on Google Play. Use it to add photos, update your page, and reply when a customer reaches out.',
+    'The app is on Google Play. Use it to add photos, update your page, reply to customers, and see your leads in one place.',
     appUrl,
     '',
     'How to choose a plan',
     `Starter is free: your name, address, phone, up to 3 photos, and a place in search. When you want customers to notice you first, Growth is ₹${offer}/month during the Founder's Launch Wave, instead of ₹${retail}.`,
-    'Open the link below in your browser to pay. The FinderB app cannot take plan payments, so keep this step on the website.',
     payUrl,
     '',
     'With care,',
@@ -102,7 +101,7 @@ export async function sendBusinessWelcomeEmail(
                 <tr>
                   <td style="padding:16px 18px;font-family:${font};">
                     <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">The FinderB app</p>
-                    <p style="margin:6px 0 0;font-size:15px;line-height:1.55;color:#153551;">It is on Google Play. Add photos, update your page, and reply when a customer reaches out. That is the easiest way to look after the listing from your phone.</p>
+                    <p style="margin:6px 0 0;font-size:15px;line-height:1.55;color:#153551;">It is on Google Play. Add photos, update your page, reply to customers, and see your leads in one place.</p>
                     <p style="margin:14px 0 0;">
                       <a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:11px 18px;background:#153551;color:#ffffff;font-family:${font};font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;">Get the app</a>
                     </p>
@@ -118,7 +117,6 @@ export async function sendBusinessWelcomeEmail(
                   <td style="padding:16px 18px;font-family:${font};">
                     <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">How to choose a plan</p>
                     <p style="margin:6px 0 0;font-size:15px;line-height:1.55;color:#153551;">Starter is free: your name, address, phone, up to 3 photos, and a place in search. When you want customers to notice you first, Growth is <strong>₹${offer}/month</strong> during the Founder's Launch Wave, instead of ₹${retail}.</p>
-                    <p style="margin:10px 0 0;font-size:14px;line-height:1.55;color:#4b5563;">Open the button below in your browser. The FinderB app cannot take plan payments, so this step stays on the website.</p>
                     <p style="margin:14px 0 0;">
                       <a href="${escapeHtml(payUrl)}" style="display:inline-block;padding:11px 18px;background:#ffffff;color:#153551;border:1px solid #153551;font-family:${font};font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;">Pay for a plan</a>
                     </p>

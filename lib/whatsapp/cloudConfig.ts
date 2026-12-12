@@ -20,6 +20,8 @@ export const WHATSAPP_BUSINESS_WELCOME_TEMPLATE = 'finderb_business_welcome';
  * Buttons: Get the app (Play Store), Pay for a plan (https://finderb.com/pay/{{1}}).
  */
 export const WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V2 = 'finderb_business_welcome_v2';
+/** Celebration copy: app leads, no payment-limitation line. {{1}} owner, {{2}} business, {{3}} registration number. */
+export const WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V3 = 'finderb_business_welcome_v3';
 /**
  * Utility template sent when admin approves a listing, even hours later.
  * Header: "You're live on FinderB"
@@ -28,6 +30,8 @@ export const WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V2 = 'finderb_business_welcome_v
  */
 export const WHATSAPP_LISTING_LIVE_TEMPLATE = 'finderb_listing_live_v2';
 export const WHATSAPP_LISTING_LIVE_TEMPLATE_V3 = 'finderb_listing_live_v3';
+/** Celebration copy: see leads in the app. {{1}} owner, {{2}} business, {{3}} one short next step. */
+export const WHATSAPP_LISTING_LIVE_TEMPLATE_V4 = 'finderb_listing_live_v4';
 
 export type WhatsAppOtpButton = 'url' | 'copy_code' | 'none';
 
