@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { getPositioningDesk, sendPositioningEnquiry } from '@/app/actions/positioning';
+import GrowthBadgeGuide from '@/components/business/GrowthBadgeGuide';
 import { formatIstShortStamp } from '@/lib/formatDateTime';
 
 type Kind = 'ranking' | 'banner';
@@ -96,9 +97,11 @@ export default function GrowthOpportunities({ businessId }: { businessId: string
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-slate-900">Growth opportunities</h1>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-          Paid placements put your business in front of people already browsing FinderB. Send an enquiry and the FinderB team will confirm availability, the category, and the price before anything goes live.
+          Badges on your public profile show customers why this shop is worth a call. Paid placements are separate: send an enquiry and FinderB confirms the category and the price before anything goes live.
         </p>
       </div>
+
+      <GrowthBadgeGuide businessId={businessId} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">

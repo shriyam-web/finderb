@@ -36,6 +36,7 @@ import {
 } from '../../lib/api';
 import { getBusinessOpenStatus } from '../../lib/businessHours';
 import { compareText } from '../../lib/compareText';
+import { restoreSponsoredPositions } from '../../lib/categoryFixedSlots';
 import { formatDistanceFromUser, sortByUserLocation } from '../../lib/geo';
 import type { Merchant } from '../../lib/merchants';
 import { resolveMerchantSlug } from '../../lib/merchants';
@@ -393,7 +394,7 @@ export default function CategoriesScreen() {
         const cmp = compareText(a.name, b.name);
         return sortOrder === 'asc' ? cmp : -cmp;
       });
-      return list;
+      return restoreSponsoredPositions(list);
     }
 
     // Default + nearest: prefer selected city, then distance from user.
@@ -411,7 +412,7 @@ export default function CategoriesScreen() {
           return 0;
         });
       }
-      return list;
+      return restoreSponsoredPositions(list);
     }
 
     list.sort((a, b) => {
@@ -421,7 +422,7 @@ export default function CategoriesScreen() {
       return (b.rating ?? 0) - (a.rating ?? 0);
     });
 
-    return list;
+    return restoreSponsoredPositions(list);
   }, [merchants, filters, sortOrder, location.coords, location.city]);
 
   const toggleFilter = (key: FilterKey) => {

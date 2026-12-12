@@ -70,7 +70,7 @@ function PricingPageContent() {
       )}
 
       {isRechargeFlow && (
-        <div className="border-b border-[#e8dfd4]/80 bg-[#fff9ed]">
+        <div className="pricing-recharge-strip border-b border-[#e8dfd4]/80 bg-[#fff9ed]">
           <MerchantAuthMain className="py-3">
             <p className="text-center text-sm font-semibold text-[#153551]">
               Choose a plan to activate Pro and unlock lead contacts.

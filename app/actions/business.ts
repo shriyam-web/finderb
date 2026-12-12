@@ -319,6 +319,7 @@ export async function registerBusiness(formData: any) {
             ownerName: normalized.fullName,
             businessName: welcomeName,
             city: normalized.city,
+            businessId: String(businessWithSlug.id),
           });
         } catch (welcomeError) {
           console.error('[REGISTER] welcome email failed', welcomeError);
@@ -329,11 +330,12 @@ export async function registerBusiness(formData: any) {
           const { sendBusinessWelcomeWhatsApp } = await import(
             '@/lib/whatsapp/sendBusinessWelcomeWhatsApp'
           );
+          const { appAndWebPayLine } = await import('@/lib/merchantOutboundLinks');
           await sendBusinessWelcomeWhatsApp({
             mobile: normalized.mobile,
             ownerName: normalized.fullName,
             businessName: welcomeName,
-            registrationNumber: regNo,
+            registrationNumber: `${regNo}. ${appAndWebPayLine(String(businessWithSlug.id))}`,
           });
         } catch (welcomeError) {
           console.error('[REGISTER] welcome WhatsApp failed', welcomeError);

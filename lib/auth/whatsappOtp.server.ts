@@ -16,7 +16,8 @@ import {
 import {
   getSafeRedirectPath,
   isMerchantPortalPath,
-  MERCHANT_HOME_PATH,
+  isWebPayPath,
+  merchantContinueUrl,
 } from '@/lib/authRedirect';
 import { withLoginRole } from '@/lib/loginRole';
 import {
@@ -331,7 +332,9 @@ export async function completeWhatsAppLogin(input: {
         return { success: false, error: linked.error || 'Could not email the sign-in code.' };
       }
       const params = new URLSearchParams({ ticket: linked.ticket, email: linked.email || '' });
-      return { success: true, redirectUrl: `/business/login?${params.toString()}` };
+      const loginPath = isWebPayPath(redirectPath) ? '/pay/login' : '/business/login';
+      if (isWebPayPath(redirectPath)) params.set('redirect', redirectPath);
+      return { success: true, redirectUrl: `${loginPath}?${params.toString()}` };
     }
     if (merchantLogin && !linked) {
       return {
@@ -341,7 +344,7 @@ export async function completeWhatsAppLogin(input: {
       };
     }
     if (linked && (merchantLogin || redirectPath === '/dashboard')) {
-      return { success: true, redirectUrl: withLoginRole(MERCHANT_HOME_PATH, 'business') };
+      return { success: true, redirectUrl: withLoginRole(merchantContinueUrl(redirectPath), 'business') };
     }
     const redirectUrl = established.isNewUser
       ? `${redirectPath}${redirectPath.includes('?') ? '&' : '?'}welcome=1`

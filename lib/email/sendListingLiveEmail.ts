@@ -9,6 +9,8 @@ export type ListingLiveEmailParams = {
   dashboardUrl: string;
   primaryLabel: string;
   primaryUrl: string;
+  appUrl: string;
+  payUrl: string;
 };
 
 /**
@@ -35,6 +37,8 @@ export async function sendListingLiveEmail(
     ...paragraphs,
     '',
     `${params.primaryLabel}: ${params.primaryUrl}`,
+    `Get the FinderB app: ${params.appUrl}`,
+    `Pay for a plan in your browser: ${params.payUrl}`,
     `View your live listing: ${params.profileUrl}`,
     `Merchant dashboard: ${params.dashboardUrl}`,
     '',
@@ -69,10 +73,15 @@ export async function sendListingLiveEmail(
                  style="display:inline-block;background:#153551;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 18px;border-radius:999px;">
                 ${escapeHtml(params.primaryLabel)}
               </a>
-              <p style="margin:16px 0 0;font-size:13px;color:#6b6155;">
-                <a href="${escapeHtml(params.profileUrl)}" style="color:#153551;font-weight:600;">View ${escapeHtml(name)}</a>
+              <p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#6b6155;">
+                <a href="${escapeHtml(params.appUrl)}" style="color:#153551;font-weight:600;">Get the FinderB app</a>
                 ·
-                <a href="${escapeHtml(params.dashboardUrl)}" style="color:#153551;font-weight:600;">Open your dashboard</a>
+                <a href="${escapeHtml(params.payUrl)}" style="color:#153551;font-weight:600;">Pay for a plan</a>
+                ·
+                <a href="${escapeHtml(params.profileUrl)}" style="color:#153551;font-weight:600;">View ${escapeHtml(name)}</a>
+              </p>
+              <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#8a7b68;">
+                Plan payment opens in the browser. The FinderB app does not take payments.
               </p>
             </td>
           </tr>

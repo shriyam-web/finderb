@@ -3,7 +3,8 @@ import { enforceRateLimit } from '@/lib/security/enforceRateLimit.server';
 import {
   getSafeRedirectPath,
   isMerchantPortalPath,
-  MERCHANT_HOME_PATH,
+  isWebPayPath,
+  merchantContinueUrl,
 } from '@/lib/authRedirect';
 import { withLoginRole } from '@/lib/loginRole';
 import { mobileAuthSuccessForUserId } from '@/lib/auth/mobileAuth.server';
@@ -76,9 +77,11 @@ export async function GET(request: Request) {
           });
         }
         const params = new URLSearchParams({ ticket: linked.ticket, email: linked.email || '' });
+        const loginPath = isWebPayPath(redirectPath) ? '/pay/login' : '/business/login';
+        if (isWebPayPath(redirectPath)) params.set('redirect', redirectPath);
         return NextResponse.json({
           status: 'completed',
-          redirectUrl: `/business/login?${params.toString()}`,
+          redirectUrl: `${loginPath}?${params.toString()}`,
         });
       }
       if (merchantLogin && !linked) {
@@ -92,7 +95,7 @@ export async function GET(request: Request) {
       if (linked && (merchantLogin || redirectPath === '/dashboard')) {
         return NextResponse.json({
           status: 'completed',
-          redirectUrl: withLoginRole(MERCHANT_HOME_PATH, 'business'),
+          redirectUrl: withLoginRole(merchantContinueUrl(redirectPath), 'business'),
           isNewUser: Boolean(record.isNewUser),
         });
       }

@@ -16,6 +16,7 @@ import { revalidateBusinessProfilePaths } from '@/lib/businessRevalidation';
 import { getBusinessProfilePath } from '@/lib/businessSlug';
 import { queueIndexNow } from '@/lib/indexNow.server';
 import { SITE_ORIGIN } from '@/lib/siteSeo';
+import { appAndWebPayLine, merchantWebPayUrl, PLAY_STORE_URL } from '@/lib/merchantOutboundLinks';
 
 export type NotifyListingLiveResult = {
   success: boolean;
@@ -140,11 +141,11 @@ export async function notifyListingLive(
   const dashboardUrl = `${SITE_ORIGIN}/business/dashboard`;
   const verifyWebUrl = `${dashboardUrl}?tab=settings`;
   const verifyAppUrl = `${dashboardUrl}?tab=account`;
-  const planUrl = `${dashboardUrl}?tab=subscription`;
+  const payUrl = merchantWebPayUrl(String(business.id));
   const needsVerify = copy.needsEmail || copy.needsPhone;
-  const primaryUrl = needsVerify ? verifyWebUrl : copy.needsPlan ? planUrl : profileUrl;
-  const primaryLabel = needsVerify ? 'Verify email and phone' : copy.needsPlan ? 'Choose a plan' : 'View live listing';
-  const pushUrl = needsVerify ? verifyAppUrl : copy.needsPlan ? planUrl : profileUrl;
+  const primaryUrl = needsVerify ? verifyWebUrl : copy.needsPlan ? payUrl : profileUrl;
+  const primaryLabel = needsVerify ? 'Verify email and phone' : copy.needsPlan ? 'Pay for a plan' : 'View live listing';
+  const pushUrl = needsVerify ? verifyAppUrl : copy.needsPlan ? `${dashboardUrl}?tab=subscription` : profileUrl;
 
   const phone = [business.whatsappNumber, business.mobile, business.owner_mobile, business.publicPhone]
     .map((value) => extractIndianMobileDigits(text(value)))
@@ -183,6 +184,8 @@ export async function notifyListingLive(
       dashboardUrl,
       primaryLabel,
       primaryUrl,
+      appUrl: PLAY_STORE_URL,
+      payUrl,
     });
   }
 
@@ -192,7 +195,7 @@ export async function notifyListingLive(
       mobile: phone,
       ownerName: ownerName || businessName,
       businessName,
-      nextStep: copy.whatsappNext,
+      nextStep: `${copy.whatsappNext} ${appAndWebPayLine(String(business.id))}`,
     });
   }
 

@@ -135,6 +135,12 @@ const nextConfig: NextConfig = {
       './node_modules/@img/sharp-libvips-linux-x64/**/*',
     ],
   },
+  async rewrites() {
+    return [
+      { source: '/pay/login', destination: '/business/login' },
+      { source: '/pay/:id', destination: '/business/payment/:id' },
+    ];
+  },
   async redirects() {
     return [
       {

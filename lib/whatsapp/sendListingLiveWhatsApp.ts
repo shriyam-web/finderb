@@ -14,7 +14,7 @@ export type ListingLiveWhatsAppParams = {
 };
 
 /** Template parameters may not contain newlines, tabs or runs of spaces. */
-function templateText(value: string, fallback: string, max = 300) {
+function templateText(value: string, fallback: string, max = 600) {
   const clean = value.replace(/\s+/g, ' ').trim().slice(0, max);
   return clean || fallback;
 }

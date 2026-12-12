@@ -21,6 +21,7 @@ import {
   hasCompletedBusinessOnboarding,
   markNewBusinessOnboarding,
 } from '@/lib/businessOnboarding';
+import { getSafeRedirectPath, isWebPayPath } from '@/lib/authRedirect';
 import { markLoginRole } from '@/lib/loginRoleToast';
 import { withLoginRole } from '@/lib/loginRole';
 
@@ -48,7 +49,16 @@ export default function BusinessLoginPage() {
   const [suggestedLoginPath, setSuggestedLoginPath] = useState('');
   const router = useRouter();
   const searchParams = useSearchParams();
-  const authRedirect = useAlreadyLoggedInRedirect({ kind: 'business' });
+  const requestedPayPath = isWebPayPath(getSafeRedirectPath(searchParams.get('redirect'), ''))
+    ? getSafeRedirectPath(searchParams.get('redirect'), '')
+    : '';
+  const authRedirect = useAlreadyLoggedInRedirect({
+    kind: 'business',
+    redirectTo: requestedPayPath || undefined,
+    message: requestedPayPath
+      ? "You're already signed in. Opening payment in the browser…"
+      : undefined,
+  });
 
   useEffect(() => {
     const fromQuery = supportLoginErrorMessage(searchParams.get('error') || '');
@@ -97,7 +107,7 @@ export default function BusinessLoginPage() {
 
         const qs = params.toString();
         const destination = withLoginRole(
-          qs ? `/business/dashboard?${qs}` : '/business/dashboard',
+          requestedPayPath || (qs ? `/business/dashboard?${qs}` : '/business/dashboard'),
           'business',
         );
 
@@ -144,7 +154,7 @@ export default function BusinessLoginPage() {
       }
       const qs = params.toString();
       const destination = withLoginRole(
-        qs ? `/business/dashboard?${qs}` : '/business/dashboard',
+        requestedPayPath || (qs ? `/business/dashboard?${qs}` : '/business/dashboard'),
         'business',
       );
       if (typeof window !== 'undefined') {
@@ -220,7 +230,7 @@ export default function BusinessLoginPage() {
                 <MerchantAuthFormBody>
                   <SocialAuthButtons
                     mode="login"
-                    redirectPath="/business/dashboard"
+                    redirectPath={requestedPayPath || '/business/dashboard'}
                     onError={setError}
                   />
                   <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">

@@ -499,13 +499,35 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   padding-top: 0;
 }
 
-.pricing-page .pricing-hero .merchant-auth-main {
-  padding-top: 5.5rem;
+.pricing-page .pricing-hero .merchant-auth-main,
+.pricing-page .pricing-checkout .merchant-auth-main {
+  padding-top: 6.25rem;
+}
+
+/* The plan strip sits under a transparent navbar. Margin keeps the bar itself below the bar, not painted behind it. */
+.pricing-page .pricing-recharge-strip {
+  margin-top: 6.25rem;
+  padding: 0.7rem 0;
 }
 
 @media (min-width: 640px) {
-  .pricing-page .pricing-hero .merchant-auth-main {
-    padding-top: 6rem;
+  .pricing-page .pricing-hero .merchant-auth-main,
+  .pricing-page .pricing-checkout .merchant-auth-main {
+    padding-top: 7.25rem;
+  }
+
+  .pricing-page .pricing-recharge-strip {
+    margin-top: 7.25rem;
+  }
+}
+
+.pricing-page .pricing-recharge-strip + .pricing-hero .merchant-auth-main {
+  padding-top: 1.75rem;
+}
+
+@media (min-width: 640px) {
+  .pricing-page .pricing-recharge-strip + .pricing-hero .merchant-auth-main {
+    padding-top: 2rem;
   }
 }
 

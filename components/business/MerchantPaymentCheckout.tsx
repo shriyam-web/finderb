@@ -163,7 +163,7 @@ export function MerchantPaymentSuccess({
 }) {
   return (
     <div className="pricing-page min-h-screen">
-      <section className="relative overflow-hidden border-b border-[#e8dfd4]/90">
+      <section className="pricing-checkout relative overflow-hidden border-b border-[#e8dfd4]/90">
         <div className="register-hero-bg pointer-events-none absolute inset-0" aria-hidden />
         <MerchantAuthMain className="relative z-10 flex min-h-[70vh] flex-col items-center justify-center py-20 text-center">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 shadow-[0_20px_50px_-20px_rgba(16,185,129,0.5)]">
@@ -219,7 +219,7 @@ export default function MerchantPaymentCheckout({
   return (
     <div className="pricing-page min-h-screen">
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-[#e8dfd4]/90">
+      <section className="pricing-checkout relative overflow-hidden border-b border-[#e8dfd4]/90">
         <div className="register-hero-bg pointer-events-none absolute inset-0" aria-hidden />
         <div
           className="pricing-hero-grid pointer-events-none absolute inset-0 opacity-[0.35]"

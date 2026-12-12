@@ -2,12 +2,14 @@ import 'server-only';
 
 import { GROWTH_PRO_HIGHLIGHTS } from '@/lib/pricing/growthPro';
 import { getSiteConfig } from '@/lib/siteConfig';
+import { merchantWebPayUrl, PLAY_STORE_URL } from '@/lib/merchantOutboundLinks';
 
 export type BusinessWelcomeEmailParams = {
   to: string;
   ownerName: string;
   businessName: string;
   city?: string;
+  businessId: string;
 };
 
 /**
@@ -30,7 +32,8 @@ export async function sendBusinessWelcomeEmail(
   const city = params.city?.trim();
   const place = city ? `${business} in ${city}` : business;
   const font = 'Arial, Helvetica, sans-serif';
-  const upgradeUrl = 'https://finderb.com/business/dashboard';
+  const payUrl = merchantWebPayUrl(params.businessId);
+  const appUrl = PLAY_STORE_URL;
   const highlights = GROWTH_PRO_HIGHLIGHTS.map((item) => `${item.title}. ${item.desc}`);
   const pricing = (await getSiteConfig()).pricing;
   const GROWTH_PRO_OFFER_MONTHLY = pricing.growthMonthly;
@@ -50,7 +53,8 @@ export async function sendBusinessWelcomeEmail(
     '',
     ...highlights.map((line) => `- ${line}`),
     '',
-    `Upgrade from your dashboard: ${upgradeUrl}`,
+    `Get the FinderB app: ${appUrl}`,
+    `Pay for a plan in your browser (this stays on the website, not in the app): ${payUrl}`,
     '',
     'With care,',
     'The FinderB team',
@@ -130,7 +134,9 @@ export async function sendBusinessWelcomeEmail(
           </tr>
           <tr>
             <td align="center" style="padding:8px 32px 0;">
-              <a href="${upgradeUrl}" style="display:inline-block;padding:12px 22px;background:#153551;color:#ffffff;font-family:${font};font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;">See plans in your dashboard</a>
+              <a href="${escapeHtml(appUrl)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 22px;background:#153551;color:#ffffff;font-family:${font};font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;">Get the FinderB app</a>
+              <a href="${escapeHtml(payUrl)}" style="display:inline-block;margin:0 0 8px;padding:12px 22px;background:#ffffff;color:#153551;border:1px solid #153551;font-family:${font};font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;">Pay for a plan</a>
+              <p style="margin:8px 0 0;font-family:${font};font-size:12px;line-height:1.5;color:#64748b;">The payment link opens in your browser. The FinderB app does not take plan payments.</p>
             </td>
           </tr>
           <tr>

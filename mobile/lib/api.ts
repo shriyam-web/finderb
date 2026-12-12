@@ -8,6 +8,7 @@ import {
   applyFixedSlotOrder,
   getCategoryFixedSlotIds,
   placementIsLive,
+  restoreSponsoredPositions,
   slotIdsFromPlacements,
   stampSponsored,
   type SponsoredPlacementRow,
@@ -583,7 +584,9 @@ function paginateMerchants(
   pageSize: number,
   error?: string,
 ): BusinessPage {
-  const list = nearestFirst(rawList);
+  // Nearest order first, then paid slots, then the page cut. Slicing before
+  // the pin dropped a rank-1 business that was not among the closest rows.
+  const list = restoreSponsoredPositions(nearestFirst(rawList));
   const total = list.length;
   return {
     merchants: list.slice((page - 1) * pageSize, page * pageSize),

@@ -105,6 +105,18 @@ export async function proxy(request: NextRequest) {
     if (blocked) return blocked;
   }
 
+  // /pay is the browser checkout. Signing in must also stay off /business, or the app opens instead.
+  if (pathname.startsWith('/pay/') && pathname !== '/pay/login') {
+    const raw = request.cookies.get('business_id')?.value;
+    if (!verifySessionValue('business', raw)) {
+      const loginUrl = new URL('/pay/login', request.url);
+      loginUrl.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`);
+      const response = NextResponse.redirect(loginUrl);
+      if (raw) response.cookies.set('business_id', '', { path: '/', maxAge: 0 });
+      return response;
+    }
+  }
+
   return NextResponse.next();
 }
 
