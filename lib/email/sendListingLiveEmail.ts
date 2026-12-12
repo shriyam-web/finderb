@@ -36,11 +36,16 @@ export async function sendListingLiveEmail(
   const text = [
     ...paragraphs,
     '',
+    'The FinderB app',
+    'Download it from Google Play to update your page and reply when a customer writes.',
+    params.appUrl,
+    '',
+    'Choosing a plan',
+    'A paid plan puts you further forward in search. Open the link in your browser. The app cannot take this payment.',
+    params.payUrl,
+    '',
     `${params.primaryLabel}: ${params.primaryUrl}`,
-    `Get the FinderB app: ${params.appUrl}`,
-    `Pay for a plan in your browser: ${params.payUrl}`,
     `View your live listing: ${params.profileUrl}`,
-    `Merchant dashboard: ${params.dashboardUrl}`,
     '',
     '— Team FinderB',
   ].join('\n');
@@ -69,19 +74,22 @@ export async function sendListingLiveEmail(
           <tr>
             <td style="padding:24px;">
               ${paragraphHtml}
-              <a href="${escapeHtml(params.primaryUrl)}"
+              <p style="margin:0 0 6px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#8a7b68;">The FinderB app</p>
+              <p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:#5f564a;">Download it from Google Play to update your page and reply when a customer writes.</p>
+              <a href="${escapeHtml(params.appUrl)}"
                  style="display:inline-block;background:#153551;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 18px;border-radius:999px;">
-                ${escapeHtml(params.primaryLabel)}
+                Get the app
               </a>
-              <p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#6b6155;">
-                <a href="${escapeHtml(params.appUrl)}" style="color:#153551;font-weight:600;">Get the FinderB app</a>
-                ·
-                <a href="${escapeHtml(params.payUrl)}" style="color:#153551;font-weight:600;">Pay for a plan</a>
+              <p style="margin:18px 0 6px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#8a7b68;">Choosing a plan</p>
+              <p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:#5f564a;">A paid plan puts you further forward in search. Open this in your browser. The app cannot take the payment.</p>
+              <a href="${escapeHtml(params.payUrl)}"
+                 style="display:inline-block;background:#ffffff;color:#153551;border:1px solid #153551;text-decoration:none;font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;">
+                Pay for a plan
+              </a>
+              <p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#6b6155;">
+                <a href="${escapeHtml(params.primaryUrl)}" style="color:#153551;font-weight:600;">${escapeHtml(params.primaryLabel)}</a>
                 ·
                 <a href="${escapeHtml(params.profileUrl)}" style="color:#153551;font-weight:600;">View ${escapeHtml(name)}</a>
-              </p>
-              <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#8a7b68;">
-                Plan payment opens in the browser. The FinderB app does not take payments.
               </p>
             </td>
           </tr>

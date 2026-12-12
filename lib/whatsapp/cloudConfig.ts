@@ -11,16 +11,23 @@ export const WHATSAPP_DEFAULT_TEMPLATE_LANG = 'en';
 export const WHATSAPP_DEFAULT_BUTTON = 'url';
 export const WHATSAPP_DEFAULT_GRAPH_VERSION = 'v22.0';
 export const WHATSAPP_DEFAULT_WEBHOOK_VERIFY_TOKEN = 'finderb-wa-otp';
-/** Utility template: {{1}} owner name, {{2}} business name, {{3}} registration number. */
+/** Older utility template: {{1}} owner, {{2}} business, {{3}} registration number. */
 export const WHATSAPP_BUSINESS_WELCOME_TEMPLATE = 'finderb_business_welcome';
+/**
+ * Utility template with spaced copy and two buttons.
+ * Header: "Welcome to FinderB"
+ * {{1}} owner, {{2}} business, {{3}} registration number.
+ * Buttons: Get the app (Play Store), Pay for a plan (https://finderb.com/pay/{{1}}).
+ */
+export const WHATSAPP_BUSINESS_WELCOME_TEMPLATE_V2 = 'finderb_business_welcome_v2';
 /**
  * Utility template sent when admin approves a listing, even hours later.
  * Header: "You're live on FinderB"
- * Body: "Hi {{1}}, good news from FinderB. We approved {{2}}, so your listing is now live. People nearby can find you, see what you offer, and get in touch. {{3}} Open the FinderB app when you have a minute."
- * Footer: FinderB. Button: Open dashboard.
- * {{1}} owner, {{2}} business, {{3}} one-line reminder (verify and/or plan).
+ * {{1}} owner, {{2}} business, {{3}} one short next step.
+ * Buttons: Get the app, Pay for a plan.
  */
 export const WHATSAPP_LISTING_LIVE_TEMPLATE = 'finderb_listing_live_v2';
+export const WHATSAPP_LISTING_LIVE_TEMPLATE_V3 = 'finderb_listing_live_v3';
 
 export type WhatsAppOtpButton = 'url' | 'copy_code' | 'none';
 

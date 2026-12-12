@@ -29,35 +29,36 @@ function firstName(owner: string) {
 function whatsappLine(needs: { needsEmail: boolean; needsPhone: boolean; needsPlan: boolean }) {
   const verify =
     needs.needsEmail && needs.needsPhone
-      ? 'A quick confirm of your email and phone in the app is what makes customers trust the page'
+      ? 'Please confirm your email and phone in the app. A verified page is the one customers trust.'
       : needs.needsEmail
-        ? 'A quick confirm of your email in the app is what makes customers trust the page'
+        ? 'Please confirm your email in the app. A verified page is the one customers trust.'
         : needs.needsPhone
-          ? 'A quick confirm of your phone in the app is what makes customers trust the page'
+          ? 'Please confirm your phone in the app. A verified page is the one customers trust.'
           : '';
-  const plan = needs.needsPlan
-    ? 'you can switch a plan on from the app whenever you want more people to see you'
-    : '';
-  if (verify && plan) return `${verify}, and ${plan}.`;
-  if (verify) return `${verify}.`;
-  if (plan) return 'You can switch a plan on from the app whenever you want more people to see you.';
-  return 'Your email, phone, and plan are already set. Share the page and say hello to the first customers.';
+  if (verify && needs.needsPlan) {
+    return `${verify} A paid plan is optional, and it puts you further forward in search.`;
+  }
+  if (verify) return verify;
+  if (needs.needsPlan) {
+    return 'Your contact details are verified. A paid plan is the step that puts you further forward in search.';
+  }
+  return 'Your email, phone, and plan are already set. Share the live page with a few regulars.';
 }
 
 function pushExtra(needs: { needsEmail: boolean; needsPhone: boolean; needsPlan: boolean }) {
   if (needs.needsEmail && needs.needsPhone && needs.needsPlan) {
-    return 'Please verify your email and phone, and switch on a plan when you want more visibility.';
+    return 'Please verify your email and phone. Choose a plan on the website when you want more visibility.';
   }
   if (needs.needsEmail && needs.needsPhone) return 'Please verify your email and phone in the app.';
   if (needs.needsEmail && needs.needsPlan) {
-    return 'Please verify your email, and switch on a plan when you want more visibility.';
+    return 'Please verify your email, and choose a plan on the website when you want more visibility.';
   }
   if (needs.needsPhone && needs.needsPlan) {
-    return 'Please verify your phone, and switch on a plan when you want more visibility.';
+    return 'Please verify your phone, and choose a plan on the website when you want more visibility.';
   }
   if (needs.needsEmail) return 'Please verify your email in the app.';
   if (needs.needsPhone) return 'Please verify your phone in the app.';
-  if (needs.needsPlan) return 'Switch on a plan when you want more people to see you.';
+  if (needs.needsPlan) return 'Choose a plan on the website when you want more people to see you.';
   return 'Your email, phone, and plan are already set.';
 }
 
@@ -91,7 +92,7 @@ export function buildListingLiveCopy(facts: ListingLiveFacts): ListingLiveCopy {
 
   if (needsPlan) {
     paragraphs.push(
-      `You are still on the free listing, which is a perfectly good start. When you want more people to see ${business}, switch on a plan from the app and we will put you further forward.`,
+      `You are still on the free listing, which is a perfectly good start. When you want more people to see ${business}, choose a plan on the FinderB website. Payment stays in the browser, because the app cannot take it.`,
     );
   }
 

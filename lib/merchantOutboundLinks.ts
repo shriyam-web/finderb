@@ -15,6 +15,11 @@ export function merchantWebPayUrl(
   return `${SITE_ORIGIN}/pay/${id}?checkout=1&billing=${billing}`;
 }
 
-export function appAndWebPayLine(businessId: string): string {
-  return `Get the FinderB app: ${PLAY_STORE_URL} Pay for a plan in your browser: ${merchantWebPayUrl(businessId)}`;
+/** Suffix for the WhatsApp "Pay for a plan" button. The template URL already starts with https://finderb.com/pay/ */
+export function merchantPayButtonSuffix(
+  businessId: string,
+  billing: 'monthly' | 'annual' = 'monthly',
+): string {
+  const id = encodeURIComponent(String(businessId || '').trim());
+  return `${id}?checkout=1&billing=${billing}`;
 }

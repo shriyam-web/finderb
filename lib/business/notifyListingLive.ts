@@ -16,7 +16,7 @@ import { revalidateBusinessProfilePaths } from '@/lib/businessRevalidation';
 import { getBusinessProfilePath } from '@/lib/businessSlug';
 import { queueIndexNow } from '@/lib/indexNow.server';
 import { SITE_ORIGIN } from '@/lib/siteSeo';
-import { appAndWebPayLine, merchantWebPayUrl, PLAY_STORE_URL } from '@/lib/merchantOutboundLinks';
+import { merchantWebPayUrl, PLAY_STORE_URL } from '@/lib/merchantOutboundLinks';
 
 export type NotifyListingLiveResult = {
   success: boolean;
@@ -195,7 +195,8 @@ export async function notifyListingLive(
       mobile: phone,
       ownerName: ownerName || businessName,
       businessName,
-      nextStep: `${copy.whatsappNext} ${appAndWebPayLine(String(business.id))}`,
+      nextStep: copy.whatsappNext,
+      businessId: String(business.id),
     });
   }
 

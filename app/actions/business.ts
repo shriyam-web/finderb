@@ -330,12 +330,12 @@ export async function registerBusiness(formData: any) {
           const { sendBusinessWelcomeWhatsApp } = await import(
             '@/lib/whatsapp/sendBusinessWelcomeWhatsApp'
           );
-          const { appAndWebPayLine } = await import('@/lib/merchantOutboundLinks');
           await sendBusinessWelcomeWhatsApp({
             mobile: normalized.mobile,
             ownerName: normalized.fullName,
             businessName: welcomeName,
-            registrationNumber: `${regNo}. ${appAndWebPayLine(String(businessWithSlug.id))}`,
+            registrationNumber: regNo,
+            businessId: String(businessWithSlug.id),
           });
         } catch (welcomeError) {
           console.error('[REGISTER] welcome WhatsApp failed', welcomeError);
