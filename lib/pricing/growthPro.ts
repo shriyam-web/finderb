@@ -110,9 +110,12 @@ export const GROWTH_PRO_HIGHLIGHTS = [
 ] as const;
 
 export function formatInr(amount: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  const rounded = Math.round(amount);
+  const sign = rounded < 0 ? '-' : '';
+  const digits = String(Math.abs(rounded));
+  if (digits.length <= 3) return `${sign}₹${digits}`;
+  const head = digits.slice(0, -3);
+  const tail = digits.slice(-3);
+  const groupedHead = head.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  return `${sign}₹${groupedHead},${tail}`;
 }

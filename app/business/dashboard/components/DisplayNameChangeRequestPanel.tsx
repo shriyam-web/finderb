@@ -8,6 +8,7 @@ import {
 } from '@/app/actions/businessChangeRequests';
 import { NAME_SINGLE_LANGUAGE_HINT, mixedNameLanguageError } from '@/lib/businessAbout';
 import { DISPLAY_NAME_FIELD, type BusinessChangeRequest } from '@/lib/businessChangeRequest';
+import { formatDateTimeInr } from '@/lib/formatDateTime';
 import { dashboard } from './dashboard-ui';
 
 type DisplayNameChangeRequestPanelProps = {
@@ -121,7 +122,7 @@ export default function DisplayNameChangeRequestPanel({
             Requested: <span className="font-medium">{pendingRequest.requested_value}</span>
           </p>
           <p className="mt-1 text-xs text-amber-800/90">
-            Submitted {new Date(pendingRequest.created_at).toLocaleString()}. You can submit a new request
+            Submitted {formatDateTimeInr(pendingRequest.created_at)}. You can submit a new request
             after this one is reviewed.
           </p>
         </div>

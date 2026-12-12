@@ -23,7 +23,7 @@ import BusinessProfileOfferBanner from '@/components/business/BusinessProfileOff
 import { categoryDisplayTags } from '@/lib/alsoServes';
 import BusinessLocationMap from '@/components/business/BusinessLocationMap';
 import { directionsHref, mapEmbedSrc, phoneHref } from '@/lib/businessContact';
-import { getBusinessOpenStatus } from '@/lib/businessHours';
+import { currentWeekdayName, getBusinessOpenStatus } from '@/lib/businessHours';
 import { hasSavedBusinessHours, suggestedBusinessHours } from '@/lib/suggestedBusinessHours';
 import { normalizeExternalHref } from '@/lib/validateProfileUrl';
 import {
@@ -35,6 +35,7 @@ import {
 } from '@/lib/businessReviews';
 import { getDiscountOfferDisplay } from '@/lib/discountOffer';
 import { formatEstablishmentYearsLabel } from '@/lib/establishmentYear';
+import { formatDayMonthYearIst } from '@/lib/formatDateTime';
 import PreviewProfileLink from '@/components/business/PreviewProfileLink';
 import { formatTimingRange12h } from '@/lib/formatBusinessHours';
 import { getBusinessGalleryImages } from '@/lib/businessMapping';
@@ -234,7 +235,7 @@ export default function MyListingTab({
 
   const openStatus = getBusinessOpenStatus(profileData.timings);
   const offerDisplay = getDiscountOfferDisplay(profileData.discountRange, businessName);
-  const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  const todayName = currentWeekdayName();
   const telLink = phoneHref(profileData.publicPhone || '');
 
   const socialLinks = [
@@ -907,11 +908,7 @@ export default function MyListingTab({
             <>
               <p className="mt-1 text-sm leading-relaxed text-zinc-600">
                 Your public page is down. This account will be completely deleted on{' '}
-                {new Date(deletionScheduledAt).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
+                {formatDayMonthYearIst(deletionScheduledAt)}
                 . Log in before then to cancel.
               </p>
               <button

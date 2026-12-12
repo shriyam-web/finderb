@@ -39,10 +39,10 @@ export default function PricingPlansSection({
   const live = useSitePricing();
   const isRegister = mode === 'register';
   const showStarter = !hideStarter;
-  const sectionPad = isRegister ? 'pt-4 pb-3 sm:pt-5 sm:pb-4' : 'py-6 sm:py-8';
-  const headerMb = isRegister ? 'mb-3' : 'mb-5';
-  const comparePad = isRegister ? 'pt-3 pb-4 sm:pt-4 sm:pb-5' : 'py-6 sm:py-8';
-  const plansGridGap = isRegister ? 'gap-4 lg:gap-4' : 'gap-6 lg:gap-5';
+  const sectionPad = isRegister ? 'pt-4 pb-3 sm:pt-5 sm:pb-4' : 'py-4 sm:py-5';
+  const headerMb = isRegister ? 'mb-3' : 'mb-4';
+  const comparePad = isRegister ? 'pt-3 pb-4 sm:pt-4 sm:pb-5' : 'py-4 sm:py-5';
+  const plansGridGap = isRegister ? 'gap-4 lg:gap-4' : 'gap-4 lg:gap-4';
 
   const handlePro = (billing: 'monthly' | 'annual') => {
     onChoosePro?.(billing);
@@ -58,16 +58,7 @@ export default function PricingPlansSection({
         <MerchantAuthMain className="relative z-10">
           <div className={`${headerMb} flex flex-wrap items-end justify-between gap-4`}>
             <div>
-              {!isRegister ? (
-                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#215481]">
-                  Pricing
-                </p>
-              ) : null}
-              <h2
-                className={`pricing-section-title text-2xl font-bold tracking-[-0.02em] text-[#0a1520] sm:text-3xl ${
-                  isRegister ? '' : 'mt-2'
-                }`}
-              >
+              <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.02em] text-[#0a1520] sm:text-3xl">
                 {isRegister ? 'Choose how you want to grow' : 'Pick your plan'}
               </h2>
               <p className="mt-1.5 text-sm font-medium text-[#5c4a3d]">
@@ -95,7 +86,7 @@ export default function PricingPlansSection({
             {showStarter ? (
             <PricingPlanCard
               tone="free"
-              badge={isRegister ? undefined : <CurrentPlanBadge />}
+              badge={isRegister ? <EarlyBirdAppliedBadge /> : <CurrentPlanBadge />}
               icon={<PricingPlanIcon tone="free" />}
               name={PRICING_PLANS.free.name}
               tagline={PRICING_PLANS.free.tagline}
@@ -209,7 +200,7 @@ export default function PricingPlansSection({
           </h2>
           <p className="mt-1.5 text-sm font-medium text-[#5c4a3d]">What you get at each tier</p>
 
-          <div className={`${isRegister ? 'mt-3' : 'mt-8'} block sm:hidden`}>
+          <div className={`${isRegister ? 'mt-3' : 'mt-4'} block sm:hidden`}>
             <div className="overflow-x-auto rounded-2xl border border-[#e8dfd4] bg-white shadow-[0_16px_48px_-28px_rgba(21,53,81,0.15)]">
               <table className="w-full min-w-[360px] border-collapse text-left">
                 <thead>
@@ -270,7 +261,7 @@ export default function PricingPlansSection({
             <p className="mt-2 text-[11px] font-medium text-[#a89888]">Swipe to compare plans</p>
           </div>
 
-          <div className={`pricing-compare-wrap ${isRegister ? 'mt-3' : 'mt-8'} hidden overflow-x-auto rounded-2xl sm:block`}>
+          <div className={`pricing-compare-wrap ${isRegister ? 'mt-3' : 'mt-4'} hidden overflow-x-auto rounded-2xl sm:block`}>
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
                 <tr className="pricing-compare-head">

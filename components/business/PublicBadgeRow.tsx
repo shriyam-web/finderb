@@ -17,7 +17,7 @@ export function PublicBadgeChip({ id, large = false }: { id: BadgeId; large?: bo
     return (
       <span
         title={BADGE_HINT.trusted}
-        className={`inline-flex items-center gap-1.5 rounded-full bg-[#12263A] text-white ${
+        className={`public-badge-trusted inline-flex items-center gap-1.5 rounded-full bg-[#12263A] text-white ${
           large ? 'py-1 pl-1 pr-3 text-[13px]' : 'py-[3px] pl-[3px] pr-2.5 text-[12px]'
         }`}
       >

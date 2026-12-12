@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { ArrowUpRight, Briefcase, MapPin, X } from 'lucide-react';
 import JobApplicationForm from '@/app/categories/job/JobApplicationForm';
 import JobListingDisclaimer from '@/components/jobs/JobListingDisclaimer';
+import { formatIstDayMonth } from '@/lib/formatDateTime';
 import ReportJobButton from '@/components/jobs/ReportJobButton';
 
 export type ProfileJob = {
@@ -24,7 +25,7 @@ function timeAgo(dateStr: string) {
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 30) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return formatIstDayMonth(dateStr);
 }
 
 function salaryLabel(salary: string) {

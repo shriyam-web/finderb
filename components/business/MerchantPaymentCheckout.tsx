@@ -257,7 +257,7 @@ export default function MerchantPaymentCheckout({
               </p>
               <h1 className="pricing-hero-title mt-4 text-[2rem] font-bold leading-[1.12] tracking-[-0.03em] text-[#0a1520] sm:text-4xl lg:text-[2.75rem]">
                 Activate{' '}
-                <span className="bg-gradient-to-r from-[#153551] to-[#c1621a] bg-clip-text text-transparent">
+                <span className="checkout-plan-accent bg-gradient-to-r from-[#153551] to-[#c1621a] bg-clip-text text-transparent">
                   {planLabel}
                 </span>
               </h1>

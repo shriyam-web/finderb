@@ -89,7 +89,7 @@ function PricingPageContent() {
       />
 
       {/* Closing CTA */}
-      <section className="pricing-close-cta py-8 sm:py-10">
+      <section className="pricing-close-cta py-6 sm:py-7">
         <MerchantAuthMain className="text-center">
           <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.02em] text-white sm:text-4xl">
             Ready to grow?
@@ -102,7 +102,7 @@ function PricingPageContent() {
             <span className="font-bold text-[#f9b864]">{formatInr(live.annualPerMonth)}/mo</span>{' '}
             annual.
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <button
               type="button"
               onClick={() => handlePayment('annual')}

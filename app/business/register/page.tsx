@@ -900,7 +900,7 @@ function RegisterFormContent() {
 
   if (showForm) {
     return (
-      <>
+      <div className="finderb-register-page contents">
       {reuseDialog}
       <BusinessRegisterWizard
         step={step}
@@ -1014,11 +1014,12 @@ function RegisterFormContent() {
           },
         }}
       />
-      </>
+      </div>
     );
   }
 
   return (
+    <div className="finderb-register-page contents">
     <MerchantAuthPage>
       <BusinessRegisterLanding
         mobile={mobile}
@@ -1035,6 +1036,7 @@ function RegisterFormContent() {
         faqs={faqs}
       />
     </MerchantAuthPage>
+    </div>
   );
 }
 

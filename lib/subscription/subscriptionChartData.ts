@@ -1,5 +1,5 @@
 import type { MerchantPaymentHistoryItem } from '@/app/actions/subscription';
-import { parseFinderbTimestamp } from '@/lib/formatDateTime';
+import { formatDayMonthYearIst, istNow, parseFinderbTimestamp } from '@/lib/formatDateTime';
 import { formatSubscriptionDate } from '@/lib/subscription/merchantSubscription';
 
 export type MonthlySpendBucket = {
@@ -51,26 +51,28 @@ const PAYMENT_TYPE_META: Record<string, { label: string; color: string }> = {
   subscription_renewal: { label: 'Monthly renewal', color: '#f9b864' },
 };
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 function monthKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
 function formatShortDate(date: Date) {
-  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return formatDayMonthYearIst(date) || '—';
 }
 
 export function buildMonthlySpendBuckets(
   history: MerchantPaymentHistoryItem[],
   windowSize = MONTH_WINDOW,
 ): MonthlySpendBucket[] {
-  const now = new Date();
+  const now = istNow();
   const buckets: MonthlySpendBucket[] = [];
 
   for (let offset = windowSize - 1; offset >= 0; offset -= 1) {
     const monthStart = new Date(now.getFullYear(), now.getMonth() - offset, 1);
     buckets.push({
       key: monthKey(monthStart),
-      label: monthStart.toLocaleDateString('en-IN', { month: 'short' }),
+      label: MONTHS_SHORT[monthStart.getMonth()],
       amountPaise: 0,
       paymentCount: 0,
     });
@@ -80,7 +82,7 @@ export function buildMonthlySpendBuckets(
     if (item.status !== 'completed') continue;
     const paidAt = new Date(item.createdAt);
     if (Number.isNaN(paidAt.getTime())) continue;
-    const key = monthKey(paidAt);
+    const key = monthKey(istNow(paidAt));
     const bucket = buckets.find((entry) => entry.key === key);
     if (!bucket) continue;
     bucket.amountPaise += item.amountPaise;

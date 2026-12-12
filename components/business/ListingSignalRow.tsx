@@ -1,19 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Clock3 } from 'lucide-react';
+import { PublicBadgeChip } from '@/components/business/PublicBadgeRow';
+import { isBadgeId, REPLY_PACE_HINT, type BadgeId } from '@/lib/businessBadges';
 
 type ListSignals = {
   bestInCategory: boolean;
   averageResponse: string | null;
   badges: { id: string; label: string }[];
-};
-
-const SHORT: Record<string, string> = {
-  quickReply: 'Quick reply',
-  highlyRated: 'Highly rated',
-  popularMonth: 'Popular',
-  newOnFinderB: 'New',
-  trusted: 'Trusted',
 };
 
 const waiters = new Map<string, Array<(value: ListSignals | null) => void>>();
@@ -64,24 +59,36 @@ function useListingSignals(id: string): ListSignals | null {
 export function ListingSignalRow({ id }: { id: string }) {
   const signals = useListingSignals(id);
   if (!signals) return null;
-  const bits: string[] = [];
-  if (signals.bestInCategory) bits.push('🔥 Best');
-  if (signals.averageResponse) bits.push(`Replies ${signals.averageResponse}`);
+
+  const badgeIds: BadgeId[] = [];
   for (const badge of signals.badges) {
-    const label = SHORT[badge.id] || badge.label;
-    if (label) bits.push(label);
+    if (isBadgeId(badge.id) && badge.id !== 'bestInCategory' && !badgeIds.includes(badge.id)) {
+      badgeIds.push(badge.id);
+    }
   }
-  if (!bits.length) return null;
+  const trusted = badgeIds.filter((badgeId) => badgeId === 'trusted');
+  const others = badgeIds.filter((badgeId) => badgeId !== 'trusted');
+  const showBest = signals.bestInCategory;
+  const reply = signals.averageResponse?.trim() || '';
+  if (!trusted.length && !others.length && !showBest && !reply) return null;
+
   return (
-    <div className="mt-1.5 flex flex-wrap gap-1">
-      {bits.map((bit) => (
-        <span
-          key={bit}
-          className="rounded-full border border-stone-200 bg-stone-50 px-1.5 py-px text-[10px] font-medium leading-4 text-stone-600"
-        >
-          {bit}
-        </span>
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+      {trusted.map((badgeId) => (
+        <PublicBadgeChip key={badgeId} id={badgeId} />
       ))}
+      {showBest ? <PublicBadgeChip id="bestInCategory" /> : null}
+      {others.map((badgeId) => (
+        <PublicBadgeChip key={badgeId} id={badgeId} />
+      ))}
+      {reply ? (
+        <span className="listing-reply-chip" title={REPLY_PACE_HINT}>
+          <span className="listing-reply-chip-mark" aria-hidden>
+            <Clock3 size={11} strokeWidth={2.4} />
+          </span>
+          <span>Replies in {reply}</span>
+        </span>
+      ) : null}
     </div>
   );
 }

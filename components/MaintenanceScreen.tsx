@@ -1,18 +1,10 @@
 import type { SiteRuntime } from '@/lib/siteRuntime';
+import { formatDateTimeInr } from '@/lib/formatDateTime';
 
 function formatUntil(value: string | null): string | null {
   if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  const formatted = formatDateTimeInr(value);
+  return formatted === '—' ? null : formatted;
 }
 
 function MaintenanceMark() {

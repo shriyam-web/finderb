@@ -2,7 +2,7 @@
 
 import { HiOutlineBell, HiOutlineCalendarDays } from 'react-icons/hi2';
 import { KycStatusBadge, ListingStatusBadge, PaymentStatusBadge, VerifiedBadge } from './StatusBadge';
-import { formatDateTimeInr } from '@/lib/formatDateTime';
+import { formatDateTimeInr, formatIstDayLabel, istNow } from '@/lib/formatDateTime';
 import {
   broadcastShowsDatetime,
   resolveBroadcastCta,
@@ -39,7 +39,7 @@ const tabTitles: Record<string, string> = {
 };
 
 function getGreeting() {
-  const hour = new Date().getHours();
+  const hour = istNow().getHours();
   if (hour < 12) return 'Good morning';
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
@@ -58,11 +58,7 @@ export default function DashboardHeader({
   onNotificationsClose,
   notifications,
 }: DashboardHeaderProps) {
-  const today = new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  });
+  const today = formatIstDayLabel();
 
   return (
     <header className="relative z-20 mb-7 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_8px_30px_-12px_rgba(33,84,129,0.15)] md:mb-8">

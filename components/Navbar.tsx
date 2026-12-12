@@ -5,11 +5,12 @@ import Image from 'next/image';
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { Menu, X, User, Briefcase, Store, Globe, ChevronDown, Home, ArrowRight, Settings, LogIn, LogOut, LayoutDashboard, Newspaper, BookOpen, ClipboardList, CreditCard, MessageSquare, ExternalLink, Users, Star } from 'lucide-react';
+import { Menu, X, User, Briefcase, Store, Globe, ChevronDown, Home, Settings, LogIn, LogOut, LayoutDashboard, Newspaper, BookOpen, ClipboardList, CreditCard, MessageSquare, ExternalLink, Users, Star } from 'lucide-react';
 import { getSession, logoutUser } from '@/app/actions/user';
 import { getBusinessSession, logoutBusiness } from '@/app/actions/business';
 import { useRouter } from 'next/navigation';
 import { getBusinessProfilePath } from '@/lib/businessSlug';
+import SiteThemeSwitch from '@/components/SiteThemeSwitch';
 import { plusJakarta } from '@/lib/fonts';
 
 function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: boolean }) {
@@ -292,29 +293,33 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
         type="button"
         aria-label="Close menu"
         onClick={() => setIsOpen(false)}
-        className={`lg:hidden fixed inset-0 z-[10050] bg-stone-900/25 transition-opacity duration-300 ${
+        className={`site-nav-backdrop lg:hidden fixed inset-0 z-[10050] transition-opacity duration-300 ${
           isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       />
 
       <div
-        className={`lg:hidden fixed inset-y-0 right-0 z-[10051] flex w-[min(78vw,18.5rem)] flex-col overflow-hidden border-l border-stone-200/80 bg-[#fafaf9] shadow-[-12px_0_28px_rgba(28,25,23,0.12)] transition-transform duration-300 ease-out ${plusJakarta.className} ${
+        className={`site-nav-drawer lg:hidden fixed inset-y-0 right-0 z-[10051] flex w-[min(86vw,20rem)] flex-col overflow-hidden transition-transform duration-300 ease-out ${plusJakarta.className} ${
           isOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'
         }`}
       >
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="flex shrink-0 items-center justify-end border-b border-stone-200/70 px-2.5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+          <div className="site-nav-drawer-head flex shrink-0 items-center justify-between px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em]">Menu</p>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 transition-all hover:bg-stone-100 hover:text-stone-800 active:scale-95"
+              className="site-nav-close flex h-8 w-8 items-center justify-center rounded-full"
               aria-label="Close menu"
             >
               <X size={16} />
             </button>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1.5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+            <div className="site-nav-divider mb-2 border-b pb-2">
+              <SiteThemeSwitch />
+            </div>
             <div className="space-y-0.5">
               {menuItems.map((item) => {
                 const active = pathname === item.href;
@@ -323,66 +328,39 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                     key={item.name}
                     href={item.href}
                     onClick={() => setIsOpen(false)}
-                    className={`group flex items-center justify-between rounded-lg px-2 py-2 transition-colors ${
-                      active ? 'bg-teal-50' : 'hover:bg-white active:bg-stone-100'
-                    }`}
+                    data-active={active ? 'true' : 'false'}
+                    className="site-nav-link"
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <div
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
-                          active
-                            ? 'bg-[#0f766e] text-white'
-                            : 'bg-white text-stone-500 ring-1 ring-stone-200/80 group-hover:text-[#0f766e]'
-                        }`}
-                      >
-                        <item.icon size={14} strokeWidth={2.1} />
-                      </div>
-                      <span
-                        className={`truncate text-[13px] ${
-                          active
-                            ? 'font-semibold text-[#115e59]'
-                            : 'font-medium text-stone-800'
-                        }`}
-                      >
-                        {item.name}
-                      </span>
-                    </div>
-                    <ArrowRight
-                      size={13}
-                      className={`shrink-0 transition-transform ${
-                        active
-                          ? 'text-[#0f766e]'
-                          : 'text-stone-300 group-hover:translate-x-0.5 group-hover:text-stone-400'
-                      }`}
-                    />
+                    <span className="site-nav-link-icon">
+                      <item.icon size={16} strokeWidth={1.75} />
+                    </span>
+                    <span className="truncate">{item.name}</span>
                   </Link>
                 );
               })}
             </div>
 
-            <div className="my-2 h-px bg-stone-200/80" />
+            <div className="site-nav-divider my-2 border-t" />
 
             <div className="space-y-0.5">
               <button
                 type="button"
                 onClick={() => setIsLangOpen(!isLangOpen)}
-                className="flex w-full items-center justify-between rounded-lg px-2 py-2 transition-colors hover:bg-white"
+                className="site-nav-link w-full"
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-stone-500 ring-1 ring-stone-200/80">
-                    <Globe size={14} />
-                  </div>
-                  <span className="text-[13px] font-medium text-stone-800">{currentLang}</span>
-                </div>
+                <span className="site-nav-link-icon">
+                  <Globe size={16} strokeWidth={1.75} />
+                </span>
+                <span className="min-w-0 flex-1 text-left">{currentLang}</span>
                 <ChevronDown
-                  className={`text-stone-400 transition-transform duration-300 ${isLangOpen ? 'rotate-180' : ''}`}
-                  size={14}
+                  className={`opacity-50 transition-transform duration-300 ${isLangOpen ? 'rotate-180' : ''}`}
+                  size={15}
                 />
               </button>
 
               <div
-                className={`grid grid-cols-2 gap-1 overflow-hidden px-1 transition-all duration-300 ${
-                  isLangOpen ? 'mb-1 max-h-20 opacity-100' : 'max-h-0 opacity-0'
+                className={`grid grid-cols-2 gap-1.5 overflow-hidden px-1 transition-all duration-300 ${
+                  isLangOpen ? 'mb-1 max-h-24 pt-1 opacity-100' : 'max-h-0 opacity-0'
                 }`}
               >
                 {languages.map((lang) => (
@@ -393,11 +371,8 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                       setCurrentLang(lang);
                       setIsLangOpen(false);
                     }}
-                    className={`rounded-md py-1.5 text-[11px] font-semibold transition-colors ${
-                      currentLang === lang
-                        ? 'bg-[#0f766e] text-white'
-                        : 'bg-white text-stone-600 ring-1 ring-stone-200/80 hover:bg-stone-50'
-                    }`}
+                    data-active={currentLang === lang ? 'true' : 'false'}
+                    className="site-nav-lang"
                   >
                     {lang}
                   </button>
@@ -408,44 +383,38 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                 <Link
                   href="/dashboard"
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-between rounded-lg px-2 py-2 transition-colors hover:bg-white"
+                  className="site-nav-link"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-stone-500 ring-1 ring-stone-200/80">
-                      <User size={14} />
-                    </div>
-                    <span className="text-[13px] font-medium text-stone-800">My Account</span>
-                  </div>
-                  <ArrowRight size={13} className="text-stone-300" />
+                  <span className="site-nav-link-icon">
+                    <User size={16} strokeWidth={1.75} />
+                  </span>
+                  <span>My Account</span>
                 </Link>
               )}
               {isBusinessLoggedIn && !isLoggedIn && business && (
                 <Link
                   href={businessDashboardHref}
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-between rounded-lg px-2 py-2 transition-colors hover:bg-white"
+                  className="site-nav-link"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-stone-500 ring-1 ring-stone-200/80">
-                      <Briefcase size={14} />
-                    </div>
-                    <span className="text-[13px] font-medium text-stone-800">My Business</span>
-                  </div>
-                  <ArrowRight size={13} className="text-stone-300" />
+                  <span className="site-nav-link-icon">
+                    <Briefcase size={16} strokeWidth={1.75} />
+                  </span>
+                  <span>My Business</span>
                 </Link>
               )}
             </div>
           </div>
 
-          <div className="shrink-0 border-t border-stone-200/70 px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div className="site-nav-drawer-foot shrink-0 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {isBusinessLoggedIn && business ? (
-              <div className="grid grid-cols-1 gap-1.5">
+              <div className="grid grid-cols-1 gap-2">
                 <Link
                   href={businessDashboardHref}
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-[#0f766e] py-2 text-[12px] font-semibold text-white transition-all active:scale-[0.98]"
+                  className="site-nav-action"
                 >
-                  <LayoutDashboard size={13} />
+                  <LayoutDashboard size={15} />
                   Dashboard
                 </Link>
                 <button
@@ -454,9 +423,9 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                     handleBusinessLogout();
                     setIsOpen(false);
                   }}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-red-100 bg-red-50 py-2 text-[12px] font-semibold text-red-500 transition-all active:scale-[0.98]"
+                  className="site-nav-signout"
                 >
-                  <LogOut size={13} />
+                  <LogOut size={15} />
                   Sign Out
                 </button>
               </div>
@@ -467,9 +436,9 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                   handleBusinessLogout();
                   setIsOpen(false);
                 }}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-100 bg-red-50 py-2 text-[12px] font-semibold text-red-500 transition-all active:scale-[0.98]"
+                className="site-nav-signout w-full"
               >
-                <LogOut size={13} />
+                <LogOut size={15} />
                 Sign Out
               </button>
             ) : isLoggedIn ? (
@@ -479,27 +448,27 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                   handleLogout();
                   setIsOpen(false);
                 }}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-100 bg-red-50 py-2 text-[12px] font-semibold text-red-500 transition-all active:scale-[0.98]"
+                className="site-nav-signout w-full"
               >
-                <LogOut size={13} />
+                <LogOut size={15} />
                 Sign Out
               </button>
             ) : (
-              <div className="grid grid-cols-1 gap-1.5">
+              <div className="grid grid-cols-1 gap-2">
                 <Link
                   href="/login"
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-[#0f766e] py-2 text-[12px] font-semibold text-white transition-all active:scale-[0.98]"
+                  className="site-nav-action"
                 >
-                  <LogIn size={13} />
+                  <LogIn size={15} />
                   Login
                 </Link>
                 <Link
                   href="/business/register"
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white py-2 text-[12px] font-semibold text-stone-800 transition-all hover:bg-stone-50 active:scale-[0.98]"
+                  className="site-nav-action-quiet"
                 >
-                  <Briefcase size={13} className="text-[#0f766e]" />
+                  <Briefcase size={15} />
                   Register Business
                 </Link>
               </div>
@@ -566,6 +535,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
             </div>
 
             <div className="flex items-center gap-3 ml-2">
+              <SiteThemeSwitch compact />
               {!isBusinessLoggedIn && (
                 <Link
                   href="/business/register"

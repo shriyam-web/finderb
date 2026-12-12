@@ -9,6 +9,7 @@ import { getSiteConfig, publicSiteConfig } from "@/lib/siteConfig";
 import type { SiteConfig } from "@/lib/siteConfigShared";
 import { getRootStructuredData, rootSiteMetadata } from "@/lib/siteSeo";
 import { serializeJsonLd } from "@/components/JsonLd";
+import { DEV_HYDRATION_GUARD_SCRIPT } from "@/lib/devHydrationGuard";
 
 const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
 
@@ -85,6 +86,14 @@ export default async function RootLayout({
   return (
     <html lang="en" className={htmlClass} suppressHydrationWarning>
       <head>
+        {process.env.NODE_ENV === "development" ? (
+          <script dangerouslySetInnerHTML={{ __html: DEV_HYDRATION_GUARD_SCRIPT }} />
+        ) : null}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem('finderb-site-theme')==='dark')document.documentElement.setAttribute('data-site-theme','dark');}catch(e){}})();`,
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{if(document.cookie.indexOf('finderb_splash=')!==-1)return;var p=location.pathname;if(p==='/'||p==='/verify-phone'||p==='/business/onboarding-preview'||p==='/dashboard'||p.indexOf('/dashboard/')===0||p==='/business/dashboard'||p.indexOf('/business/dashboard/')===0||p.indexOf('/business/list')===0||p.indexOf('/business/kyc/')===0)return;if(p==='/categories'||(p.indexOf('/categories/')===0&&p.indexOf('/categories/job')!==0))return;if(p.indexOf('/business/')===0){var slug=p.slice('/business/'.length).split('/')[0];if(slug&&['login','register','dashboard','list','payment','kyc'].indexOf(slug)===-1&&p.split('/').length===3)return;}document.documentElement.classList.add('finderb-splash-on');}catch(e){}})();`,
@@ -103,7 +112,7 @@ export default async function RootLayout({
           />
         )}
       </head>
-      <body className="min-h-full flex flex-col font-sans overflow-x-hidden">
+      <body className="min-h-full flex flex-col font-sans overflow-x-hidden" suppressHydrationWarning>
         {mode === "maintenance" ? (
           <MaintenanceScreen runtime={runtime} />
         ) : (

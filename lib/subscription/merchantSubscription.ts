@@ -1,5 +1,6 @@
 import type { BillingCycle } from '@/lib/razorpay/plans';
-import { PRICING_PLANS } from '@/lib/pricing/growthPro';
+import { formatDayMonthYearIst } from '@/lib/formatDateTime';
+import { formatInr, PRICING_PLANS } from '@/lib/pricing/growthPro';
 
 export const EXPIRY_WARNING_DAYS = 7;
 export const EXPIRY_URGENT_DAYS = 3;
@@ -220,19 +221,11 @@ export function getEffectivePlanKey(input: MerchantSubscriptionInput, now = new 
 
 export function formatSubscriptionDate(date: Date | null): string {
   if (!date) return '—';
-  return date.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return formatDayMonthYearIst(date) || '—';
 }
 
 export function formatAmountInr(amountPaise: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(amountPaise / 100);
+  return formatInr(amountPaise / 100);
 }
 
 export function computeRenewalDates(input: {

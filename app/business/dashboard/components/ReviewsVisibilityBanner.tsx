@@ -12,7 +12,7 @@ export default function ReviewsVisibilityBanner({
   const remaining = Math.max(0, 10 - reviewCount);
 
   return (
-    <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#FFE8CC] via-[#FFC078] to-[#F59E0B] px-3 py-2.5 text-orange-950">
+    <div className="dashboard-notice relative overflow-hidden rounded-xl bg-gradient-to-br from-[#FFE8CC] via-[#FFC078] to-[#F59E0B] px-3 py-2.5 text-orange-950">
       <RankVectors />
       <div className="relative flex items-center justify-between gap-3">
         <div className="min-w-0">

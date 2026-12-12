@@ -7,6 +7,7 @@ import {
   submitChangeRequest,
 } from '@/app/actions/businessChangeRequests';
 import { LEGAL_BUSINESS_NAME_FIELD, type BusinessChangeRequest } from '@/lib/businessChangeRequest';
+import { formatDateTimeInr } from '@/lib/formatDateTime';
 import { dashboard } from './dashboard-ui';
 
 type LegalBusinessNameChangeRequestPanelProps = {
@@ -115,7 +116,7 @@ export default function LegalBusinessNameChangeRequestPanel({
             Requested: <span className="font-medium">{pendingRequest.requested_value}</span>
           </p>
           <p className="mt-1 text-xs text-amber-800/90">
-            Submitted {new Date(pendingRequest.created_at).toLocaleString()}. You can submit a new request
+            Submitted {formatDateTimeInr(pendingRequest.created_at)}. You can submit a new request
             after this one is reviewed.
           </p>
         </div>

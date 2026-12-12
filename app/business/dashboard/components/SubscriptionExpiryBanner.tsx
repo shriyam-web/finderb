@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { HiOutlineClock, HiOutlineCreditCard, HiOutlineExclamationTriangle } from 'react-icons/hi2';
 import MerchantRechargeButton from '@/components/business/MerchantRechargeButton';
+import { formatIstLongDate } from '@/lib/formatDateTime';
 import type { MerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
 
 type SubscriptionExpiryBannerProps = {
@@ -36,11 +37,7 @@ export default function SubscriptionExpiryBanner({
 
   const description = isExpired
     ? 'Renew your plan to see who enquired and get lead alerts again.'
-    : `Renew before ${subscription.expiresAt?.toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })} to avoid interruption.`;
+    : `Renew before ${formatIstLongDate(subscription.expiresAt)} to avoid interruption.`;
 
   const tone = isExpired
     ? 'border-rose-200 bg-rose-50 text-rose-950'

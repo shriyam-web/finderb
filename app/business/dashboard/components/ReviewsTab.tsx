@@ -8,6 +8,7 @@ import {
   getMerchantReviewFlags,
   upsertMerchantReviewReply,
 } from '@/app/actions/reviews';
+import { formatDayMonthYearIst } from '@/lib/formatDateTime';
 import { reviewFlagOutcomeLabel } from '@/lib/reviewFlagOutcome';
 import ReviewIdBadge from '@/components/reviews/ReviewIdBadge';
 import {
@@ -95,11 +96,7 @@ function ReviewReplyEditor({
             <p className="mt-1 text-base leading-relaxed text-zinc-700">{existingReply}</p>
             {review.merchantReply?.date && (
               <p className="mt-1 text-[11px] text-zinc-400">
-                {new Date(review.merchantReply.date).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
+                {formatDayMonthYearIst(review.merchantReply.date)}
               </p>
             )}
           </div>

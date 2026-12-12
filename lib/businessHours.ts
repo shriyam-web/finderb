@@ -1,4 +1,5 @@
 import { formatTime12h, formatTimingRange12h } from '@/lib/formatBusinessHours';
+import { istNow } from '@/lib/formatDateTime';
 
 const WEEKDAYS = [
   'Sunday',
@@ -184,7 +185,7 @@ export function getBusinessOpenStatus(timings: unknown): BusinessOpenState {
   }
 
   const record = timings as Record<string, unknown>;
-  const now = new Date();
+  const now = istNow();
   const day = WEEKDAYS[now.getDay()];
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const todaySlot = normalizeDayTiming(record[day]);
@@ -223,12 +224,16 @@ export type WeekDayHours = {
   isToday: boolean;
 };
 
+export function currentWeekdayName(): string {
+  return WEEKDAYS[istNow().getDay()];
+}
+
 export function getWeeklyHours(timings: unknown): WeekDayHours[] {
   if (!timings || typeof timings !== 'object') return [];
   const record = timings as Record<string, unknown>;
   if (Object.keys(record).length === 0) return [];
 
-  const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  const todayName = WEEKDAYS[istNow().getDay()];
   return WEEKDAYS_MONDAY_FIRST.map((day) => ({
     day,
     hours: formatTimingRange12h(dayTiming(record, day)),

@@ -14,7 +14,7 @@ export default function MorePhotosBanner({
   const left = Math.max(0, PHOTO_GOAL - photoCount);
 
   return (
-    <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#E8F1FF] via-[#A9C7F5] to-[#6B9AE8] px-3 py-2.5 text-blue-950">
+    <div className="dashboard-notice relative overflow-hidden rounded-xl bg-gradient-to-br from-[#E8F1FF] via-[#A9C7F5] to-[#6B9AE8] px-3 py-2.5 text-blue-950">
       <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/30" />
       <div className="relative flex items-center justify-between gap-3">
         <div className="min-w-0">

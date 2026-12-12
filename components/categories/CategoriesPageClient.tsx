@@ -677,7 +677,7 @@ export default function CategoriesPage({
             className="h-14 w-14 text-slate-600 transition-transform duration-300 group-hover:scale-[1.04]"
             imageClassName="object-contain"
           />
-          <span className="line-clamp-2 font-heading text-[11px] font-semibold leading-snug text-slate-800 group-hover:text-primary">
+          <span className="line-clamp-2 text-[11px] font-semibold leading-snug text-slate-800 group-hover:text-primary">
             {hit.name}
           </span>
           {hit.parentName ? (
@@ -710,15 +710,15 @@ export default function CategoriesPage({
           router.push(getBusinessProfilePath(biz));
         }
       }}
-      className="group flex w-full cursor-pointer items-start gap-3 rounded-2xl bg-white p-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-16px_rgba(15,23,42,0.18)] ring-1 ring-slate-200/70 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-16px_rgba(33,84,129,0.3)] hover:ring-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:p-3.5"
+      className="search-biz-card group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left font-sans transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:gap-3.5 sm:p-3.5"
     >
-      <div className="relative h-[96px] w-[96px] shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-[108px] sm:w-[108px]">
+      <div className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-[104px] sm:w-[104px]">
         <BusinessListingImage
           business={biz}
           alt={biz.name}
           fill
-          className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-          sizes="108px"
+          className="object-cover object-center"
+          sizes="104px"
         />
         {biz.sponsored ? (
           <span className="absolute left-1.5 top-1.5">
@@ -726,13 +726,13 @@ export default function CategoriesPage({
           </span>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {subLabel ? (
-          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-primary/80">
+          <p className="search-biz-kicker text-[10px] font-semibold uppercase tracking-[0.08em] text-[#215481]">
             {subLabel}
-          </span>
+          </p>
         ) : null}
-        <h3 className="font-heading text-sm font-semibold leading-snug tracking-tight text-slate-900">
+        <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-slate-900">
           <VerifiedBusinessName
             name={biz.name}
             verified={Boolean(biz.isFinderBVerified || biz.hasVerifiedBadge)}
@@ -743,18 +743,17 @@ export default function CategoriesPage({
         <MerchantListingRating
           rating={biz.rating}
           reviewCount={biz.reviewsCount}
-          starSize={11}
-          textClassName="text-[11px] font-semibold text-slate-600"
-          emptyClassName="text-[11px] text-slate-400"
+          starSize={13}
+          textClassName="search-biz-rating text-[12px] font-semibold text-slate-800"
         />
         <ListingSignalRow id={biz.id} />
         {placeLabel || distanceLabel ? (
-          <p className="flex min-w-0 items-start gap-1 text-[11px] leading-snug text-slate-500">
-            <MapPin size={12} className="mt-0.5 shrink-0 text-slate-400" />
+          <p className="search-biz-meta flex min-w-0 items-start gap-1.5 text-[12px] leading-snug text-slate-600">
+            <MapPin size={13} className="mt-0.5 shrink-0 text-slate-400" />
             <span className="line-clamp-2">
               {distanceLabel ? (
                 <>
-                  <span className="font-semibold text-primary">{distanceLabel}</span>
+                  <span className="search-biz-distance font-semibold text-slate-800">{distanceLabel}</span>
                   {placeLabel ? <span className="text-slate-300"> · </span> : null}
                 </>
               ) : null}
@@ -763,10 +762,10 @@ export default function CategoriesPage({
           </p>
         ) : null}
         {hasPhone ? (
-          <p className="flex min-w-0 items-center gap-1 text-[11px] text-slate-500">
-            <Phone size={12} className="shrink-0 text-slate-400" />
+          <p className="search-biz-meta flex min-w-0 items-center gap-1.5 text-[12px] text-slate-600">
+            <Phone size={13} className="shrink-0 text-slate-400" />
             {isLoggedIn ? (
-              <span className="truncate">{biz.publicPhone || biz.contact}</span>
+              <span className="truncate font-medium">{biz.publicPhone || biz.contact}</span>
             ) : (
               <button
                 type="button"
@@ -775,7 +774,7 @@ export default function CategoriesPage({
                   e.stopPropagation();
                   router.push('/login');
                 }}
-                className="font-semibold text-primary underline-offset-2 hover:underline"
+                className="search-biz-login font-semibold text-[#215481] underline-offset-2 hover:underline"
               >
                 Login to view
               </button>
@@ -783,8 +782,8 @@ export default function CategoriesPage({
           </p>
         ) : null}
       </div>
-      <div className="hidden shrink-0 self-center pr-1 sm:flex">
-        <ChevronRight size={16} className="text-slate-300 transition-colors group-hover:text-primary" />
+      <div className="hidden shrink-0 self-center sm:flex">
+        <ChevronRight size={18} className="search-biz-chevron text-slate-300 transition-colors group-hover:text-[#215481]" />
       </div>
     </div>
     );
@@ -803,7 +802,7 @@ export default function CategoriesPage({
   );
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#f7f7f8] font-sans lg:h-screen">
+    <div className="categories-page flex h-dvh flex-col overflow-hidden bg-[#f7f7f8] font-sans lg:h-screen">
       {/* Header / Search Bar */}
       <header className="relative z-20 shrink-0 border-b border-slate-200/80 bg-white px-2.5 py-2 sm:px-3">
         <div className="flex items-center gap-2">
@@ -945,7 +944,7 @@ export default function CategoriesPage({
         {viewMode !== 'categories' && viewMode !== 'global-search' && (
           <aside
             ref={asideScrollRef}
-            className="w-[4.15rem] shrink-0 overflow-y-auto border-r border-slate-200/80 bg-[#f0f0f2] scrollbar-hide sm:w-[4.5rem]"
+            className="category-rail w-[4.15rem] shrink-0 overflow-y-auto border-r border-slate-200/80 bg-[#f0f0f2] scrollbar-hide sm:w-[4.5rem]"
           >
             <nav className="flex flex-col pb-24" aria-label="Categories">
               {[
@@ -966,7 +965,7 @@ export default function CategoriesPage({
                   >
                     {isSelected ? (
                       <span
-                        className="absolute inset-y-1.5 left-0 w-[2.5px] rounded-r-full bg-slate-900"
+                        className="category-rail-mark absolute inset-y-1.5 left-0 w-[2.5px] rounded-r-full bg-slate-900"
                         aria-hidden
                       />
                     ) : null}
@@ -1061,7 +1060,13 @@ export default function CategoriesPage({
               </div>
             </div>
           ) : viewMode === 'global-search' ? (
-            <div className="w-full space-y-3 p-2.5 sm:p-3">
+            <div className="search-results w-full space-y-3 p-2.5 sm:p-3">
+              <style>{`
+                .search-results,
+                .search-results :is(h1, h2, h3, h4, h5, h6, p, span, button, a, label) {
+                  font-family: var(--font-sans) !important;
+                }
+              `}</style>
               <div className="flex items-center justify-between gap-3 px-0.5 py-1">
                 <p className="text-[13px] text-slate-500">
                   {isSearchCategoriesLoading ? (

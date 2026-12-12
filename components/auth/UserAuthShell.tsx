@@ -70,7 +70,7 @@ export default function UserAuthShell({ mode, children, footer }: UserAuthShellP
   const copy = ASIDE_COPY[mode];
 
   return (
-    <div className="relative min-h-[calc(100dvh-5rem)] overflow-hidden bg-[#eef3f9] px-4 pb-10 pt-24 sm:px-6 sm:pt-28 md:pt-32 lg:min-h-[calc(100dvh-4rem)] lg:pt-36 lg:pb-14 xl:pt-40">
+    <div className="user-auth-page relative min-h-[calc(100dvh-5rem)] overflow-hidden bg-[#eef3f9] px-4 pb-10 pt-24 sm:px-6 sm:pt-28 md:pt-32 lg:min-h-[calc(100dvh-4rem)] lg:pt-36 lg:pb-14 xl:pt-40">
       <div
         className="pointer-events-none absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#f9b864]/25 blur-3xl"
         aria-hidden
@@ -88,8 +88,8 @@ export default function UserAuthShell({ mode, children, footer }: UserAuthShellP
         }}
       />
 
-      <div className="relative mx-auto flex min-h-[calc(100dvh-8rem)] max-w-5xl flex-col overflow-hidden rounded-[1.35rem] border border-white/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,39,59,0.45)] backdrop-blur-sm lg:min-h-[600px] lg:flex-row">
-        <aside className="relative hidden overflow-hidden bg-[#153551] lg:flex lg:w-[44%] lg:flex-col lg:justify-between">
+      <div className="user-auth-card relative mx-auto flex min-h-[calc(100dvh-8rem)] max-w-5xl flex-col overflow-hidden rounded-[1.35rem] border border-white/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,39,59,0.45)] backdrop-blur-sm lg:min-h-[600px] lg:flex-row">
+        <aside className="user-auth-aside relative hidden overflow-hidden bg-[#153551] lg:flex lg:w-[44%] lg:flex-col lg:justify-between">
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.08]"
             aria-hidden
@@ -112,7 +112,7 @@ export default function UserAuthShell({ mode, children, footer }: UserAuthShellP
               />
             </div>
           </div>
-          <div className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#153551] via-[#153551]/60 to-[#153551]/88" />
+          <div className="user-auth-aside-fade pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#153551] via-[#153551]/60 to-[#153551]/88" />
 
           <div className="relative z-10 p-10 xl:p-12">
             <Link href="/" className="inline-block">

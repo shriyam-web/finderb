@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -8,6 +8,7 @@ import Loader from "@/components/Loader";
 import BusinessWorkspaceLoader from "@/components/business/BusinessWorkspaceLoader";
 import { SiteConfigProvider } from "@/components/SiteConfigProvider";
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from "@/lib/siteConfigShared";
+import { releaseDevHydrationGuard } from "@/lib/devHydrationGuard";
 
 const MERCHANT_APP_PREFIXES = [
   '/business/dashboard',
@@ -93,6 +94,10 @@ export default function LayoutClient({
 }) {
   const pathname = usePathname();
   useMobileGate();
+  useLayoutEffect(() => {
+    const timer = window.setTimeout(releaseDevHydrationGuard, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
   const businessDashboardRoute = isBusinessDashboardRoute(pathname);
   const businessProfileRoute = isBusinessProfileRoute(pathname);
   const merchantAppShell = isMerchantAppShell(pathname);
@@ -169,13 +174,13 @@ export default function LayoutClient({
         </div>
       ) : null}
       {/*
-        Navbar, page, and footer stay in one boundary. The fallback fills the
-        screen, so a slow page cannot paint the footer before the content.
+        Navbar, page, and footer stay in one boundary. The fallback must not
+        be a visible full-screen splash: crawlers that apply CSS and skip
+        JavaScript were scoring only the splash ("FinderB / Finding places
+        near you") and missing the H1, copy, and links underneath.
       */}
       <Suspense
-        fallback={
-          businessDashboardRoute ? <BusinessWorkspaceLoader /> : <Loader active />
-        }
+        fallback={businessDashboardRoute ? <BusinessWorkspaceLoader /> : null}
       >
       <div
         className={`flex flex-col min-h-svh ${showBottomNavPadding ? 'pb-[6.75rem] lg:pb-0' : ''}`}

@@ -53,7 +53,7 @@ function MarqueeLights() {
 
 function MonitorChrome({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-[1.15rem] bg-[#153551] p-1.5 shadow-[inset_0_2px_12px_rgba(0,0,0,0.35)] sm:p-2">
+    <div className="tutorials-monitor overflow-hidden rounded-[1.15rem] bg-[#153551] p-1.5 shadow-[inset_0_2px_12px_rgba(0,0,0,0.35)] sm:p-2">
       <div className="flex items-center gap-1.5 px-1 pb-2 pt-0.5 sm:px-1.5">
         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
@@ -107,7 +107,7 @@ function FeaturedPlayer({
           </span>
         ) : null}
         <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
-          <span className="inline-flex rounded-md bg-[#f9b864] px-2 py-0.5 text-[11px] font-semibold text-[#153551]">
+          <span className="tutorials-topic-chip inline-flex rounded-md bg-[#f9b864] px-2 py-0.5 text-[11px] font-semibold text-[#153551]">
             {video.topic}
           </span>
           <h3 className="mt-2 text-lg font-bold leading-snug !text-white sm:text-xl">{video.title}</h3>
@@ -292,7 +292,7 @@ export default function FinderBTutorialsSection({ playlists }: FinderBTutorialsS
                 </Link>
               </aside>
 
-              <div className="relative overflow-hidden bg-[linear-gradient(135deg,#fffdf9_0%,#fff6ea_48%,#f7efe3_100%)] p-5 sm:p-7 lg:p-8">
+              <div className="tutorials-studio relative overflow-hidden bg-[linear-gradient(135deg,#fffdf9_0%,#fff6ea_48%,#f7efe3_100%)] p-5 sm:p-7 lg:p-8">
                 <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                   <div className="max-w-xl space-y-2">
                     <p className="text-sm font-medium text-[#64748b]">Video guides from the FinderB team</p>

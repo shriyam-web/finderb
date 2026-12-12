@@ -11,6 +11,7 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import { istYear } from '@/lib/formatDateTime';
 import { useSiteContact } from '@/components/SiteConfigProvider';
 import AppStoreComingSoonBadge from '@/components/AppStoreComingSoonBadge';
 import GooglePlayBadge from '@/components/GooglePlayBadge';
@@ -297,7 +298,7 @@ function RotatingSearchPreview() {
 
 function ListYourBusinessCard() {
   return (
-    <div className="relative max-w-xl overflow-hidden rounded-2xl border border-[#e4ddd3] bg-[#fdfcfa]">
+    <div className="footer-list-card relative max-w-xl overflow-hidden rounded-2xl border border-[#e4ddd3] bg-[#fdfcfa]">
       <div
         className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#f9b864]/15 blur-2xl"
         aria-hidden
@@ -557,7 +558,7 @@ export default function Footer() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
               <div>
-                <p className="text-xs text-neutral-600">© {new Date().getFullYear()} {contact.companyName}. {contact.brand} is a brand of {contact.companyName}.</p>
+                <p className="text-xs text-neutral-600">© {istYear()} {contact.companyName}. {contact.brand} is a brand of {contact.companyName}.</p>
 
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <SecureSiteBadge />

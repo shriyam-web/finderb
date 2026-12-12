@@ -1,15 +1,8 @@
+import { formatIstShortStamp } from '@/lib/formatDateTime';
+
 export function formatRelativeTime(dateStr: string | null | undefined): string {
   if (!dateStr) return '';
-  const date = new Date(dateStr);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone: 'Asia/Kolkata',
-  });
+  return formatIstShortStamp(dateStr);
 }
 
 export function phoneDigits(phone: string): string {

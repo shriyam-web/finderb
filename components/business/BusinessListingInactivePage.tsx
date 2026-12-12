@@ -26,9 +26,9 @@ export default function BusinessListingInactivePage({ listing }: Props) {
   const statusLabel = formatStatus(listing.status);
 
   return (
-    <main className="relative min-h-[65vh] overflow-hidden bg-[#f6f3ee]">
+    <main className="listing-inactive-page relative min-h-[65vh] overflow-hidden bg-[#f6f3ee]">
       <div
-        className="pointer-events-none absolute inset-0"
+        className="listing-inactive-wash pointer-events-none absolute inset-0"
         aria-hidden
         style={{
           backgroundImage:

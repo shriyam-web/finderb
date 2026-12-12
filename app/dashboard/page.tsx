@@ -32,7 +32,7 @@ import CategoryIcon from '@/components/CategoryIcon';
 import MerchantListingRating from '@/components/business/MerchantListingRating';
 import { categoryHref } from '@/lib/categoryDisplay';
 import { getBusinessProfilePath } from '@/lib/businessSlug';
-import { formatDateTimeInr } from '@/lib/formatDateTime';
+import { formatDateTimeInr, formatMonthYearIst } from '@/lib/formatDateTime';
 import {
   broadcastShowsDatetime,
   resolveBroadcastCta,
@@ -204,9 +204,7 @@ function DashboardContent() {
         .substring(0, 2)
     : 'U';
 
-  const memberSince = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
-    : null;
+  const memberSince = user?.createdAt ? formatMonthYearIst(user.createdAt) : null;
   const sidebarContact = !isSyntheticLoginEmail(user?.email)
     ? user?.email
     : user?.phone

@@ -39,6 +39,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   allowedDevOrigins: ['127.0.0.1', '10.0.2.2'],
   experimental: {
     // CVs are accepted up to 5 MB. The server-action default of 1 MB

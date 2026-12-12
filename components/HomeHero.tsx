@@ -407,7 +407,7 @@ export default function HomeHero({
 
   return (
     <section
-      className={`relative overflow-visible bg-gradient-to-b from-white via-[#f5f9ff] to-[#e8f2fc] ${
+      className={`home-hero relative overflow-visible bg-gradient-to-b from-white via-[#f5f9ff] to-[#e8f2fc] ${
         isDesktop ? 'hidden lg:block' : 'lg:hidden'
       } ${isDesktop ? 'pb-10' : 'pb-6'}`}
     >
@@ -424,7 +424,7 @@ export default function HomeHero({
         >
           <Image
             src="/hero-new.png"
-            alt=""
+            alt="FinderB app showing nearby local businesses"
             fill
             className="object-contain object-right object-bottom"
             sizes={isDesktop ? '(min-width: 1024px) 52vw, 44vw' : '44vw'}
@@ -495,7 +495,7 @@ export default function HomeHero({
 
         <div className={`${isDesktop ? 'mt-4 max-w-4xl' : 'mt-3 px-4'} relative z-30`}>
           {isDesktop ? (
-            <div className="relative z-30 flex items-stretch overflow-visible rounded-xl border border-gray-100/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.07)]">
+            <div className="home-search-card relative z-30 flex items-stretch overflow-visible rounded-xl border border-gray-100/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.07)]">
               <div
                 className={`relative flex min-w-0 flex-[2] items-center gap-2 border-r border-gray-100 px-3.5 py-2.5 transition-colors ${
                   searchHint ? 'rounded-l-xl bg-amber-50/60 ring-2 ring-inset ring-amber-300' : ''
@@ -535,14 +535,14 @@ export default function HomeHero({
               <button
                 type="button"
                 onClick={() => onSearch()}
-                className="flex shrink-0 items-center justify-center gap-1.5 bg-[#2563eb] px-5 text-sm font-bold text-white hover:bg-[#1d4ed8]"
+                className="home-search-submit flex shrink-0 items-center justify-center gap-1.5 rounded-r-xl bg-[#2563eb] px-5 text-sm font-bold text-white hover:bg-[#1d4ed8]"
               >
                 <Search size={17} strokeWidth={2.5} />
                 Search
               </button>
             </div>
           ) : (
-            <div className="relative z-30 overflow-visible rounded-2xl border border-gray-100/80 bg-white text-left shadow-[0_8px_30px_rgba(15,23,42,0.08)]">
+            <div className="home-search-card relative z-30 overflow-visible rounded-2xl border border-gray-100/80 bg-white text-left shadow-[0_8px_30px_rgba(15,23,42,0.08)]">
               <div
                 className={`relative flex items-center gap-2 border-b border-gray-100 px-3.5 py-3 transition-colors ${
                   searchHint ? 'rounded-t-2xl bg-amber-50/60 ring-2 ring-inset ring-amber-300' : ''
@@ -585,7 +585,7 @@ export default function HomeHero({
               <button
                 type="button"
                 onClick={() => onSearch()}
-                className="flex w-full items-center justify-center gap-2 bg-[#2563eb] py-3.5 text-[15px] font-bold text-white active:bg-[#1d4ed8]"
+                className="home-search-submit flex w-full items-center justify-center gap-2 rounded-b-2xl bg-[#2563eb] py-3.5 text-[15px] font-bold text-white active:bg-[#1d4ed8]"
               >
                 <Search size={18} strokeWidth={2.5} />
                 Search

@@ -9,6 +9,7 @@ import OtpCodeBoxes from '@/components/auth/OtpCodeBoxes';
 import IndianPhoneInput from '@/components/IndianPhoneInput';
 import { otpSendLabel, useOtpCooldown } from '@/hooks/useOtpCooldown';
 import { extractIndianMobileDigits, formatIndianMobileDisplay } from '@/lib/indianPhone';
+import { formatMonthYearIst } from '@/lib/formatDateTime';
 import { isSyntheticLoginEmail } from '@/lib/syntheticLoginEmail';
 import { confirmUserEmailOtp, sendUserEmailOtp } from '@/app/actions/emailOtp';
 import {
@@ -458,9 +459,7 @@ function PersonalAccountProfile({
     phone && (provider === 'truecaller' || provider.includes('whatsapp'))
       ? "Can't be updated as you have registered your account with this number."
       : undefined;
-  const memberSince = user.createdAt
-    ? new Date(user.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
-    : null;
+  const memberSince = user.createdAt ? formatMonthYearIst(user.createdAt) : null;
   const fileInput = useRef<HTMLInputElement>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [cropError, setCropError] = useState('');

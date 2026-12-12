@@ -20,7 +20,7 @@ export default function ProfileIncompleteBanner({
   const hidden = fields.length - VISIBLE_FIELDS;
 
   return (
-    <div className="relative h-full overflow-hidden rounded-2xl border border-violet-300/70 bg-gradient-to-br from-[#EDE4FF] via-[#C4B0F5] to-[#A78BFA] px-4 py-3 text-violet-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
+    <div className="dashboard-notice profile-incomplete-banner relative h-full overflow-hidden rounded-2xl border border-violet-300/70 bg-gradient-to-br from-[#EDE4FF] via-[#C4B0F5] to-[#A78BFA] px-4 py-3 text-violet-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
       <div className="pointer-events-none absolute right-8 top-[-30px] h-24 w-24 rotate-45 rounded-2xl bg-white/25" />
       <div className="pointer-events-none absolute -bottom-10 -left-6 h-28 w-28 rounded-full bg-white/20" />
       <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

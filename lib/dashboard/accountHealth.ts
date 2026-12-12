@@ -1,5 +1,6 @@
 import type { MerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
 import { getPaidPlansLabel } from '@/lib/subscription/merchantSubscription';
+import { formatDayMonthYearIst } from '@/lib/formatDateTime';
 
 export type HealthItemStatus = 'complete' | 'attention' | 'review' | 'blocked';
 
@@ -49,11 +50,7 @@ export function getAccountHealth(input: {
   if (paymentComplete) {
     subscriptionDetail = 'You can view customer phone numbers and email on every enquiry.';
     if (daysRemaining !== null) {
-      subscriptionDetail += ` Plan valid until ${subscription?.expiresAt?.toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })} (${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left).`;
+      subscriptionDetail += ` Plan valid until ${formatDayMonthYearIst(subscription?.expiresAt)} (${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left).`;
     }
   } else if (isExpired) {
     subscriptionDetail = 'Your plan has expired — recharge to unlock lead contact details again.';

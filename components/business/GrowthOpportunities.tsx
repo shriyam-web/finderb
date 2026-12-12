@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { getPositioningDesk, sendPositioningEnquiry } from '@/app/actions/positioning';
+import { formatIstShortStamp } from '@/lib/formatDateTime';
 
 type Kind = 'ranking' | 'banner';
 type Surface = 'home' | 'results' | 'both';
@@ -22,15 +23,7 @@ type CategoryOption = { id: string; name: string; parentName: string | null };
 const STATUS_LABEL = { new: 'Sent', contacted: 'FinderB replied', closed: 'Closed' };
 
 function when(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  });
+  return formatIstShortStamp(value);
 }
 
 export default function GrowthOpportunities({ businessId }: { businessId: string }) {

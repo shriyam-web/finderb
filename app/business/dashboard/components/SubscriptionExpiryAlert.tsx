@@ -6,6 +6,7 @@ import { HiOutlineClock, HiOutlineCreditCard, HiOutlineExclamationTriangle, HiOu
 import MerchantRechargeButton from '@/components/business/MerchantRechargeButton';
 import type { MerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
 import { EXPIRY_URGENT_DAYS, EXPIRY_WARNING_DAYS } from '@/lib/subscription/merchantSubscription';
+import { formatIstLongDate } from '@/lib/formatDateTime';
 
 type SubscriptionExpiryAlertProps = {
   businessId: string;
@@ -67,11 +68,7 @@ export default function SubscriptionExpiryAlert({
 
   const description = isExpired
     ? 'Lead contact details are hidden until you recharge. Renew now to restore full partner access.'
-    : `Recharge before your plan ends on ${subscription.expiresAt?.toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })} to avoid interruption.`;
+    : `Recharge before your plan ends on ${formatIstLongDate(subscription.expiresAt)} to avoid interruption.`;
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center bg-zinc-900/40 p-4">
@@ -127,11 +124,7 @@ export default function SubscriptionExpiryAlert({
             {subscription.expiresAt && (
               <p className="mt-1">
                 <span className="font-medium">Expires:</span>{' '}
-                {subscription.expiresAt.toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}
+                {formatIstLongDate(subscription.expiresAt)}
               </p>
             )}
           </div>

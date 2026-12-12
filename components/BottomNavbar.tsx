@@ -264,7 +264,7 @@ function BottomNavbarContent() {
         mobileMenuOpen ? 'pointer-events-none translate-y-full opacity-0' : ''
       }`}
     >
-      <div className="pointer-events-auto relative mx-auto max-w-lg px-4">
+      <div className="site-bottom-nav pointer-events-auto relative mx-auto max-w-lg px-4">
         <div className="relative h-[58px] overflow-visible">
           <svg
             className="absolute inset-0 h-full w-full overflow-visible"

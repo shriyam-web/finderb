@@ -34,21 +34,21 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
         aria-hidden
       />
 
-      <MerchantAuthMain className="relative z-10 pb-6 pt-24 sm:pb-8 sm:pt-28">
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10">
+      <MerchantAuthMain className="relative z-10 pb-5">
+        <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
           {/* Copy */}
           <div className="max-w-xl lg:max-w-none">
             <h1 className="pricing-hero-title text-[2.35rem] font-bold leading-[1.1] tracking-[-0.03em] text-[#0a1520] sm:text-5xl lg:text-[3.4rem]">
               Simple pricing for businesses that want to{' '}
               <span className="register-hero-headline-accent">grow locally</span>
             </h1>
-            <p className="mt-5 max-w-lg text-[1.05rem] leading-[1.65] text-[#4a5568] sm:text-lg">
+            <p className="mt-3 max-w-lg text-base leading-relaxed text-[#4a5568] sm:text-[1.05rem]">
               You&apos;re on <strong className="font-semibold text-[#0a1520]">Starter</strong>{' '}
               by default. Move to Growth or Pro when you need leads, a verified badge, and priority
               placement in search.
             </p>
 
-            <ul className="mt-7 flex flex-wrap gap-2.5">
+            <ul className="mt-4 flex flex-wrap gap-2">
               {HERO_POINTS.map(({ icon: Icon, label }) => (
                 <li
                   key={label}
@@ -60,7 +60,7 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
               ))}
             </ul>
 
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
               {alreadyOnStarter ? (
                 <button
                   type="button"
@@ -89,7 +89,7 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
               </button>
             </div>
 
-            <div className="mt-10 flex items-center gap-3 text-sm text-[#64748b]">
+            <div className="mt-5 flex items-center gap-3 text-sm text-[#64748b]">
               <Users size={16} className="shrink-0 text-[#153551]" strokeWidth={2} />
               <span>
                 Join <strong className="font-semibold text-[#0a1520]">500+</strong> local businesses
@@ -108,7 +108,7 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
             </div>
 
             <div className="space-y-0 divide-y divide-[#eef2f6]">
-              <div className="flex items-center justify-between gap-4 py-4 first:pt-0">
+              <div className="flex items-center justify-between gap-4 py-3 first:pt-0">
                 <div>
                   <p className="font-semibold text-[#0a1520]">{PRICING_PLANS.free.name}</p>
                   <p className="mt-0.5 text-xs text-[#64748b]">Your current plan</p>
@@ -116,7 +116,7 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
                 <p className="text-lg font-bold tabular-nums text-[#0a1520]">{formatInr(0)}</p>
               </div>
 
-              <div className="flex items-center justify-between gap-4 py-4">
+              <div className="flex items-center justify-between gap-4 py-3">
                 <div>
                   <p className="font-semibold text-[#0a1520]">{PRICING_PLANS.monthly.name}</p>
                   <p className="mt-0.5 text-xs font-medium text-[#c1621a]">
@@ -134,7 +134,7 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 py-4">
+              <div className="flex items-center justify-between gap-4 py-3">
                 <div>
                   <p className="font-semibold text-[#0a1520]">{PRICING_PLANS.annual.name}</p>
                   <p className="mt-0.5 text-xs text-[#64748b]">Lowest effective monthly rate</p>
@@ -157,9 +157,9 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
         </div>
 
         {/* Stats strip */}
-        <div className="pricing-hero-stats mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#e8dfd4] bg-[#e8dfd4] sm:grid-cols-3">
+        <div className="pricing-hero-stats mt-5 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#e8dfd4] bg-[#e8dfd4] sm:grid-cols-3">
           {heroStats.map(({ value, label }) => (
-            <div key={label} className="bg-white/95 px-5 py-5 text-center sm:py-6">
+            <div key={label} className="bg-white/95 px-4 py-3 text-center">
               <p className="text-2xl font-bold tabular-nums tracking-tight text-[#153551] sm:text-[1.65rem]">
                 {value}
               </p>

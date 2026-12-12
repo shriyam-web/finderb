@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import JobApplicationForm from './JobApplicationForm';
 import JobListingDisclaimer from '@/components/jobs/JobListingDisclaimer';
+import { formatIstDayMonth } from '@/lib/formatDateTime';
 import ReportJobButton from '@/components/jobs/ReportJobButton';
 import { cities } from '@/lib/mockData';
 import { getBusinessProfilePath } from '@/lib/businessSlug';
@@ -60,7 +61,7 @@ function timeAgo(dateStr: string) {
   if (days <= 0) return 'Today';
   if (days === 1) return '1 day ago';
   if (days < 30) return `${days} days ago`;
-  return new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return formatIstDayMonth(dateStr);
 }
 
 const JOB_TYPES = ['All', 'Full-time', 'Part-time', 'Contract', 'Internship', 'Freelance'];

@@ -76,7 +76,7 @@ export default function BusinessOnboardingLoader({ onComplete }: BusinessOnboard
     >
       {/* Ink + porcelain field */}
       <div
-        className="pointer-events-none absolute inset-0"
+        className="business-onboarding-field pointer-events-none absolute inset-0"
         style={{
           background:
             'radial-gradient(ellipse 90% 70% at 50% 18%, #ffffff 0%, #eef3f8 38%, #d8e3ef 68%, #b8c9db 100%)',

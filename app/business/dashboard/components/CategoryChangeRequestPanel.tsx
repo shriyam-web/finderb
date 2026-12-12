@@ -10,8 +10,8 @@ import {
   getPendingChangeRequest,
   submitCategoryChangeRequest,
 } from '@/app/actions/businessChangeRequests';
-import { CATEGORY_CHANGE_FIELD } from '@/lib/businessChangeRequest';
-import type { BusinessChangeRequest } from '@/lib/businessChangeRequest';
+import { formatDateTimeInr } from '@/lib/formatDateTime';
+import { CATEGORY_CHANGE_FIELD, type BusinessChangeRequest } from '@/lib/businessChangeRequest';
 import { categoryBelongsTo } from '@/lib/alsoServes';
 import {
   joinBusinessCategories,
@@ -204,7 +204,7 @@ export default function CategoryChangeRequestPanel({
             </span>
           </p>
           <p className="mt-1 text-xs text-amber-800/90">
-            Submitted {new Date(pendingRequest.created_at).toLocaleString()}. You can submit a new request after this one is reviewed.
+            Submitted {formatDateTimeInr(pendingRequest.created_at)}. You can submit a new request after this one is reviewed.
           </p>
         </div>
       ) : (

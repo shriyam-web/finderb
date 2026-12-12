@@ -19,7 +19,7 @@ export default function ContactVerificationBanner({
   const title = `Verify your ${pending.join(' and ')} — your visibility will drop until you do`;
 
   return (
-    <div className="relative h-full overflow-hidden rounded-2xl border border-amber-300/80 bg-gradient-to-br from-[#FFF3C4] via-[#FFD56A] to-[#F59E0B] px-4 py-3 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]">
+    <div className="dashboard-notice relative h-full overflow-hidden rounded-2xl border border-amber-300/80 bg-gradient-to-br from-[#FFF3C4] via-[#FFD56A] to-[#F59E0B] px-4 py-3 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]">
       <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/30" />
       <div className="pointer-events-none absolute -bottom-8 right-24 h-24 w-24 rotate-12 rounded-3xl bg-[#fff7d1]/70" />
       <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
