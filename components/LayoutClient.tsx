@@ -54,7 +54,6 @@ function isUserDashboardRoute(pathname: string | null) {
 }
 import BottomNavbar from "@/components/BottomNavbar";
 import LocationPermissionPrompt from "@/components/LocationPermissionPrompt";
-import PWAInstallPrompt from "@/components/pwa/PWAInstallPrompt";
 import ScrollRestoration from "@/components/ScrollRestoration";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import { UserLocationProvider } from '@/hooks/useUserCoords';
@@ -159,9 +158,6 @@ export default function LayoutClient({
   return (
     <SiteConfigProvider value={siteConfig}>
     <UserLocationProvider>
-      {!isBusinessOnboardingPreview(pathname) && (
-        <PWAInstallPrompt appReady={!loading} />
-      )}
       {/*
         Keep the splash as an overlay only. Never replace `{children}` while
         loading — that made SSR/HTML for crawlers (ChatGPT, Claude, etc.)
