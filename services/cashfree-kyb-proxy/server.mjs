@@ -30,7 +30,8 @@ function loadPublicKey() {
 
 const PUBLIC_KEY = loadPublicKey();
 
-const ALLOWED_PATHS = new Set(['/pan', '/udyam', '/gstin']);
+const ALLOWED_POST = new Set(['/pan', '/udyam', '/gstin', '/cin', '/digilocker']);
+const ALLOWED_GET = new Set(['/digilocker', '/digilocker/document/AADHAAR', '/digilocker/document/PAN']);
 
 function baseUrl() {
   return ENV === 'production'
@@ -86,6 +87,12 @@ function send(res, status, payload) {
   res.end(body);
 }
 
+function normalizePath(path) {
+  const raw = String(path || '');
+  if (!raw.startsWith('/')) return '';
+  return raw.split('?')[0];
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && req.url === '/health') {
@@ -123,16 +130,41 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const path = String(parsed.path || '');
+    const method = String(parsed.method || 'POST').toUpperCase();
+    const path = normalizePath(parsed.path);
     const body = parsed.body;
-    if (!ALLOWED_PATHS.has(path) || !body || typeof body !== 'object' || Array.isArray(body)) {
-      send(res, 400, { code: 'bad_request', message: 'path must be /pan, /udyam, or /gstin' });
+    const query = parsed.query && typeof parsed.query === 'object' ? parsed.query : null;
+
+    if (method !== 'GET' && method !== 'POST') {
+      send(res, 400, { code: 'bad_request', message: 'method must be GET or POST' });
+      return;
+    }
+    if (method === 'POST' && (!ALLOWED_POST.has(path) || !body || typeof body !== 'object' || Array.isArray(body))) {
+      send(res, 400, {
+        code: 'bad_request',
+        message: 'POST path must be /pan, /udyam, /gstin, /cin, or /digilocker',
+      });
+      return;
+    }
+    if (method === 'GET' && !ALLOWED_GET.has(path)) {
+      send(res, 400, {
+        code: 'bad_request',
+        message: 'GET path must be /digilocker or /digilocker/document/AADHAAR|PAN',
+      });
       return;
     }
 
+    const upstreamUrl = new URL(`${baseUrl()}${path}`);
+    if (query) {
+      for (const [key, value] of Object.entries(query)) {
+        if (value === undefined || value === null || value === '') continue;
+        upstreamUrl.searchParams.set(key, String(value));
+      }
+    }
+
     const sig = signature();
-    const upstream = await fetch(`${baseUrl()}${path}`, {
-      method: 'POST',
+    const upstream = await fetch(upstreamUrl.toString(), {
+      method,
       headers: {
         'Content-Type': 'application/json',
         'x-client-id': CLIENT_ID,
@@ -140,8 +172,8 @@ const server = http.createServer(async (req, res) => {
         'x-api-version': '2023-12-18',
         ...(sig ? { 'x-cf-signature': sig } : {}),
       },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
+      body: method === 'POST' ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(40_000),
     });
 
     const text = await upstream.text();

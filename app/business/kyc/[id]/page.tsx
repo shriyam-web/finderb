@@ -1,9 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { getOwnedBusiness } from '@/app/actions/business';
-import { applyKybNameAndSubmit, submitBusinessKyb } from '@/app/actions/businessKyb';
+import {
+  applyKybNameAndSubmit,
+  completeBusinessOwnerDigilocker,
+  startBusinessOwnerDigilocker,
+  submitBusinessKyb,
+} from '@/app/actions/businessKyb';
 import {
   BusinessKycWizard,
   type KybView,
@@ -33,36 +38,50 @@ function mapKybResult(result: Awaited<ReturnType<typeof submitBusinessKyb>>) {
     udyamNumber: result.udyamNumber,
     gstin: result.gstin,
     gstStatus: result.gstStatus,
+    cinNumber: result.cinNumber,
+    entityType: result.entityType,
+    ownerKycStatus: result.ownerKycStatus,
+    ownerKycName: result.ownerKycName,
   };
 }
 
-export default function KYCPage({ params }: { params: Promise<{ id: string }> }) {
+function mapOwnedToView(business: Record<string, unknown>): KybView {
+  return {
+    kycStatus: String(business.kycStatus || 'pending'),
+    kycMethod: (business.kycMethod as string) || null,
+    kycLegalName: (business.kycLegalName as string) || null,
+    panMasked: (business.panMasked as string) || null,
+    udyamNumber: (business.udyamNumber as string) || null,
+    gstin: (business.gstin as string) || null,
+    gstStatus: (business.gstStatus as string) || null,
+    cinNumber: (business.cinNumber as string) || null,
+    entityType: (business.entityType as string) || null,
+    ownerKycStatus: (business.ownerKycStatus as string) || null,
+    ownerKycName: (business.ownerKycName as string) || null,
+  };
+}
+
+function KYCPageInner({ businessIdParam }: { businessIdParam: Promise<{ id: string }> }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [businessId, setBusinessId] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState('');
   const [record, setRecord] = useState<KybView | null>(null);
   const [ready, setReady] = useState(false);
+  const autoCompleteOwner = searchParams.get('ownerKyc') === 'return';
 
   useEffect(() => {
-    params.then(async ({ id }) => {
+    businessIdParam.then(async ({ id }) => {
       setBusinessId(id);
       const result = await getOwnedBusiness(id);
       if (result.success && result.business) {
-        const business = result.business;
-        setBusinessName(business.businessName || business.name || 'Your business');
-        setRecord({
-          kycStatus: business.kycStatus || 'pending',
-          kycMethod: business.kycMethod || null,
-          kycLegalName: business.kycLegalName || null,
-          panMasked: business.panMasked || null,
-          udyamNumber: business.udyamNumber || null,
-          gstin: business.gstin || null,
-          gstStatus: business.gstStatus || null,
-        });
+        const business = result.business as Record<string, unknown>;
+        setBusinessName(String(business.businessName || business.name || 'Your business'));
+        setRecord(mapOwnedToView(business));
       }
       setReady(true);
     });
-  }, [params]);
+  }, [businessIdParam]);
 
   if (!ready) {
     return (
@@ -77,7 +96,16 @@ export default function KYCPage({ params }: { params: Promise<{ id: string }> })
       businessName={businessName}
       initialRecord={record}
       canSubmit={Boolean(businessId)}
+      autoCompleteOwner={autoCompleteOwner}
       onExit={() => router.push('/business/dashboard')}
+      onStartOwnerDigilocker={async () => {
+        if (!businessId) return { success: false, error: 'Business not loaded.' };
+        return startBusinessOwnerDigilocker(businessId);
+      }}
+      onCompleteOwnerDigilocker={async () => {
+        if (!businessId) return { success: false, error: 'Business not loaded.' };
+        return mapKybResult(await completeBusinessOwnerDigilocker(businessId));
+      }}
       onSubmitCheck={async (method, value) => {
         if (!businessId) return { success: false, error: 'Business not loaded.' };
         return mapKybResult(await submitBusinessKyb(businessId, method, value));
@@ -89,5 +117,19 @@ export default function KYCPage({ params }: { params: Promise<{ id: string }> })
         );
       }}
     />
+  );
+}
+
+export default function KYCPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[50vh] items-center justify-center font-sans text-sm text-[#666]">
+          Loading…
+        </div>
+      }
+    >
+      <KYCPageInner businessIdParam={params} />
+    </Suspense>
   );
 }

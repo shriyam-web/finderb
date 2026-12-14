@@ -403,17 +403,33 @@ async function viewTrend(businessId: string) {
 
 function kycMessageFor(business: Business): string {
   const status = String(business.kycStatus || 'pending').toLowerCase();
+  const ownerOk = String(business.ownerKycStatus || '').toLowerCase() === 'verified';
   const legal = text(business.kycLegalName);
   if (status === 'verified' || status === 'approved') {
-    const via = business.kycMethod === 'udyam' ? 'Udyam' : business.kycMethod === 'pan' ? 'PAN' : 'FinderB';
+    const via =
+      business.kycMethod === 'udyam'
+        ? 'Udyam'
+        : business.kycMethod === 'cin'
+          ? 'CIN'
+          : business.kycMethod === 'pan'
+            ? 'PAN'
+            : 'FinderB';
     return legal
-      ? `Verified with ${via} as ${legal}. You can add a GSTIN later.`
-      : `Verified with ${via}. You can add a GSTIN later.`;
+      ? `Business verified with ${via} as ${legal}.`
+      : `Business verified with ${via}.`;
+  }
+  if (status === 'pending_review' || status === 'owner_verified') {
+    return ownerOk
+      ? 'Owner DigiLocker is done. This business type needs FinderB support for the public tick. You can still save a GSTIN.'
+      : 'Finish owner DigiLocker verification first.';
   }
   if (status === 'rejected' || status === 'revoked') {
-    return 'The last check did not match this listing. Enter the owner PAN or the business Udyam number again.';
+    return 'The last check did not match this listing. Start verification again from DigiLocker.';
   }
-  return 'Enter the owner PAN or the business Udyam number. The name must match this listing. GSTIN is optional and can be added later.';
+  if (!ownerOk) {
+    return 'Step 1: verify the owner with DigiLocker. Then complete the business check for your entity type.';
+  }
+  return 'Owner verified. Continue with PAN/Udyam (proprietorship) or CIN (company). GSTIN is optional.';
 }
 
 async function overview(businessId: string) {
@@ -477,6 +493,10 @@ async function overview(businessId: string) {
       udyamNumber: text(business.udyamNumber) || null,
       gstin: text(business.gstin) || null,
       gstStatus: text(business.gstStatus) || null,
+      cinNumber: text(business.cinNumber) || null,
+      entityType: text(business.entityType) || null,
+      ownerKycStatus: text(business.ownerKycStatus) || null,
+      ownerKycName: text(business.ownerKycName) || null,
       verifiedBadge: hasPublicTrustBadge({
         isFinderBVerified: business.isFinderBVerified as boolean,
         hasVerifiedBadge: business.hasVerifiedBadge as boolean,
@@ -1184,17 +1204,31 @@ export async function runConsoleAction(userId: string, businessId: string, body:
         businessId,
         Boolean(body.enabled),
       );
+    case 'startOwnerDigilocker': {
+      const { startOwnerDigilocker } = await import('@/lib/kyb/verifyBusiness.server');
+      return startOwnerDigilocker(businessId);
+    }
+    case 'completeOwnerDigilocker': {
+      const { completeOwnerDigilocker } = await import('@/lib/kyb/verifyBusiness.server');
+      return completeOwnerDigilocker(businessId);
+    }
     case 'verifyKyb': {
       const method = body.method;
-      if (method !== 'pan' && method !== 'udyam' && method !== 'gstin') {
-        return fail('Choose PAN, Udyam, or GSTIN.');
+      if (method !== 'pan' && method !== 'udyam' && method !== 'gstin' && method !== 'cin') {
+        return fail('Choose PAN, Udyam, GSTIN, or CIN.');
       }
       return verifyBusinessKyb(businessId, method, String(body.value || ''));
     }
     case 'applyKybName': {
       const method = body.method;
-      if (method !== 'pan' && method !== 'udyam' && method !== 'gstin') {
-        return fail('Choose PAN, Udyam, or GSTIN.');
+      if (
+        method !== 'pan' &&
+        method !== 'udyam' &&
+        method !== 'gstin' &&
+        method !== 'cin' &&
+        method !== 'owner'
+      ) {
+        return fail('Choose a valid verification method.');
       }
       const applyField = body.applyField;
       if (applyField !== 'owner_name' && applyField !== 'businessName') {

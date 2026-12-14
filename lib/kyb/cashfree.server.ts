@@ -81,7 +81,8 @@ function publicCashfreeError(status: number, body: CashfreeErrorBody): CashfreeK
     return new CashfreeKybError('Enter a valid 10-character PAN.', code);
   }
   return new CashfreeKybError(
-    'Verification could not be completed. Check the number and try again.',
+    body.message?.trim() ||
+      'Verification could not be completed. Check the number and try again.',
     code || `http_${status}`,
   );
 }
@@ -92,8 +93,13 @@ function proxyConfig() {
   return { url, secret };
 }
 
-/** Production on Vercel should call the fixed-IP proxy. Direct calls need a whitelisted IP. */
-async function cashfreeFetch(path: string, body: Record<string, unknown>): Promise<Response> {
+type CashfreeHttpMethod = 'GET' | 'POST';
+
+async function cashfreeFetch(
+  path: string,
+  options: { method?: CashfreeHttpMethod; body?: Record<string, unknown>; query?: Record<string, string | number | undefined> },
+): Promise<Response> {
+  const method = options.method || 'POST';
   const proxy = proxyConfig();
   if (proxy.url && proxy.secret) {
     return fetch(`${proxy.url}/verify`, {
@@ -102,8 +108,13 @@ async function cashfreeFetch(path: string, body: Record<string, unknown>): Promi
         'Content-Type': 'application/json',
         'x-finderb-proxy-secret': proxy.secret,
       },
-      body: JSON.stringify({ path, body }),
-      signal: AbortSignal.timeout(25_000),
+      body: JSON.stringify({
+        method,
+        path,
+        body: options.body || null,
+        query: options.query || null,
+      }),
+      signal: AbortSignal.timeout(45_000),
       cache: 'no-store',
     });
   }
@@ -117,8 +128,16 @@ async function cashfreeFetch(path: string, body: Record<string, unknown>): Promi
   }
 
   const signature = requestSignature(clientId);
-  return fetch(`${baseUrl()}${path}`, {
-    method: 'POST',
+  const url = new URL(`${baseUrl()}${path}`);
+  if (options.query) {
+    for (const [key, value] of Object.entries(options.query)) {
+      if (value === undefined || value === null || value === '') continue;
+      url.searchParams.set(key, String(value));
+    }
+  }
+
+  return fetch(url.toString(), {
+    method,
     headers: {
       'Content-Type': 'application/json',
       'x-client-id': clientId,
@@ -126,13 +145,16 @@ async function cashfreeFetch(path: string, body: Record<string, unknown>): Promi
       'x-api-version': '2023-12-18',
       ...(signature ? { 'x-cf-signature': signature } : {}),
     },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
+    body: method === 'POST' ? JSON.stringify(options.body || {}) : undefined,
+    signal: AbortSignal.timeout(40_000),
     cache: 'no-store',
   });
 }
 
-export async function cashfreeVerify<T>(path: string, body: Record<string, unknown>): Promise<T> {
+async function cashfreeRequest<T>(
+  path: string,
+  options: { method?: CashfreeHttpMethod; body?: Record<string, unknown>; query?: Record<string, string | number | undefined> },
+): Promise<T> {
   const proxy = proxyConfig();
   if (!proxy.url || !proxy.secret) {
     const { clientId, clientSecret } = credentials();
@@ -146,7 +168,7 @@ export async function cashfreeVerify<T>(path: string, body: Record<string, unkno
 
   let response: Response;
   try {
-    response = await cashfreeFetch(path, body);
+    response = await cashfreeFetch(path, options);
   } catch {
     throw new CashfreeKybError('Verification service is unreachable. Try again in a minute.', 'unreachable');
   }
@@ -154,6 +176,17 @@ export async function cashfreeVerify<T>(path: string, body: Record<string, unkno
   const payload = (await response.json().catch(() => ({}))) as T & CashfreeErrorBody;
   if (!response.ok) throw publicCashfreeError(response.status, payload);
   return payload;
+}
+
+export async function cashfreeVerify<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  return cashfreeRequest<T>(path, { method: 'POST', body });
+}
+
+export async function cashfreeGet<T>(
+  path: string,
+  query?: Record<string, string | number | undefined>,
+): Promise<T> {
+  return cashfreeRequest<T>(path, { method: 'GET', query });
 }
 
 export type CashfreePanResult = {
@@ -181,3 +214,74 @@ export type CashfreeGstinResult = {
   trade_name_of_business?: string;
   gst_in_status?: string;
 };
+
+export type CashfreeCinDirector = {
+  din?: string;
+  name?: string;
+  dob?: string;
+  designation?: string;
+  address?: string;
+};
+
+export type CashfreeCinResult = {
+  verification_id?: string;
+  reference_id?: number;
+  status?: string;
+  cin?: string;
+  company_name?: string;
+  cin_status?: string;
+  director_details?: CashfreeCinDirector[];
+};
+
+export type CashfreeDigilockerCreateResult = {
+  verification_id?: string;
+  reference_id?: number;
+  url?: string;
+  status?: string;
+};
+
+export type CashfreeDigilockerStatusResult = {
+  verification_id?: string;
+  reference_id?: number;
+  status?: string;
+};
+
+export type CashfreeDigilockerDocumentResult = {
+  verification_id?: string;
+  reference_id?: number;
+  name?: string;
+  uid?: string;
+  dob?: string;
+  gender?: string;
+  photo_link?: string;
+};
+
+export async function cashfreeCreateDigilockerUrl(input: {
+  verificationId: string;
+  redirectUrl: string;
+  userFlow?: 'signin' | 'signup';
+}): Promise<CashfreeDigilockerCreateResult> {
+  return cashfreeVerify('/digilocker', {
+    verification_id: input.verificationId,
+    document_requested: ['AADHAAR', 'PAN'],
+    redirect_url: input.redirectUrl,
+    user_flow: input.userFlow || 'signin',
+    purpose: 'Business KYC',
+    company_name: 'FinderB',
+  });
+}
+
+export async function cashfreeDigilockerStatus(verificationId: string): Promise<CashfreeDigilockerStatusResult> {
+  return cashfreeGet('/digilocker', { verification_id: verificationId });
+}
+
+export async function cashfreeDigilockerDocument(
+  documentType: 'AADHAAR' | 'PAN',
+  verificationId: string,
+): Promise<CashfreeDigilockerDocumentResult> {
+  return cashfreeGet(`/digilocker/document/${documentType}`, { verification_id: verificationId });
+}
+
+export async function cashfreeVerifyCin(verificationId: string, cin: string): Promise<CashfreeCinResult> {
+  return cashfreeVerify('/cin', { verification_id: verificationId, cin });
+}

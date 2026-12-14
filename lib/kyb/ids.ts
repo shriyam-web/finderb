@@ -36,6 +36,12 @@ export function normalizeGstin(value: string): string | null {
   return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin) ? gstin : null;
 }
 
+/** MCA Corporate Identification Number (21 chars). */
+export function normalizeCin(value: string): string | null {
+  const cin = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-Z]{1}[0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(cin) ? cin : null;
+}
+
 export function cashfreePersonName(value: string): string {
   return value
     .replace(/[^A-Za-z0-9 .\-/&]/g, ' ')

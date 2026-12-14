@@ -9,6 +9,44 @@ export default function KycPreviewPage() {
       businessName="VLP Technologies"
       dashboardHref="/"
       canSubmit
+      initialRecord={{
+        kycStatus: 'pending',
+        kycMethod: null,
+        kycLegalName: null,
+        panMasked: null,
+        udyamNumber: null,
+        gstin: null,
+        gstStatus: null,
+        entityType: 'proprietorship',
+        ownerKycStatus: null,
+        ownerKycName: null,
+      }}
+      onStartOwnerDigilocker={async () => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        return {
+          success: true,
+          url: '/business/kyc-preview?ownerKyc=return',
+          verificationId: 'preview',
+          message: 'Preview only',
+        };
+      }}
+      onCompleteOwnerDigilocker={async () => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        return {
+          success: true,
+          message: 'Owner verified as SATYAM KUMAR. Next: verify with PAN or Udyam.',
+          kycStatus: 'pending',
+          kycMethod: null,
+          kycLegalName: null,
+          panMasked: null,
+          udyamNumber: null,
+          gstin: null,
+          gstStatus: null,
+          entityType: 'proprietorship',
+          ownerKycStatus: 'verified',
+          ownerKycName: 'SATYAM KUMAR',
+        };
+      }}
       onSubmitCheck={async (method, value) => {
         await new Promise((resolve) => setTimeout(resolve, 600));
         if (method === 'gstin') {
@@ -22,11 +60,14 @@ export default function KycPreviewPage() {
             udyamNumber: null,
             gstin: value.trim().toUpperCase(),
             gstStatus: 'Active',
+            entityType: 'proprietorship',
+            ownerKycStatus: 'verified',
+            ownerKycName: 'SATYAM KUMAR',
           };
         }
         return {
           success: true,
-          message: 'Verified as SATYAM KUMAR.',
+          message: 'Business verified as SATYAM KUMAR.',
           kycStatus: 'verified',
           kycMethod: method,
           kycLegalName: 'SATYAM KUMAR',
@@ -34,6 +75,10 @@ export default function KycPreviewPage() {
           udyamNumber: method === 'udyam' ? value.trim().toUpperCase() : null,
           gstin: null,
           gstStatus: null,
+          cinNumber: method === 'cin' ? value.trim().toUpperCase() : null,
+          entityType: 'proprietorship',
+          ownerKycStatus: 'verified',
+          ownerKycName: 'SATYAM KUMAR',
         };
       }}
     />

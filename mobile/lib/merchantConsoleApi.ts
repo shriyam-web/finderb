@@ -143,6 +143,10 @@ export type ConsoleBusiness = {
   udyamNumber?: string | null;
   gstin?: string | null;
   gstStatus?: string | null;
+  cinNumber?: string | null;
+  entityType?: string | null;
+  ownerKycStatus?: string | null;
+  ownerKycName?: string | null;
   verifiedBadge: boolean;
   registrationNumber: string | null;
   deletionScheduledAt: string | null;

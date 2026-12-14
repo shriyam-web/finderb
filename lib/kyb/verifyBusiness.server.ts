@@ -5,7 +5,16 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { enforceRateLimitForKey } from '@/lib/security/rateLimit';
 import { resolveBusinessActor } from '@/lib/businessTeam/teamActor.server';
 import {
+  businessVerifyPath,
+  normalizeBusinessEntityType,
+  type BusinessVerifyPath,
+} from '@/lib/businessEntityType';
+import {
+  cashfreeCreateDigilockerUrl,
+  cashfreeDigilockerDocument,
+  cashfreeDigilockerStatus,
   cashfreeVerify,
+  cashfreeVerifyCin,
   CashfreeKybError,
   type CashfreeGstinResult,
   type CashfreePanResult,
@@ -16,12 +25,13 @@ import {
   businessNamesMatch,
   cashfreePersonName,
   maskPan,
+  normalizeCin,
   normalizeGstin,
   normalizePan,
   normalizeUdyam,
 } from '@/lib/kyb/ids';
 
-export type KybMethod = 'pan' | 'udyam' | 'gstin';
+export type KybMethod = 'pan' | 'udyam' | 'gstin' | 'cin';
 export type KybApplyField = 'owner_name' | 'businessName';
 
 export type KybSnapshot = {
@@ -33,7 +43,13 @@ export type KybSnapshot = {
   gstin: string | null;
   gstLegalName: string | null;
   gstStatus: string | null;
+  cinNumber: string | null;
+  ownerKycStatus: string | null;
+  ownerKycName: string | null;
+  entityType: string | null;
+  verifyPath: BusinessVerifyPath;
   verified: boolean;
+  ownerVerified: boolean;
   message: string;
 };
 
@@ -51,28 +67,55 @@ export type KybResult =
   | KybNameMismatch
   | { success: false; error: string; code?: undefined };
 
+export type DigilockerStartResult =
+  | {
+      success: true;
+      url: string;
+      verificationId: string;
+      message: string;
+    }
+  | { success: false; error: string };
+
 type BusinessKybRow = {
   id: string;
   fullName: string | null;
   owner_name: string | null;
   businessName: string | null;
   displayName: string | null;
+  entityType: string | null;
   kycStatus: string | null;
   panMasked: string | null;
   udyamNumber: string | null;
   gstin: string | null;
   gstLegalName: string | null;
   gstStatus: string | null;
+  cinNumber: string | null;
   kycMethod: string | null;
   kycLegalName: string | null;
+  ownerKycStatus: string | null;
+  ownerKycName: string | null;
+  ownerKycVerificationId: string | null;
+  ownerKycReferenceId: string | null;
 };
 
 const KYB_COLUMNS =
-  'id, fullName, owner_name, businessName, displayName, kycStatus, panMasked, udyamNumber, gstin, gstLegalName, gstStatus, kycMethod, kycLegalName';
+  'id, fullName, owner_name, businessName, displayName, entityType, kycStatus, panMasked, udyamNumber, gstin, gstLegalName, gstStatus, cinNumber, kycMethod, kycLegalName, ownerKycStatus, ownerKycName, ownerKycVerificationId, ownerKycReferenceId';
 
 function verifiedStatus(status: string | null | undefined): boolean {
   const value = (status || '').toLowerCase();
   return value === 'verified' || value === 'approved';
+}
+
+function ownerVerifiedStatus(status: string | null | undefined): boolean {
+  return (status || '').toLowerCase() === 'verified';
+}
+
+function siteOrigin(): string {
+  return (
+    process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, '') ||
+    process.env.SITE_URL?.trim().replace(/\/$/, '') ||
+    'https://finderb.in'
+  );
 }
 
 /** Legal listing name + owner only — never displayName / login fullName. */
@@ -83,7 +126,10 @@ function legalNameCandidates(row: BusinessKybRow): string[] {
 }
 
 function panCandidates(row: BusinessKybRow): string[] {
-  return legalNameCandidates(row);
+  const names = [row.ownerKycName, row.owner_name, row.businessName].filter(
+    (name): name is string => Boolean(name && name.trim()),
+  );
+  return names;
 }
 
 function snapshotOf(row: BusinessKybRow, message: string): KybSnapshot {
@@ -97,14 +143,20 @@ function snapshotOf(row: BusinessKybRow, message: string): KybSnapshot {
     gstin: row.gstin,
     gstLegalName: row.gstLegalName,
     gstStatus: row.gstStatus,
+    cinNumber: row.cinNumber,
+    ownerKycStatus: row.ownerKycStatus,
+    ownerKycName: row.ownerKycName,
+    entityType: row.entityType,
+    verifyPath: businessVerifyPath(row.entityType),
     verified,
+    ownerVerified: ownerVerifiedStatus(row.ownerKycStatus),
     message,
   };
 }
 
 function storageError(message: string): string | null {
   if (/schema cache|could not find|column .* does not exist/i.test(message)) {
-    return 'Business verification storage is not set up yet. Run supabase/business_kyb.sql in the FinderB database.';
+    return 'Business verification storage is not set up yet. Run supabase/business_kyb_owner_flow.sql in the FinderB database.';
   }
   return null;
 }
@@ -159,8 +211,196 @@ async function saveRow(businessId: string, patch: Record<string, unknown>): Prom
   return data as BusinessKybRow;
 }
 
-function verificationId(businessId: string): string {
-  return `fb${businessId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}${Date.now().toString(36)}`.slice(0, 50);
+function verificationId(businessId: string, prefix = 'fb'): string {
+  return `${prefix}${businessId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)}${Date.now().toString(36)}`.slice(
+    0,
+    50,
+  );
+}
+
+function requireOwnerKyc(row: BusinessKybRow): KybResult | null {
+  if (ownerVerifiedStatus(row.ownerKycStatus) && row.ownerKycName?.trim()) return null;
+  return {
+    success: false,
+    error: 'Verify the owner with DigiLocker first, then continue with the business check.',
+  };
+}
+
+export async function startOwnerDigilocker(businessId: string): Promise<DigilockerStartResult> {
+  try {
+    const actor = await resolveBusinessActor(businessId);
+    if (!actor.ok) return { success: false, error: actor.error };
+    if (!actor.isOwner) return { success: false, error: 'Only the business owner can verify this listing.' };
+
+    const limit = enforceRateLimitForKey(`kyb-owner:${businessId}`, 'kyb');
+    if (!limit.allowed) {
+      return {
+        success: false,
+        error: `Too many verification attempts. Please try again in ${limit.retryAfterSec} seconds.`,
+      };
+    }
+
+    const row = await loadRow(businessId);
+    if (ownerVerifiedStatus(row.ownerKycStatus) && row.ownerKycName?.trim()) {
+      return {
+        success: false,
+        error: `Owner is already verified as ${row.ownerKycName}.`,
+      };
+    }
+
+    const id = verificationId(businessId, 'own');
+    const redirectUrl = `${siteOrigin()}/business/kyc/${businessId}?ownerKyc=return`;
+    const created = await cashfreeCreateDigilockerUrl({
+      verificationId: id,
+      redirectUrl,
+      userFlow: 'signin',
+    });
+    if (!created.url) {
+      return { success: false, error: 'Could not start DigiLocker. Try again in a minute.' };
+    }
+
+    await saveRow(businessId, {
+      ownerKycVerificationId: id,
+      ownerKycReferenceId:
+        created.reference_id != null ? String(created.reference_id) : row.ownerKycReferenceId,
+      ownerKycStatus: row.ownerKycStatus || 'pending',
+    });
+
+    return {
+      success: true,
+      url: created.url,
+      verificationId: id,
+      message: 'Open DigiLocker, approve Aadhaar/PAN sharing, then return here.',
+    };
+  } catch (error) {
+    if (error instanceof CashfreeKybError) return { success: false, error: error.message };
+    const message = error instanceof Error ? error.message : 'Could not start DigiLocker.';
+    return { success: false, error: message };
+  }
+}
+
+export async function completeOwnerDigilocker(businessId: string): Promise<KybResult> {
+  try {
+    const actor = await resolveBusinessActor(businessId);
+    if (!actor.ok) return { success: false, error: actor.error };
+    if (!actor.isOwner) return { success: false, error: 'Only the business owner can verify this listing.' };
+
+    const limit = enforceRateLimitForKey(`kyb-owner-complete:${businessId}`, 'kyb');
+    if (!limit.allowed) {
+      return {
+        success: false,
+        error: `Too many verification attempts. Please try again in ${limit.retryAfterSec} seconds.`,
+      };
+    }
+
+    const row = await loadRow(businessId);
+    if (ownerVerifiedStatus(row.ownerKycStatus) && row.ownerKycName?.trim()) {
+      return {
+        success: true,
+        ...snapshotOf(row, `Owner already verified as ${row.ownerKycName}.`),
+      };
+    }
+
+    const verificationIdValue = row.ownerKycVerificationId?.trim();
+    if (!verificationIdValue) {
+      return { success: false, error: 'Start DigiLocker verification first.' };
+    }
+
+    const status = await cashfreeDigilockerStatus(verificationIdValue);
+    const state = (status.status || '').toUpperCase();
+    if (state === 'PENDING') {
+      return {
+        success: false,
+        error: 'DigiLocker is still pending. Finish the consent screen, then tap Continue.',
+      };
+    }
+    if (state === 'EXPIRED') {
+      return { success: false, error: 'That DigiLocker link expired. Start owner verification again.' };
+    }
+    if (state === 'CONSENT_DENIED') {
+      return { success: false, error: 'DigiLocker consent was denied. Start again and allow document sharing.' };
+    }
+    if (state !== 'AUTHENTICATED') {
+      return {
+        success: false,
+        error: `DigiLocker status is ${status.status || 'unknown'}. Finish consent, then try again.`,
+      };
+    }
+
+    let personName = '';
+    let referenceId: string | null =
+      status.reference_id != null ? String(status.reference_id) : row.ownerKycReferenceId;
+
+    try {
+      const aadhaar = await cashfreeDigilockerDocument('AADHAAR', verificationIdValue);
+      personName = cashfreePersonName(aadhaar.name || '');
+      if (aadhaar.reference_id != null) referenceId = String(aadhaar.reference_id);
+    } catch {
+      // Fall through to PAN document.
+    }
+
+    if (!personName) {
+      try {
+        const panDoc = await cashfreeDigilockerDocument('PAN', verificationIdValue);
+        personName = cashfreePersonName(panDoc.name || '');
+        if (panDoc.reference_id != null) referenceId = String(panDoc.reference_id);
+      } catch {
+        // handled below
+      }
+    }
+
+    if (!personName) {
+      return {
+        success: false,
+        error:
+          'Could not read a name from DigiLocker. Link Aadhaar in DigiLocker, then start verification again.',
+      };
+    }
+
+    const listingOwner = (row.owner_name || '').trim();
+    if (listingOwner && !businessNamesMatch(personName, listingOwner)) {
+      return nameMismatch(
+        personName,
+        'owner_name',
+        "The DigiLocker name doesn't match the owner name on the listing.",
+        "Apply this name to Owner's name",
+      );
+    }
+
+    const path = businessVerifyPath(row.entityType);
+    const nextStatus =
+      verifiedStatus(row.kycStatus)
+        ? row.kycStatus
+        : path === 'manual_only'
+          ? 'owner_verified'
+          : row.kycStatus || 'pending';
+
+    const saved = await saveRow(businessId, {
+      ownerKycStatus: 'verified',
+      ownerKycName: personName,
+      ownerKycVerifiedAt: new Date().toISOString(),
+      ownerKycReferenceId: referenceId,
+      owner_name: listingOwner ? row.owner_name : personName,
+      kycStatus: nextStatus,
+      isFinderBVerified: verifiedStatus(nextStatus) ? true : false,
+    });
+
+    const followUp =
+      path === 'proprietor_id'
+        ? 'Next: verify the business with PAN or Udyam.'
+        : path === 'company_cin'
+          ? 'Next: enter the company CIN. You must be listed as a director.'
+          : 'Owner verified. Partnerships and LLPs need FinderB support for the public business tick.';
+
+    return {
+      success: true,
+      ...snapshotOf(saved, `Owner verified as ${personName}. ${followUp}`),
+    };
+  } catch (error) {
+    if (error instanceof CashfreeKybError) return { success: false, error: error.message };
+    const message = error instanceof Error ? error.message : 'Owner verification failed.';
+    return { success: false, error: message };
+  }
 }
 
 export async function verifyBusinessKyb(
@@ -182,6 +422,7 @@ export async function verifyBusinessKyb(
     }
 
     const row = await loadRow(businessId);
+    const path = businessVerifyPath(row.entityType);
     const candidates = legalNameCandidates(row);
     if (!candidates.length) {
       return {
@@ -190,9 +431,39 @@ export async function verifyBusinessKyb(
       };
     }
 
+    if (method === 'gstin') return await attachGstin(row, rawValue, candidates);
+
+    const ownerGate = requireOwnerKyc(row);
+    if (ownerGate) return ownerGate;
+
+    if (method === 'cin') {
+      if (path !== 'company_cin') {
+        return {
+          success: false,
+          error: 'CIN verification is only for private / public limited companies.',
+        };
+      }
+      return await verifyCin(row, rawValue, candidates);
+    }
+
+    if (path === 'company_cin') {
+      return {
+        success: false,
+        error: 'For companies, enter the CIN so we can confirm you are listed as a director.',
+      };
+    }
+
+    if (path === 'manual_only') {
+      return {
+        success: false,
+        error:
+          'This business type cannot get an automatic public tick. Owner DigiLocker is done — contact FinderB support, or an admin can mark the business verified after a check. You can still save a GSTIN.',
+      };
+    }
+
     if (method === 'pan') return await verifyPan(row, rawValue, candidates);
     if (method === 'udyam') return await verifyUdyam(row, rawValue, candidates);
-    return await attachGstin(row, rawValue, candidates);
+    return { success: false, error: 'Choose a valid verification method.' };
   } catch (error) {
     if (error instanceof CashfreeKybError) return { success: false, error: error.message };
     const message = error instanceof Error ? error.message : 'Verification failed.';
@@ -203,7 +474,7 @@ export async function verifyBusinessKyb(
 /** Apply Cashfree registered name onto the listing, then re-run verification. */
 export async function applyKybRegisteredNameAndVerify(
   businessId: string,
-  method: KybMethod,
+  method: KybMethod | 'owner',
   rawValue: string,
   registeredName: string,
   applyField: KybApplyField,
@@ -231,6 +502,9 @@ export async function applyKybRegisteredNameAndVerify(
       await saveRow(businessId, { businessName: name });
     }
 
+    if (method === 'owner') {
+      return completeOwnerDigilocker(businessId);
+    }
     return verifyBusinessKyb(businessId, method, rawValue);
   } catch (error) {
     if (error instanceof CashfreeKybError) return { success: false, error: error.message };
@@ -263,7 +537,11 @@ async function verifyPan(
   }
 
   const providedName = cashfreePersonName(
-    (row.owner_name || '').trim() || (row.businessName || '').trim() || panNames[0] || '',
+    (row.ownerKycName || '').trim() ||
+      (row.owner_name || '').trim() ||
+      (row.businessName || '').trim() ||
+      panNames[0] ||
+      '',
   );
   const result = await cashfreeVerify<CashfreePanResult>('/pan', { pan, name: providedName });
   const registered = (result.registered_name || '').trim();
@@ -276,9 +554,18 @@ async function verifyPan(
     return nameMismatch(
       registered,
       'owner_name',
-      "The name on the PAN card doesn't match the owner's name on the listing.",
+      "The name on the PAN card doesn't match the verified owner name on the listing.",
       "Apply this name to Owner's name",
     );
+  }
+
+  // Proprietor: DigiLocker person should align with PAN registered name.
+  if (row.ownerKycName && !businessNamesMatch(registered, row.ownerKycName)) {
+    return {
+      success: false,
+      error:
+        "This PAN name doesn't match the DigiLocker-verified owner. Use the owner's PAN, or re-do DigiLocker as the owner.",
+    };
   }
 
   const saved = await saveRow(row.id, {
@@ -292,7 +579,7 @@ async function verifyPan(
   });
   return {
     success: true,
-    ...snapshotOf(saved, `Verified as ${saved.kycLegalName || 'registered name'}.`),
+    ...snapshotOf(saved, `Business verified as ${saved.kycLegalName || 'registered name'}.`),
   };
 }
 
@@ -340,7 +627,78 @@ async function verifyUdyam(
   });
   return {
     success: true,
-    ...snapshotOf(saved, `Verified as ${saved.kycLegalName || 'registered name'}.`),
+    ...snapshotOf(saved, `Business verified as ${saved.kycLegalName || 'registered name'}.`),
+  };
+}
+
+async function verifyCin(
+  row: BusinessKybRow,
+  rawValue: string,
+  candidates: string[],
+): Promise<KybResult> {
+  const cin = normalizeCin(rawValue);
+  if (!cin) {
+    return {
+      success: false,
+      error: 'Enter a valid 21-character CIN (Ministry of Corporate Affairs).',
+    };
+  }
+
+  const result = await cashfreeVerifyCin(verificationId(row.id, 'cin'), cin);
+  if ((result.status || '').toUpperCase() !== 'VALID') {
+    return { success: false, error: 'This CIN could not be verified. Check the number and try again.' };
+  }
+
+  const companyName = (result.company_name || '').trim();
+  const cinStatus = (result.cin_status || '').toUpperCase();
+  if (cinStatus && cinStatus !== 'ACTIVE') {
+    return {
+      success: false,
+      error: `This company CIN status is ${result.cin_status}, so it cannot verify the listing.`,
+    };
+  }
+  if (!companyName) {
+    return { success: false, error: 'CIN lookup did not return a company name.' };
+  }
+
+  const companyMatched = candidates.some((name) => businessNamesMatch(companyName, name));
+  if (!companyMatched) {
+    return nameMismatch(
+      companyName,
+      'businessName',
+      "The company name on MCA doesn't match the legal business name on the listing.",
+      'Apply this name to legal business name',
+    );
+  }
+
+  const ownerName = (row.ownerKycName || row.owner_name || '').trim();
+  const directors = Array.isArray(result.director_details) ? result.director_details : [];
+  const directorHit = directors.find(
+    (director) => director?.name && businessNamesMatch(director.name, ownerName),
+  );
+  if (!directorHit) {
+    return {
+      success: false,
+      error:
+        'Your DigiLocker-verified name is not listed as a director on this CIN. Only a director can verify this company listing.',
+    };
+  }
+
+  const saved = await saveRow(row.id, {
+    kycStatus: 'verified',
+    kycMethod: 'cin',
+    kycLegalName: companyName,
+    kycVerifiedAt: new Date().toISOString(),
+    kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
+    cinNumber: result.cin || cin,
+    isFinderBVerified: true,
+  });
+  return {
+    success: true,
+    ...snapshotOf(
+      saved,
+      `Business verified as ${companyName}. Matched director: ${cashfreePersonName(directorHit.name || ownerName)}.`,
+    ),
   };
 }
 
@@ -380,13 +738,34 @@ async function attachGstin(
     );
   }
 
-  const saved = await saveRow(row.id, {
+  const path = businessVerifyPath(row.entityType);
+  const patch: Record<string, unknown> = {
     gstin,
     gstLegalName: legal,
     gstStatus: 'Active',
-  });
+  };
+  if (
+    path === 'manual_only' &&
+    ownerVerifiedStatus(row.ownerKycStatus) &&
+    !verifiedStatus(row.kycStatus)
+  ) {
+    patch.kycStatus = 'pending_review';
+  }
+
+  const saved = await saveRow(row.id, patch);
   const extra = verifiedStatus(saved.kycStatus)
     ? 'GSTIN saved.'
-    : 'GSTIN saved. Complete PAN or Udyam verification next.';
+    : path === 'manual_only'
+      ? 'GSTIN saved. Owner is verified — FinderB support can grant the public business tick after a check.'
+      : path === 'company_cin'
+        ? 'GSTIN saved. Enter the company CIN next to get the public tick.'
+        : 'GSTIN saved. Complete PAN or Udyam verification next.';
   return { success: true, ...snapshotOf(saved, extra) };
+}
+
+export function describeEntityKyc(entityType: string | null | undefined) {
+  return {
+    entityType: normalizeBusinessEntityType(entityType),
+    verifyPath: businessVerifyPath(entityType),
+  };
 }

@@ -1,41 +1,61 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { fonts } from '../../constants/typography';
 import { useConsoleColors } from '../../constants/consoleColors';
 import { useMerchantConsole } from '../../context/MerchantConsoleContext';
 import { isFailure, type ConsoleOverview } from '../../lib/merchantConsoleApi';
+import {
+  businessVerifyPath,
+  businessVerifyPathHint,
+  type BusinessVerifyPath,
+} from '../../lib/businessEntityType';
 import { Btn, Field, Panel, Tag, createConsoleStyles } from './kit';
 
-type CheckKind = 'pan' | 'udyam' | 'gstin';
+type CheckKind = 'pan' | 'udyam' | 'gstin' | 'cin';
 type Step = 1 | 2 | 3;
 
-const CHECKS: { id: CheckKind; label: string; hint: string; placeholder: string; title: string }[] = [
-  {
-    id: 'pan',
+const CHECK_META: Record<
+  CheckKind,
+  { label: string; hint: string; placeholder: string; title: string }
+> = {
+  pan: {
     label: 'PAN',
     title: 'Enter PAN',
-    hint: 'Owner or company PAN — must match listing legal name.',
+    hint: 'Owner PAN — must match DigiLocker-verified owner.',
     placeholder: 'ABCDE1234F',
   },
-  {
-    id: 'udyam',
+  udyam: {
     label: 'Udyam',
     title: 'Enter Udyam number',
     hint: 'MSME registration for the business.',
     placeholder: 'UDYAM-UP-43-1234567',
   },
-  {
-    id: 'gstin',
+  gstin: {
     label: 'GSTIN',
     title: 'Enter GSTIN',
-    hint: 'Optional. You can add this now or later.',
+    hint: 'Optional. Never grants the public tick alone.',
     placeholder: '22AAAAA0000A1Z5',
   },
-];
+  cin: {
+    label: 'CIN',
+    title: 'Enter company CIN',
+    hint: 'MCA number. You must be listed as a director.',
+    placeholder: 'U72900KA2015PTC082988',
+  },
+};
 
 function verified(status?: string | null) {
   return /^(verified|approved)$/i.test(status || '');
+}
+
+function ownerOk(status?: string | null) {
+  return /^(verified)$/i.test(status || '');
+}
+
+function methodsForPath(path: BusinessVerifyPath): CheckKind[] {
+  if (path === 'company_cin') return ['cin', 'gstin'];
+  if (path === 'manual_only') return ['gstin'];
+  return ['pan', 'udyam', 'gstin'];
 }
 
 type KybOk = {
@@ -47,6 +67,10 @@ type KybOk = {
   udyamNumber: string | null;
   gstin: string | null;
   gstStatus: string | null;
+  cinNumber?: string | null;
+  entityType?: string | null;
+  ownerKycStatus?: string | null;
+  ownerKycName?: string | null;
   message: string;
 };
 
@@ -72,6 +96,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   const [error, setError] = useState('');
   const [mismatch, setMismatch] = useState<KybMismatch | null>(null);
   const [resultOk, setResultOk] = useState(false);
+  const [ownerPhase, setOwnerPhase] = useState(false);
   const [record, setRecord] = useState({
     kycStatus: o.business.kycStatus,
     kycMethod: o.business.kycMethod || null,
@@ -80,7 +105,17 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
     udyamNumber: o.business.udyamNumber || null,
     gstin: o.business.gstin || null,
     gstStatus: o.business.gstStatus || null,
+    cinNumber: o.business.cinNumber || null,
+    entityType: o.business.entityType || null,
+    ownerKycStatus: o.business.ownerKycStatus || null,
+    ownerKycName: o.business.ownerKycName || null,
   });
+
+  const path = businessVerifyPath(record.entityType);
+  const checks = useMemo(() => methodsForPath(path), [path]);
+  const selected = method ? CHECK_META[method] : null;
+  const isVerified = verified(record.kycStatus);
+  const isOwnerVerified = ownerOk(record.ownerKycStatus);
 
   useEffect(() => {
     setRecord({
@@ -91,6 +126,10 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       udyamNumber: o.business.udyamNumber || null,
       gstin: o.business.gstin || null,
       gstStatus: o.business.gstStatus || null,
+      cinNumber: o.business.cinNumber || null,
+      entityType: o.business.entityType || null,
+      ownerKycStatus: o.business.ownerKycStatus || null,
+      ownerKycName: o.business.ownerKycName || null,
     });
     if (o.kycMessage) setMessage(o.kycMessage);
   }, [
@@ -101,285 +140,330 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
     o.business.udyamNumber,
     o.business.gstin,
     o.business.gstStatus,
+    o.business.cinNumber,
+    o.business.entityType,
+    o.business.ownerKycStatus,
+    o.business.ownerKycName,
     o.kycMessage,
   ]);
 
-  const selected = useMemo(
-    () => CHECKS.find((check) => check.id === method) || null,
-    [method],
-  );
-  const isVerified = verified(record.kycStatus);
-
-  const clearOutcome = () => {
-    setError('');
-    setMessage('');
-    setMismatch(null);
-    setResultOk(false);
-  };
-
-  const handleResult = (result: KybOk | KybMismatch | { success: false; error: string; code?: string }) => {
+  const handleResult = (
+    result: KybOk | KybMismatch | { success: false; error: string; code?: string },
+    fromOwner = false,
+  ) => {
+    setOwnerPhase(fromOwner);
     if (isFailure(result) || result.success === false) {
       if ((result as KybMismatch).code === 'NAME_MISMATCH') {
-        const mismatchResult = result as KybMismatch;
-        setMismatch(mismatchResult);
-        setError(mismatchResult.error);
-        setResultOk(false);
-        setStep(3);
-        notify(mismatchResult.error, 'bad');
-        return;
+        setMismatch(result as KybMismatch);
+        setError((result as KybMismatch).error);
+      } else {
+        setMismatch(null);
+        setError((result as { error: string }).error || 'Verification failed.');
       }
-      setMismatch(null);
-      setError(result.error);
       setResultOk(false);
       setStep(3);
-      notify(result.error, 'bad');
       return;
     }
+    const ok = result as KybOk;
     setMismatch(null);
     setRecord({
-      kycStatus: result.kycStatus,
-      kycMethod: result.kycMethod,
-      kycLegalName: result.kycLegalName,
-      panMasked: result.panMasked,
-      udyamNumber: result.udyamNumber,
-      gstin: result.gstin,
-      gstStatus: result.gstStatus,
+      kycStatus: ok.kycStatus,
+      kycMethod: ok.kycMethod,
+      kycLegalName: ok.kycLegalName,
+      panMasked: ok.panMasked,
+      udyamNumber: ok.udyamNumber,
+      gstin: ok.gstin,
+      gstStatus: ok.gstStatus,
+      cinNumber: ok.cinNumber || null,
+      entityType: ok.entityType || record.entityType,
+      ownerKycStatus: ok.ownerKycStatus || null,
+      ownerKycName: ok.ownerKycName || null,
     });
     setValue('');
-    setMessage(result.message);
+    setMessage(ok.message);
+    setError('');
     setResultOk(true);
     setStep(3);
-    notify(result.message, 'good');
+  };
+
+  const startOwner = async () => {
+    if (!isOwner || busy) return;
+    setBusy(true);
+    setError('');
+    const result = await run<{ success: true; url: string; message: string }>('startOwnerDigilocker', {});
+    setBusy(false);
+    if (isFailure(result) || !result.success) {
+      setOwnerPhase(true);
+      setError((result as { error?: string }).error || 'Could not start DigiLocker.');
+      setResultOk(false);
+      setStep(3);
+      return;
+    }
+    const opened = await Linking.openURL(result.url);
+    if (!opened) {
+      notify('Could not open DigiLocker. Try again from a browser.');
+    } else {
+      notify(result.message || 'Finish DigiLocker, then tap Continue.');
+    }
+  };
+
+  const finishOwner = async () => {
+    if (!isOwner || busy) return;
+    setBusy(true);
+    setError('');
+    const result = await run<KybOk>('completeOwnerDigilocker', {});
+    setBusy(false);
+    handleResult(result as KybOk | KybMismatch | { success: false; error: string }, true);
+    if (!isFailure(result) && (result as KybOk).success) await refresh();
   };
 
   const submit = async () => {
-    if (!isOwner || busy || !method || !value.trim()) return;
+    if (!isOwner || !method || busy || !value.trim()) return;
     setBusy(true);
-    clearOutcome();
+    setError('');
     const result = await run<KybOk>('verifyKyb', { method, value: value.trim() });
     setBusy(false);
-    handleResult(result as KybOk | KybMismatch | { success: false; error: string });
+    handleResult(result as KybOk | KybMismatch | { success: false; error: string }, false);
     if (!isFailure(result) && (result as KybOk).success) await refresh();
   };
 
   const applyName = async () => {
-    if (!isOwner || busy || !mismatch || !method || !value.trim()) return;
+    if (!mismatch || busy) return;
     setBusy(true);
     const result = await run<KybOk>('applyKybName', {
-      method,
+      method: ownerPhase ? 'owner' : method,
       value: value.trim(),
       registeredName: mismatch.registeredName,
       applyField: mismatch.applyField,
     });
     setBusy(false);
-    handleResult(result as KybOk | KybMismatch | { success: false; error: string });
+    handleResult(result as KybOk | KybMismatch | { success: false; error: string }, ownerPhase);
     if (!isFailure(result) && (result as KybOk).success) await refresh();
   };
 
   return (
-    <Panel style={styles.kyc}>
-      <View style={styles.kycHead}>
-        <Ionicons name="shield-checkmark-outline" size={20} color={isVerified ? c.success : c.accent} />
-        <Text style={styles.kycTitle}>FinderB Business Verification</Text>
+    <Panel title="Business verification" style={styles.panel}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.hint}>{businessVerifyPathHint(record.entityType)}</Text>
         <Tag
-          label={isVerified ? 'Verified' : `Step ${step} of 3`}
-          tone={isVerified ? 'success' : 'neutral'}
+          label={
+            isVerified
+              ? 'Verified'
+              : isOwnerVerified
+                ? 'Owner OK'
+                : step === 1
+                  ? 'Step 1 of 3'
+                  : `Step ${step} of 3`
+          }
+          tone={isVerified ? 'good' : 'warn'}
         />
-      </View>
-      <Text style={styles.kycBody}>
-        Confirm the business with PAN or Udyam. GSTIN is optional and can wait.
-      </Text>
-
-      <View style={styles.meta}>
-        <MetaRow label="Status" value={isVerified ? 'Verified' : record.kycStatus || 'Not started'} />
-        {record.kycLegalName ? <MetaRow label="Registered name" value={record.kycLegalName} /> : null}
-        {record.panMasked ? <MetaRow label="PAN" value={record.panMasked} mono /> : null}
-        {record.udyamNumber ? <MetaRow label="Udyam" value={record.udyamNumber} mono /> : null}
-        {record.gstin ? (
-          <MetaRow
-            label="GSTIN"
-            value={`${record.gstin}${record.gstStatus ? ` · ${record.gstStatus}` : ''}`}
-            mono
-          />
-        ) : null}
       </View>
 
       {!isOwner ? (
-        <Text style={styles.kycBody}>Only the business owner can verify this listing.</Text>
-      ) : (
-        <>
-          {step === 1 ? (
-            <View style={styles.stepBlock}>
-              <Text style={styles.stepTitle}>How do you want to verify?</Text>
-              <Text style={styles.kycBody}>Choose one method to continue.</Text>
-              <View style={styles.methodList}>
-                {CHECKS.map((check) => (
-                  <Pressable
-                    key={check.id}
-                    onPress={() => {
-                      setMethod(check.id);
-                      setValue('');
-                      clearOutcome();
-                      setStep(2);
-                    }}
-                    style={styles.methodRow}
-                  >
-                    <Text style={styles.methodLabel}>{check.label}</Text>
-                    <Text style={styles.methodArrow}>→</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          ) : null}
+        <Text style={styles.hint}>Only the business owner can run verification.</Text>
+      ) : null}
 
-          {step === 2 && selected ? (
-            <View style={styles.stepBlock}>
-              <Pressable
-                onPress={() => {
-                  setStep(1);
-                  clearOutcome();
-                }}
-                hitSlop={8}
-              >
-                <Text style={styles.backLink}>← Back</Text>
-              </Pressable>
-              <Text style={styles.stepTitle}>{selected.title}</Text>
-              <Field
-                label={selected.label}
-                hint={selected.hint}
-                value={value}
-                onChangeText={(text) => setValue(text.toUpperCase())}
-                placeholder={selected.placeholder}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                editable={!busy}
+      {step === 1 ? (
+        <View style={styles.stepBlock}>
+          <Text style={styles.stepTitle}>
+            {isOwnerVerified ? 'Verify the business' : 'Step 1 — Verify the owner'}
+          </Text>
+          <View style={styles.statusBox}>
+            <Text style={styles.meta}>
+              Owner DigiLocker:{' '}
+              {isOwnerVerified
+                ? `Verified${record.ownerKycName ? ` · ${record.ownerKycName}` : ''}`
+                : 'Not done'}
+            </Text>
+            <Text style={styles.meta}>
+              Business tick:{' '}
+              {isVerified
+                ? `Verified${record.kycLegalName ? ` · ${record.kycLegalName}` : ''}`
+                : record.kycStatus === 'pending_review' || record.kycStatus === 'owner_verified'
+                  ? 'Awaiting FinderB review'
+                  : 'Not verified'}
+            </Text>
+          </View>
+
+          {!isOwnerVerified ? (
+            <View style={styles.gap}>
+              <Btn
+                label={busy ? 'Starting…' : 'Continue with DigiLocker'}
+                onPress={() => void startOwner()}
+                disabled={!isOwner || busy}
               />
               <Btn
-                label={busy ? 'Verifying…' : method === 'gstin' ? 'Save GSTIN' : 'Verify my business'}
-                onPress={() => void submit()}
-                disabled={busy || !value.trim()}
+                label="I finished DigiLocker — continue"
+                tone="outline"
+                onPress={() => void finishOwner()}
+                disabled={!isOwner || busy}
               />
-            </View>
-          ) : null}
-
-          {step === 3 ? (
-            <View style={styles.stepBlock}>
-              <Text style={styles.stepTitle}>
-                {resultOk ? 'Done' : mismatch ? 'Name mismatch' : 'Could not verify'}
+              <Text style={styles.hint}>
+                FinderB does not store Aadhaar/PAN files — only the verified name from DigiLocker.
               </Text>
-              {error ? <Text style={styles.error}>{error}</Text> : null}
-              {message ? <Text style={styles.ok}>{message}</Text> : null}
-              {mismatch ? (
-                <View style={styles.mismatchBox}>
-                  <Text style={styles.mismatchLabel}>Name on document</Text>
-                  <Text style={styles.mismatchName}>{mismatch.registeredName}</Text>
-                </View>
+            </View>
+          ) : (
+            <View style={styles.gap}>
+              {path === 'manual_only' ? (
+                <Text style={styles.warn}>
+                  Partnerships and LLPs cannot get an automatic public tick. Contact support, or an
+                  admin can mark verified after a check. You can still save a GSTIN.
+                </Text>
               ) : null}
-              {mismatch ? (
-                <View style={styles.mismatchActions}>
-                  <Btn
-                    label={busy ? 'Applying…' : mismatch.applyLabel}
-                    onPress={() => void applyName()}
-                    disabled={busy}
-                  />
-                  <Btn
-                    label="Cancel"
-                    tone="outline"
-                    onPress={() => {
-                      setStep(2);
-                      clearOutcome();
-                    }}
-                    disabled={busy}
-                  />
-                </View>
-              ) : (
-                <View style={styles.mismatchActions}>
-                  {!resultOk ? (
-                    <Btn
-                      label="Try again"
-                      onPress={() => {
-                        setStep(2);
-                        clearOutcome();
-                      }}
-                    />
-                  ) : null}
-                  <Btn
-                    label="Verify another way"
-                    tone="outline"
-                    onPress={() => {
-                      setStep(1);
-                      setMethod(null);
-                      setValue('');
-                      clearOutcome();
-                    }}
-                  />
-                </View>
-              )}
+              {checks.map((id) => (
+                <Pressable
+                  key={id}
+                  onPress={() => {
+                    setMethod(id);
+                    setValue('');
+                    setError('');
+                    setMismatch(null);
+                    setStep(2);
+                  }}
+                  style={styles.methodRow}
+                >
+                  <Text style={styles.methodLabel}>{CHECK_META[id].label}</Text>
+                  <Text style={styles.chevron}>→</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+      ) : null}
+
+      {step === 2 && selected && method ? (
+        <View style={styles.stepBlock}>
+          <Text style={styles.stepTitle}>{selected.title}</Text>
+          <Text style={styles.hint}>{selected.hint}</Text>
+          <Field
+            label={selected.label}
+            value={value}
+            onChangeText={(text) => setValue(text.toUpperCase())}
+            autoCapitalize="characters"
+            placeholder={selected.placeholder}
+          />
+          <Btn
+            label={busy ? 'Verifying…' : method === 'gstin' ? 'Save GSTIN' : 'Verify my business'}
+            onPress={() => void submit()}
+            disabled={!isOwner || busy || !value.trim()}
+          />
+        </View>
+      ) : null}
+
+      {step === 3 ? (
+        <View style={styles.stepBlock}>
+          <Text style={styles.stepTitle}>
+            {resultOk ? 'Done' : mismatch ? 'Name mismatch' : 'Could not verify'}
+          </Text>
+          <Text style={[styles.hint, !resultOk ? { color: c.danger } : null]}>
+            {resultOk ? message || 'Saved.' : error || 'Please try again.'}
+          </Text>
+          {mismatch ? (
+            <View style={styles.mismatchBox}>
+              <Text style={styles.meta}>Name on record</Text>
+              <Text style={styles.methodLabel}>{mismatch.registeredName}</Text>
             </View>
           ) : null}
-        </>
-      )}
+          {resultOk ? (
+            <View style={styles.gap}>
+              <Text style={styles.meta}>Owner: {record.ownerKycName || record.ownerKycStatus || '—'}</Text>
+              <Text style={styles.meta}>
+                Business: {verified(record.kycStatus) ? 'Verified' : record.kycStatus}
+              </Text>
+              {record.cinNumber ? <Text style={styles.meta}>CIN: {record.cinNumber}</Text> : null}
+              {record.panMasked ? <Text style={styles.meta}>PAN: {record.panMasked}</Text> : null}
+              {record.udyamNumber ? <Text style={styles.meta}>Udyam: {record.udyamNumber}</Text> : null}
+              {record.gstin ? <Text style={styles.meta}>GSTIN: {record.gstin}</Text> : null}
+            </View>
+          ) : null}
+          <View style={styles.gap}>
+            {mismatch ? (
+              <>
+                <Btn
+                  label={busy ? 'Applying…' : mismatch.applyLabel}
+                  onPress={() => void applyName()}
+                  disabled={busy}
+                />
+                <Btn
+                  label="Cancel"
+                  tone="outline"
+                  onPress={() => {
+                    setStep(ownerPhase ? 1 : 2);
+                    setMismatch(null);
+                    setError('');
+                  }}
+                />
+              </>
+            ) : (
+              <Btn
+                label="Back to verification"
+                tone="outline"
+                onPress={() => {
+                  setStep(1);
+                  setMethod(null);
+                  setValue('');
+                  setMismatch(null);
+                  setError('');
+                  setResultOk(false);
+                }}
+              />
+            )}
+          </View>
+        </View>
+      ) : null}
     </Panel>
   );
 }
 
-function MetaRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.metaRow}>
-      <Text style={styles.metaLabel}>{label}</Text>
-      <Text style={[styles.metaValue, mono && styles.mono]}>{value}</Text>
-    </View>
-  );
+function useStyles() {
+  const c = useConsoleColors();
+  return createConsoleStyles({
+    panel: { gap: 12 },
+    rowBetween: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+    hint: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: c.muted, lineHeight: 18 },
+    stepBlock: { gap: 10 },
+    stepTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
+    statusBox: {
+      gap: 4,
+      padding: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    meta: { fontFamily: fonts.regular, fontSize: 13, color: c.ink },
+    gap: { gap: 8 },
+    methodRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 14,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.card,
+    },
+    methodLabel: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
+    chevron: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
+    warn: {
+      fontFamily: fonts.regular,
+      fontSize: 13,
+      lineHeight: 18,
+      color: c.ink,
+      padding: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: '#f0d5c8',
+      backgroundColor: '#fff8f5',
+    },
+    mismatchBox: {
+      gap: 4,
+      padding: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: '#f0d5c8',
+      backgroundColor: '#fff8f5',
+    },
+  });
 }
-
-const useStyles = createConsoleStyles((c) => ({
-  kyc: { gap: 12 },
-  kycHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  kycTitle: { flex: 1, fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
-  kycBody: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: c.muted },
-  meta: {
-    gap: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.sunken,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  metaLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  metaValue: { flex: 1, textAlign: 'right', fontFamily: fonts.semiBold, fontSize: 12, color: c.ink },
-  mono: { fontFamily: fonts.regular },
-  stepBlock: { gap: 10 },
-  stepTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
-  backLink: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  methodList: { gap: 8 },
-  methodRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.card,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  methodLabel: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
-  methodArrow: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
-  error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.danger },
-  ok: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.success },
-  mismatchBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#f0d5c8',
-    backgroundColor: '#fff8f5',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 4,
-  },
-  mismatchLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  mismatchName: { fontFamily: fonts.semiBold, fontSize: 14, color: c.ink },
-  mismatchActions: { gap: 8 },
-}));

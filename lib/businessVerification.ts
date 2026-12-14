@@ -14,13 +14,17 @@ export function getListingStatusLabel(status?: string | null): string {
   return status || 'Pending admin review';
 }
 
-/** Identity KYC — separate from listing approval. Set by a matching PAN or Udyam check. */
+/** Identity KYC — separate from listing approval. Full business tick after entity rules pass. */
 export function isKycVerified(kycStatus?: string | null): boolean {
   const status = (kycStatus || 'pending').toLowerCase();
   return status === 'approved' || status === 'verified';
 }
 
-/** After KYC, owner name and legal business name cannot be changed by the merchant. */
+export function isOwnerKycVerified(ownerKycStatus?: string | null): boolean {
+  return (ownerKycStatus || '').toLowerCase() === 'verified';
+}
+
+/** After full business KYC, owner name and legal business name cannot be changed by the merchant. */
 export function isKycIdentityLocked(kycStatus?: string | null): boolean {
   return isKycVerified(kycStatus);
 }
@@ -29,7 +33,8 @@ export const KYC_IDENTITY_LOCKED_MESSAGE =
   "This name can't be changed after verification. To update it, you'll have to contact the support team.";
 
 export function isKycInReview(kycStatus?: string | null): boolean {
-  return (kycStatus || '').toLowerCase() === 'submitted';
+  const status = (kycStatus || '').toLowerCase();
+  return status === 'submitted' || status === 'pending_review' || status === 'owner_verified';
 }
 
 /**
@@ -61,4 +66,4 @@ export function hasPublicTrustBadge(business: {
 }
 
 export const KYC_OUTSOURCED_MESSAGE =
-  'Verify this business with the owner PAN or the Udyam registration number. The name must match the listing. GSTIN is optional and can be added later.';
+  'Verify the owner with DigiLocker first. Proprietorships then use PAN or Udyam; companies use CIN (director match). GSTIN is optional and never grants the tick alone.';

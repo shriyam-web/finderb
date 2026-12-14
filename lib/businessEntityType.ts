@@ -49,8 +49,33 @@ export function businessEntityTypeLabel(value: string | null | undefined): strin
 /** Prefer personal PAN for proprietorships; entity PAN / Udyam / GSTIN for others. */
 export function entityPrefersOwnerPan(entityType: string | null | undefined): boolean {
   const id = normalizeBusinessEntityType(entityType);
-  return id === 'proprietorship' || !id;
+  return id === 'proprietorship';}
+
+/**
+ * How FinderB grants the public business-verified tick.
+ * - proprietor_id: DigiLocker owner + PAN/Udyam name match
+ * - company_cin: DigiLocker owner + CIN with MCA director match
+ * - manual_only: DigiLocker owner only; business tick needs admin (no safe auto API)
+ */
+export type BusinessVerifyPath = 'proprietor_id' | 'company_cin' | 'manual_only';
+
+export function businessVerifyPath(entityType: string | null | undefined): BusinessVerifyPath {
+  const id = normalizeBusinessEntityType(entityType);
+  if (id === 'proprietorship') return 'proprietor_id';
+  if (id === 'company') return 'company_cin';
+  return 'manual_only';
+}
+
+export function businessVerifyPathHint(entityType: string | null | undefined): string {
+  const path = businessVerifyPath(entityType);
+  if (path === 'proprietor_id') {
+    return 'Verify the owner with DigiLocker, then confirm with PAN or Udyam.';
+  }
+  if (path === 'company_cin') {
+    return 'Verify the owner with DigiLocker, then enter the company CIN. The owner must be listed as a director on MCA.';
+  }
+  return 'Verify the owner with DigiLocker. Partnerships and LLPs cannot get an automatic business tick yet — FinderB support can mark the business verified after a check.';
 }
 
 export const KYC_AUTHENTIC_NAME_HINT =
-  'Enter authentic details only. During business verification (KYC), this information can be checked against PAN, Udyam, or GSTIN.';
+  'Enter authentic details only. During business verification (KYC), this information can be checked against DigiLocker, PAN, Udyam, GSTIN, or CIN.';
