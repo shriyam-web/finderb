@@ -51,9 +51,10 @@ function resolveProvider(user: SupabaseAuthUser): string {
 
 export async function syncOAuthUserToAppSession(
   authUser: SupabaseAuthUser,
-  options?: { setSession?: boolean }
+  options?: { setSession?: boolean; signupClient?: 'website' | 'mobile' }
 ): Promise<OAuthSyncResult> {
   const setSession = options?.setSession !== false;
+  const signupClient = options?.signupClient === 'mobile' ? 'mobile' : 'website';
   const email = authUser.email?.toLowerCase().trim();
   if (!email) {
     return { success: false, error: 'Your sign-in provider did not share an email address.' };
@@ -120,9 +121,7 @@ export async function syncOAuthUserToAppSession(
 
   const placeholderPassword = await hashPassword(crypto.randomUUID());
 
-  const { data: created, error } = await db
-    .from('User')
-    .insert({
+  const insertRow = {
       id: crypto.randomUUID(),
       fullName,
       email,
@@ -133,11 +132,22 @@ export async function syncOAuthUserToAppSession(
       emailVerified: true,
       favorites: [],
       searchHistory: [],
+      signupClient,
       createdAt: now,
       updatedAt: now,
-    })
+    };
+  let { data: created, error } = await db
+    .from('User')
+    .insert(insertRow)
     .select(USER_PUBLIC_FIELDS)
     .single();
+  if (error && /signupClient/i.test(error.message || '')) {
+    const withoutClient = { ...insertRow } as Record<string, unknown>;
+    delete withoutClient.signupClient;
+    const retry = await db.from('User').insert(withoutClient).select(USER_PUBLIC_FIELDS).single();
+    created = retry.data;
+    error = retry.error;
+  }
 
   if (error || !created) {
     console.error('[oauth] user create failed:', error);

@@ -198,9 +198,7 @@ async function establishWhatsAppUser(
     business?.fullName?.trim() ||
     business?.businessName?.trim() ||
     'FinderB User';
-  const { data: created, error } = await service
-    .from('User')
-    .insert({
+  const insertRow = {
       id: crypto.randomUUID(),
       fullName,
       email,
@@ -210,11 +208,22 @@ async function establishWhatsAppUser(
       phoneVerified: true,
       favorites: [],
       searchHistory: [],
+      signupClient: 'mobile' as const,
       createdAt: now,
       updatedAt: now,
-    })
+    };
+  let { data: created, error } = await service
+    .from('User')
+    .insert(insertRow)
     .select('id')
     .single();
+  if (error && /signupClient/i.test(error.message || '')) {
+    const withoutClient = { ...insertRow } as Record<string, unknown>;
+    delete withoutClient.signupClient;
+    const retry = await service.from('User').insert(withoutClient).select('id').single();
+    created = retry.data;
+    error = retry.error;
+  }
 
   if (error || !created?.id) {
     if (error?.code === '23505') {

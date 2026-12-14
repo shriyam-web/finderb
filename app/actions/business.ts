@@ -271,18 +271,28 @@ export async function registerBusiness(formData: any) {
         createdAt: now,
         updatedAt: now,
         onboardSource: 'self',
+        signupClient:
+          String(formData?.signupClient || '').toLowerCase() === 'mobile' ? 'mobile' : 'website',
     };
     let { data: business, error } = await supabase
       .from('Business')
       .insert(insertRow)
       .select()
       .single();
-    if (error && /onboardSource/i.test(error.message || '')) {
-      const withoutSource = { ...insertRow } as Record<string, unknown>;
-      delete withoutSource.onboardSource;
-      const retry = await supabase.from('Business').insert(withoutSource).select().single();
+    if (error && /onboardSource|signupClient/i.test(error.message || '')) {
+      const withoutExtra = { ...insertRow } as Record<string, unknown>;
+      if (/onboardSource/i.test(error.message || '')) delete withoutExtra.onboardSource;
+      if (/signupClient/i.test(error.message || '')) delete withoutExtra.signupClient;
+      const retry = await supabase.from('Business').insert(withoutExtra).select().single();
       business = retry.data;
       error = retry.error;
+      if (error && /onboardSource|signupClient/i.test(error.message || '')) {
+        delete withoutExtra.onboardSource;
+        delete withoutExtra.signupClient;
+        const retry2 = await supabase.from('Business').insert(withoutExtra).select().single();
+        business = retry2.data;
+        error = retry2.error;
+      }
     }
 
     if (error || !business) {

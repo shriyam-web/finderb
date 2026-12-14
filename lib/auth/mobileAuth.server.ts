@@ -280,23 +280,32 @@ async function ensureUserFromMerchantEmail(
   const fullName =
     (extras?.fullName || matched.businessName || normalizedEmail.split('@')[0] || 'FinderB User').trim();
 
-  const { data: created, error } = await supabase
+  const insertRow = {
+    id: crypto.randomUUID(),
+    fullName,
+    email: normalizedEmail,
+    password: hashedPassword,
+    phone: extras?.phone || matched.mobile || null,
+    avatarUrl: extras?.avatarUrl || matched.profilePictureUrl || null,
+    authProvider: 'password',
+    favorites: [],
+    searchHistory: [],
+    signupClient: 'mobile' as const,
+    createdAt: now,
+    updatedAt: now,
+  };
+  let { data: created, error } = await supabase
     .from('User')
-    .insert({
-      id: crypto.randomUUID(),
-      fullName,
-      email: normalizedEmail,
-      password: hashedPassword,
-      phone: extras?.phone || matched.mobile || null,
-      avatarUrl: extras?.avatarUrl || matched.profilePictureUrl || null,
-      authProvider: 'password',
-      favorites: [],
-      searchHistory: [],
-      createdAt: now,
-      updatedAt: now,
-    })
+    .insert(insertRow)
     .select(MOBILE_USER_FIELDS)
     .single();
+  if (error && /signupClient/i.test(error.message || '')) {
+    const withoutClient = { ...insertRow } as Record<string, unknown>;
+    delete withoutClient.signupClient;
+    const retry = await supabase.from('User').insert(withoutClient).select(MOBILE_USER_FIELDS).single();
+    created = retry.data;
+    error = retry.error;
+  }
 
   if (error || !created) {
     console.error('[mobile] ensureUserFromMerchantEmail', error);
@@ -479,20 +488,29 @@ export async function mobileRegisterWithPassword(formData: {
 
   const hashedPassword = await hashPassword(formData.password);
   const now = new Date().toISOString();
-  const { data: user, error } = await supabase
+  const insertRow = {
+    id: crypto.randomUUID(),
+    fullName: formData.fullName.trim(),
+    email: normalizedEmail,
+    password: hashedPassword,
+    favorites: [],
+    searchHistory: [],
+    signupClient: 'mobile' as const,
+    createdAt: now,
+    updatedAt: now,
+  };
+  let { data: user, error } = await supabase
     .from('User')
-    .insert({
-      id: crypto.randomUUID(),
-      fullName: formData.fullName.trim(),
-      email: normalizedEmail,
-      password: hashedPassword,
-      favorites: [],
-      searchHistory: [],
-      createdAt: now,
-      updatedAt: now,
-    })
+    .insert(insertRow)
     .select(MOBILE_USER_FIELDS)
     .single();
+  if (error && /signupClient/i.test(error.message || '')) {
+    const withoutClient = { ...insertRow } as Record<string, unknown>;
+    delete withoutClient.signupClient;
+    const retry = await supabase.from('User').insert(withoutClient).select(MOBILE_USER_FIELDS).single();
+    user = retry.data;
+    error = retry.error;
+  }
 
   if (error || !user) {
     if (error?.code === '23505') {
@@ -528,7 +546,10 @@ export async function mobileLoginWithSupabaseAccessToken(
     return { success: false, error: 'Google sign-in expired. Please try again.' };
   }
 
-  const sync = await syncOAuthUserToAppSession(data.user, { setSession: false });
+  const sync = await syncOAuthUserToAppSession(data.user, {
+    setSession: false,
+    signupClient: 'mobile',
+  });
   if (!sync.success) {
     return {
       success: false,

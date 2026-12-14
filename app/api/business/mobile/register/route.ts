@@ -11,7 +11,7 @@ export function OPTIONS() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const result = await registerBusiness(body);
+    const result = await registerBusiness({ ...body, signupClient: 'mobile' });
     return mobileApiJson(result, result.success ? 200 : 400);
   } catch (error) {
     console.error('[business register]', error);

@@ -109,9 +109,7 @@ export async function syncTruecallerUserToAppSession(
   const placeholderPassword = await hashPassword(crypto.randomUUID());
   const email = (await usableProfileEmail(db, identity)) ?? syntheticEmail(phone);
 
-  const { data: created, error } = await db
-    .from('User')
-    .insert({
+  const insertRow = {
       id: crypto.randomUUID(),
       fullName: identity.fullName,
       email,
@@ -123,11 +121,22 @@ export async function syncTruecallerUserToAppSession(
       phoneVerified: true,
       favorites: [],
       searchHistory: [],
+      signupClient: 'mobile' as const,
       createdAt: now,
       updatedAt: now,
-    })
+    };
+  let { data: created, error } = await db
+    .from('User')
+    .insert(insertRow)
     .select(USER_PUBLIC_FIELDS)
     .single();
+  if (error && /signupClient/i.test(error.message || '')) {
+    const withoutClient = { ...insertRow } as Record<string, unknown>;
+    delete withoutClient.signupClient;
+    const retry = await db.from('User').insert(withoutClient).select(USER_PUBLIC_FIELDS).single();
+    created = retry.data;
+    error = retry.error;
+  }
 
   if (error || !created) {
     console.error('[truecaller] user create failed:', error);

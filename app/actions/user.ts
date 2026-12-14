@@ -80,23 +80,32 @@ export async function registerUser(formData: { fullName?: string; email?: string
 
     const hashedPassword = await hashPassword(formData.password);
     const now = new Date().toISOString();
-    const { data: user, error } = await supabase
+    const insertRow = {
+      id: crypto.randomUUID(),
+      fullName: formData.fullName,
+      email: normalizedEmail,
+      password: hashedPassword,
+      favorites: [],
+      searchHistory: [],
+      signupClient: 'website' as const,
+      createdAt: now,
+      updatedAt: now,
+    };
+    let { data: user, error } = await supabase
       .from('User')
-      .insert({
-        id: crypto.randomUUID(),
-        fullName: formData.fullName,
-        email: normalizedEmail,
-        password: hashedPassword,
-        favorites: [],
-        searchHistory: [],
-        createdAt: now,
-        updatedAt: now,
-      })
+      .insert(insertRow)
       .select(USER_PUBLIC_FIELDS)
       .single();
+    if (error && /signupClient/i.test(error.message || '')) {
+      const withoutClient = { ...insertRow } as Record<string, unknown>;
+      delete withoutClient.signupClient;
+      const retry = await supabase.from('User').insert(withoutClient).select(USER_PUBLIC_FIELDS).single();
+      user = retry.data;
+      error = retry.error;
+    }
 
-    if (error) {
-      throw error;
+    if (error || !user) {
+      throw error || new Error('User registration failed.');
     }
 
     await setUserSessionCookie(user.id);
