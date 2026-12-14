@@ -147,6 +147,8 @@ export type ConsoleBusiness = {
   entityType?: string | null;
   ownerKycStatus?: string | null;
   ownerKycName?: string | null;
+  ownerKycDob?: string | null;
+  kycDirectorDin?: string | null;
   verifiedBadge: boolean;
   registrationNumber: string | null;
   deletionScheduledAt: string | null;

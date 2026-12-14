@@ -282,7 +282,9 @@ export type CashfreeDigilockerDocumentResult = {
   registered_name?: string;
   uid?: string;
   dob?: string;
+  date_of_birth?: string;
   gender?: string;
+  pan?: string;
   /** Never persist this — DigiLocker may return a photo blob. */
   photo_link?: string;
 };

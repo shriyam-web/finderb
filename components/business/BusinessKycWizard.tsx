@@ -52,7 +52,7 @@ const CHECK_META: Record<
   cin: {
     label: 'CIN',
     title: 'Enter company CIN',
-    hint: 'MCA Corporate Identification Number. You must be listed as a director.',
+    hint: 'MCA CIN. DigiLocker name + date of birth must match an MCA director — name alone is not enough.',
     placeholder: 'U72900KA2015PTC082988',
   },
 };
@@ -121,8 +121,8 @@ function VerificationGraphic() {
           Owner first, then the business.
         </h2>
         <p className="mt-2 font-sans text-sm leading-relaxed text-[#666]">
-          DigiLocker confirms the person. PAN, Udyam, or CIN links them to the listing — without
-          storing KYC document files on FinderB.
+          DigiLocker confirms the person. For companies, name and date of birth must match an MCA
+          director — a same-name match alone is not enough. No KYC files are stored on FinderB.
         </p>
       </div>
     </aside>

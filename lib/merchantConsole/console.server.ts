@@ -497,6 +497,8 @@ async function overview(businessId: string) {
       entityType: text(business.entityType) || null,
       ownerKycStatus: text(business.ownerKycStatus) || null,
       ownerKycName: text(business.ownerKycName) || null,
+      ownerKycDob: text(business.ownerKycDob) || null,
+      kycDirectorDin: text(business.kycDirectorDin) || null,
       verifiedBadge: hasPublicTrustBadge({
         isFinderBVerified: business.isFinderBVerified as boolean,
         hasVerifiedBadge: business.hasVerifiedBadge as boolean,

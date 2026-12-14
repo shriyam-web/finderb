@@ -39,7 +39,7 @@ const CHECK_META: Record<
   cin: {
     label: 'CIN',
     title: 'Enter company CIN',
-    hint: 'MCA number. You must be listed as a director.',
+    hint: 'MCA CIN. DigiLocker name + DOB must match a director — name alone is not enough.',
     placeholder: 'U72900KA2015PTC082988',
   },
 };

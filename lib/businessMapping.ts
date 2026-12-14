@@ -289,6 +289,8 @@ export function mapOwnedBusinessRecord(business: Record<string, unknown>) {
     entityType: typeof business.entityType === 'string' ? business.entityType : null,
     ownerKycStatus: typeof business.ownerKycStatus === 'string' ? business.ownerKycStatus : null,
     ownerKycName: typeof business.ownerKycName === 'string' ? business.ownerKycName : null,
+    ownerKycDob: typeof business.ownerKycDob === 'string' ? business.ownerKycDob : null,
+    kycDirectorDin: typeof business.kycDirectorDin === 'string' ? business.kycDirectorDin : null,
     selectedPlan: String(business.selectedPlan || 'free'),
     emailVerified: Boolean(business.emailVerified),
     mobileVerified: Boolean(business.mobileVerified),

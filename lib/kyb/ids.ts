@@ -42,6 +42,27 @@ export function normalizeCin(value: string): string | null {
   return /^[A-Z]{1}[0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(cin) ? cin : null;
 }
 
+/** Normalize DOB to YYYY-MM-DD for DigiLocker ↔ MCA director matching. */
+export function normalizeDob(value: string | null | undefined): string | null {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  let match = raw.match(/^(\d{2})[-/.](\d{2})[-/.](\d{4})$/);
+  if (match) {
+    const [, dd, mm, yyyy] = match;
+    if (Number(mm) >= 1 && Number(mm) <= 12 && Number(dd) >= 1 && Number(dd) <= 31) {
+      return `${yyyy}-${mm}-${dd}`;
+    }
+  }
+  match = raw.match(/^(\d{4})[-/.](\d{2})[-/.](\d{2})$/);
+  if (match) {
+    const [, yyyy, mm, dd] = match;
+    if (Number(mm) >= 1 && Number(mm) <= 12 && Number(dd) >= 1 && Number(dd) <= 31) {
+      return `${yyyy}-${mm}-${dd}`;
+    }
+  }
+  return null;
+}
+
 export function cashfreePersonName(value: string): string {
   return value
     .replace(/[^A-Za-z0-9 .\-/&]/g, ' ')

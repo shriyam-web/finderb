@@ -26,6 +26,7 @@ import {
   cashfreePersonName,
   maskPan,
   normalizeCin,
+  normalizeDob,
   normalizeGstin,
   normalizePan,
   normalizeUdyam,
@@ -53,6 +54,8 @@ export type KybSnapshot = {
   cinNumber: string | null;
   ownerKycStatus: string | null;
   ownerKycName: string | null;
+  ownerKycDob: string | null;
+  kycDirectorDin: string | null;
   entityType: string | null;
   verifyPath: BusinessVerifyPath;
   verified: boolean;
@@ -106,12 +109,14 @@ type BusinessKybRow = {
   kycHoldReason: string | null;
   ownerKycStatus: string | null;
   ownerKycName: string | null;
+  ownerKycDob: string | null;
   ownerKycVerificationId: string | null;
   ownerKycReferenceId: string | null;
+  kycDirectorDin: string | null;
 };
 
 const KYB_COLUMNS =
-  'id, fullName, owner_name, businessName, displayName, entityType, city, state, kycStatus, panMasked, udyamNumber, gstin, gstLegalName, gstStatus, gstCity, gstState, cinNumber, kycMethod, kycLegalName, kycHoldReason, ownerKycStatus, ownerKycName, ownerKycVerificationId, ownerKycReferenceId';
+  'id, fullName, owner_name, businessName, displayName, entityType, city, state, kycStatus, panMasked, udyamNumber, gstin, gstLegalName, gstStatus, gstCity, gstState, cinNumber, kycMethod, kycLegalName, kycHoldReason, ownerKycStatus, ownerKycName, ownerKycDob, ownerKycVerificationId, ownerKycReferenceId, kycDirectorDin';
 
 function verifiedStatus(status: string | null | undefined): boolean {
   const value = (status || '').toLowerCase();
@@ -158,6 +163,8 @@ function snapshotOf(row: BusinessKybRow, message: string): KybSnapshot {
     cinNumber: row.cinNumber,
     ownerKycStatus: row.ownerKycStatus,
     ownerKycName: row.ownerKycName,
+    ownerKycDob: row.ownerKycDob,
+    kycDirectorDin: row.kycDirectorDin,
     entityType: row.entityType,
     verifyPath: businessVerifyPath(row.entityType),
     verified,
@@ -166,9 +173,14 @@ function snapshotOf(row: BusinessKybRow, message: string): KybSnapshot {
   };
 }
 
+/** Company CIN auto-tick needs DigiLocker DOB to bind the same person as MCA director. */
+function needsCompanyDirectorDob(row: BusinessKybRow): boolean {
+  return businessVerifyPath(row.entityType) === 'company_cin' && !normalizeDob(row.ownerKycDob);
+}
+
 function storageError(message: string): string | null {
   if (/schema cache|could not find|column .* does not exist/i.test(message)) {
-    return 'Business verification storage is not set up yet. Run supabase/business_kyb_owner_flow.sql in the FinderB database.';
+    return 'Business verification storage is not set up yet. Run supabase/business_kyb_owner_flow.sql and supabase/business_kyb_director_dob.sql in the FinderB database.';
   }
   return null;
 }
@@ -339,7 +351,8 @@ export async function startOwnerDigilocker(businessId: string): Promise<Digilock
     }
 
     const row = await loadRow(businessId);
-    if (ownerVerifiedStatus(row.ownerKycStatus) && row.ownerKycName?.trim()) {
+    const refreshDob = needsCompanyDirectorDob(row);
+    if (ownerVerifiedStatus(row.ownerKycStatus) && row.ownerKycName?.trim() && !refreshDob) {
       return {
         success: false,
         error: `Owner is already verified as ${row.ownerKycName}.`,
@@ -368,7 +381,9 @@ export async function startOwnerDigilocker(businessId: string): Promise<Digilock
       success: true,
       url: created.url,
       verificationId: id,
-      message: 'Open DigiLocker, approve Aadhaar/PAN sharing, then return here.',
+      message: refreshDob
+        ? 'Company verification needs DigiLocker Aadhaar date of birth. Approve sharing, then return here.'
+        : 'Open DigiLocker, approve Aadhaar/PAN sharing, then return here.',
     };
   } catch (error) {
     if (error instanceof CashfreeKybError) return { success: false, error: error.message };
@@ -392,7 +407,8 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
     }
 
     const row = await loadRow(businessId);
-    if (ownerVerifiedStatus(row.ownerKycStatus) && row.ownerKycName?.trim()) {
+    const refreshDob = needsCompanyDirectorDob(row);
+    if (ownerVerifiedStatus(row.ownerKycStatus) && row.ownerKycName?.trim() && !refreshDob) {
       return {
         success: true,
         ...snapshotOf(row, `Owner already verified as ${row.ownerKycName}.`),
@@ -401,7 +417,12 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
 
     const verificationIdValue = (row.ownerKycVerificationId || '').trim();
     if (!verificationIdValue) {
-      return { success: false, error: 'Start DigiLocker verification first.' };
+      return {
+        success: false,
+        error: refreshDob
+          ? 'Start DigiLocker again so we can capture your Aadhaar date of birth for director matching.'
+          : 'Start DigiLocker verification first.',
+      };
     }
 
     const status = await cashfreeDigilockerStatus(
@@ -434,8 +455,9 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
     const consent = (status.document_consent || []).map((item) => String(item).toUpperCase());
     const eaadhaar = String(status.user_details?.eaadhaar || '').toUpperCase();
 
-    // Status payload often already includes the DigiLocker profile name.
+    // Status payload often already includes the DigiLocker profile name + DOB.
     let personName = cashfreePersonName(status.user_details?.name || '');
+    let personDob = normalizeDob(status.user_details?.dob || '');
     let lastDocError = '';
 
     const pickDocName = (doc: {
@@ -465,7 +487,8 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       throw lastError instanceof Error ? lastError : new Error('Document fetch failed.');
     }
 
-    if (!personName && eaadhaar !== 'N' && (consent.length === 0 || consent.includes('AADHAAR'))) {
+    // Prefer Aadhaar: name + DOB bind the person for company director matching.
+    if (eaadhaar !== 'N' && (consent.length === 0 || consent.includes('AADHAAR'))) {
       try {
         const aadhaar = await fetchDocWithRetry('AADHAAR');
         if (aadhaar.reference_id != null) referenceId = String(aadhaar.reference_id);
@@ -474,7 +497,10 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
           lastDocError =
             'Aadhaar is not linked in DigiLocker. Open DigiLocker, link Aadhaar, then start verification again with a new link.';
         } else {
-          personName = pickDocName(aadhaar);
+          if (!personName) personName = pickDocName(aadhaar);
+          if (!personDob) {
+            personDob = normalizeDob(aadhaar.dob || aadhaar.date_of_birth || '');
+          }
           if (!personName && aadhaar.message) lastDocError = aadhaar.message;
         }
       } catch (error) {
@@ -492,6 +518,9 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
         const panDoc = await fetchDocWithRetry('PAN');
         if (panDoc.reference_id != null) referenceId = String(panDoc.reference_id);
         personName = pickDocName(panDoc);
+        if (!personDob) {
+          personDob = normalizeDob(panDoc.dob || panDoc.date_of_birth || '');
+        }
         if (!personName && panDoc.message) lastDocError = panDoc.message;
       } catch (error) {
         if (!lastDocError) {
@@ -521,6 +550,15 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       };
     }
 
+    const path = businessVerifyPath(row.entityType);
+    if (path === 'company_cin' && !personDob) {
+      return {
+        success: false,
+        error:
+          'Company verification needs DigiLocker Aadhaar so we can match your date of birth to the MCA director record. Link Aadhaar, allow sharing, and start DigiLocker again.',
+      };
+    }
+
     const listingOwner = (row.owner_name || '').trim();
     if (listingOwner && !businessNamesMatch(personName, listingOwner)) {
       return nameMismatch(
@@ -531,7 +569,6 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       );
     }
 
-    const path = businessVerifyPath(row.entityType);
     const nextStatus =
       verifiedStatus(row.kycStatus)
         ? row.kycStatus
@@ -542,6 +579,7 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
     const saved = await saveRow(businessId, {
       ownerKycStatus: 'verified',
       ownerKycName: personName,
+      ownerKycDob: personDob,
       ownerKycVerifiedAt: new Date().toISOString(),
       ownerKycReferenceId: referenceId,
       owner_name: listingOwner ? row.owner_name : personName,
@@ -553,7 +591,7 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       path === 'proprietor_id'
         ? 'Next: verify the business with PAN or Udyam.'
         : path === 'company_cin'
-          ? 'Next: enter the company CIN. You must be listed as a director.'
+          ? 'Next: enter the company CIN. Your DigiLocker name and date of birth must match an MCA director.'
           : 'Owner verified. Partnerships and LLPs need FinderB support for the public business tick.';
 
     return {
@@ -832,15 +870,45 @@ async function verifyCin(
   }
 
   const ownerName = (row.ownerKycName || row.owner_name || '').trim();
+  const ownerDob = normalizeDob(row.ownerKycDob);
+  if (!ownerDob) {
+    return {
+      success: false,
+      error:
+        'Company verification needs your DigiLocker date of birth (from Aadhaar). Complete DigiLocker with Aadhaar linked, then try CIN again.',
+    };
+  }
+
   const directors = Array.isArray(result.director_details) ? result.director_details : [];
-  const directorHit = directors.find(
+  const nameHits = directors.filter(
     (director) => director?.name && businessNamesMatch(director.name, ownerName),
   );
-  if (!directorHit) {
+  if (!nameHits.length) {
     return {
       success: false,
       error:
         'Your DigiLocker-verified name is not listed as a director on this CIN. Only a director can verify this company listing.',
+    };
+  }
+
+  const directorHit = nameHits.find((director) => {
+    const directorDob = normalizeDob(director.dob);
+    return Boolean(directorDob && directorDob === ownerDob);
+  });
+
+  if (!directorHit) {
+    const missingDob = nameHits.every((director) => !normalizeDob(director.dob));
+    if (missingDob) {
+      return {
+        success: false,
+        error:
+          'MCA did not return a date of birth for the matching director name, so FinderB cannot auto-verify. Contact support for a manual check.',
+      };
+    }
+    return {
+      success: false,
+      error:
+        'A director with your name exists, but the date of birth does not match your DigiLocker Aadhaar. Same-name people cannot verify this company.',
     };
   }
 
@@ -852,8 +920,9 @@ async function verifyCin(
       kycVerifiedAt: new Date().toISOString(),
       kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
       cinNumber: result.cin || cin,
+      kycDirectorDin: directorHit.din || null,
     },
-    `Business verified as ${companyName}. Matched director: ${cashfreePersonName(directorHit.name || ownerName)}.`,
+    `Business verified as ${companyName}. Matched director ${cashfreePersonName(directorHit.name || ownerName)} (DIN ${directorHit.din || '—'}) by name and date of birth.`,
   );
 }
 
