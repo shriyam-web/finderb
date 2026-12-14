@@ -66,6 +66,14 @@ function namesOf(row: BusinessKybRow): string[] {
   );
 }
 
+/** PAN must match the listed owner or the business — not a separate login fullName alone. */
+function panCandidates(row: BusinessKybRow): string[] {
+  const owner = (row.owner_name || '').trim();
+  const names = [owner, row.businessName, row.displayName];
+  if (!owner) names.push(row.fullName);
+  return names.filter((name): name is string => Boolean(name && name.trim()));
+}
+
 function snapshotOf(row: BusinessKybRow, message: string): KybSnapshot {
   const verified = verifiedStatus(row.kycStatus);
   return {
@@ -90,10 +98,8 @@ function storageError(message: string): string | null {
 }
 
 function panNameAccepted(result: CashfreePanResult, candidates: string[]): boolean {
-  const kind = (result.name_match_result || '').toUpperCase();
-  if (kind === 'DIRECT_MATCH' || kind === 'GOOD_PARTIAL_MATCH') return true;
-  const score = Number(result.name_match_score);
-  if (Number.isFinite(score) && score >= 80) return true;
+  // Always check Cashfree's registered name against FinderB owner/business names.
+  // Do not trust Cashfree's match flags alone — those compare against the name we sent.
   return anyNameMatches(result.registered_name || '', candidates);
 }
 
@@ -180,11 +186,15 @@ async function verifyPan(
     };
   }
 
-  const providedName = cashfreePersonName(row.fullName || row.owner_name || row.businessName || '');
+  const panNames = panCandidates(row);
+  if (!panNames.length) {
+    return { success: false, error: 'Add the owner name before verifying with PAN.' };
+  }
+  const providedName = cashfreePersonName(panNames[0] || '');
   const result = await cashfreeVerify<CashfreePanResult>('/pan', { pan, name: providedName });
   const registered = (result.registered_name || '').trim();
   const panValid = result.valid === true && (result.pan_status || 'VALID').toUpperCase() === 'VALID';
-  const matched = panValid && panNameAccepted(result, candidates);
+  const matched = panValid && panNameAccepted(result, panNames);
   if (!matched) {
     if (!verifiedStatus(row.kycStatus)) {
       await saveRow(row.id, { kycStatus: 'rejected' });
