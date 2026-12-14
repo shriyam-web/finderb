@@ -301,7 +301,7 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       };
     }
 
-    const verificationIdValue = row.ownerKycVerificationId?.trim();
+    const verificationIdValue = (row.ownerKycVerificationId || '').trim();
     if (!verificationIdValue) {
       return { success: false, error: 'Start DigiLocker verification first.' };
     }
