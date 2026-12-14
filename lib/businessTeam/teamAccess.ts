@@ -120,6 +120,7 @@ export const CONSOLE_ACTION_ACCESS: Record<
   saveLoginPassword: { owner: true },
   setTwoFactor: { owner: true },
   verifyKyb: { owner: true },
+  applyKybName: { owner: true },
   respondOwnership: { owner: true },
   markNotificationsRead: { tab: 'overview', mode: 'view' },
   positioningDesk: { tab: 'overview', mode: 'view' },

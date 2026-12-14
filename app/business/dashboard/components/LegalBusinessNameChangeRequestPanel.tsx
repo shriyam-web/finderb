@@ -7,18 +7,22 @@ import {
   submitChangeRequest,
 } from '@/app/actions/businessChangeRequests';
 import { LEGAL_BUSINESS_NAME_FIELD, type BusinessChangeRequest } from '@/lib/businessChangeRequest';
+import { KYC_IDENTITY_LOCKED_MESSAGE } from '@/lib/businessVerification';
+import { KYC_AUTHENTIC_NAME_HINT } from '@/lib/businessEntityType';
 import { formatDateTimeInr } from '@/lib/formatDateTime';
 import { dashboard } from './dashboard-ui';
 
 type LegalBusinessNameChangeRequestPanelProps = {
   businessId: string;
   currentLegalName: string;
+  identityLocked?: boolean;
   onPendingChange?: (request: BusinessChangeRequest | null) => void;
 };
 
 export default function LegalBusinessNameChangeRequestPanel({
   businessId,
   currentLegalName,
+  identityLocked = false,
   onPendingChange,
 }: LegalBusinessNameChangeRequestPanelProps) {
   const [loadingPending, setLoadingPending] = useState(true);
@@ -107,9 +111,17 @@ export default function LegalBusinessNameChangeRequestPanel({
           Your registered legal name cannot be edited directly. Submit a change request and our team will
           verify it before updating your records.
         </p>
+        {!identityLocked ? (
+          <p className="mt-2 text-xs leading-relaxed text-sky-800">{KYC_AUTHENTIC_NAME_HINT}</p>
+        ) : null}
       </div>
 
-      {pendingRequest ? (
+      {identityLocked ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+          <p className="font-semibold">Legal name locked</p>
+          <p className="mt-1 text-xs leading-relaxed">{KYC_IDENTITY_LOCKED_MESSAGE}</p>
+        </div>
+      ) : pendingRequest ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
           <p className="font-semibold">Change request pending review</p>
           <p className="mt-1 text-xs leading-relaxed">

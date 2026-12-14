@@ -7,6 +7,7 @@ import {
 import {
   validateRegistrationPassword,
 } from '@/lib/security/passwordStrength';
+import { normalizeBusinessEntityType } from '@/lib/businessEntityType';
 
 export const REGISTRATION_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -21,6 +22,7 @@ export type RegistrationStep1Field =
 export type RegistrationStep2Field =
   | 'businessName'
   | 'displayName'
+  | 'entityType'
   | 'categoryId'
   | 'subcategoryId'
   | 'nestedSubcategoryId'
@@ -110,6 +112,7 @@ export type RegistrationStep1Input = {
 export type RegistrationStep2Input = {
   businessName: string;
   displayName?: string;
+  entityType?: string;
   categoryId: string;
   subcategoryId: string;
   nestedSubcategoryId?: string;
@@ -133,6 +136,7 @@ export type NormalizedRegistrationData = {
   whatsappNumber: string;
   businessName: string;
   displayName: string;
+  entityType: string;
   category: string;
   city: string;
   state: string;
@@ -246,6 +250,7 @@ export function validateRegistrationStep1(input: RegistrationStep1Input): string
 export function validateRegistrationBusinessFields(data: {
   businessName: string;
   displayName?: string;
+  entityType?: string;
   category: string;
   city: string;
   state: string;
@@ -259,6 +264,7 @@ export function validateRegistrationBusinessFields(data: {
   return (
     validateBusinessName(data.businessName) ??
     validateDisplayName(data.displayName, legalName) ??
+    (!normalizeBusinessEntityType(data.entityType) ? 'Please select your business type.' : null) ??
     (!data.category.trim() ? 'Please select a business category.' : null) ??
     (data.category.includes('|||') ? 'Please select only one business category.' : null) ??
     validateRegistrationAddressLines(data.addressLine1, data.addressLine2) ??
@@ -290,6 +296,10 @@ export function validateRegistrationStep2Fields(
 
   const displayNameError = validateDisplayName(input.displayName, input.businessName);
   if (displayNameError) errors.displayName = displayNameError;
+
+  if (!normalizeBusinessEntityType(input.entityType)) {
+    errors.entityType = 'Please select your business type.';
+  }
 
   const addressError = validateRegistrationAddressLines(input.addressLine1, input.addressLine2);
   if (addressError) errors.addressLine1 = addressError;
@@ -329,6 +339,7 @@ export function normalizeRegistrationStep2(
   return {
     businessName,
     displayName,
+    entityType: normalizeBusinessEntityType(input.entityType) || '',
     category: input.category.trim(),
     city,
     state,
@@ -347,6 +358,7 @@ export function validateAndNormalizeRegistrationPayload(data: {
   whatsappNumber?: string;
   businessName?: string;
   displayName?: string;
+  entityType?: string;
   category?: string;
   city?: string;
   state?: string;
@@ -370,6 +382,7 @@ export function validateAndNormalizeRegistrationPayload(data: {
   const step2Error = validateRegistrationBusinessFields({
     businessName: data.businessName ?? '',
     displayName: data.displayName,
+    entityType: data.entityType,
     category: data.category ?? '',
     city: data.city ?? '',
     state: data.state ?? '',
@@ -393,6 +406,7 @@ export function validateAndNormalizeRegistrationPayload(data: {
   const step2 = normalizeRegistrationStep2({
     businessName: data.businessName ?? '',
     displayName: data.displayName,
+    entityType: data.entityType,
     category: data.category ?? '',
     city: data.city ?? '',
     state: data.state ?? '',

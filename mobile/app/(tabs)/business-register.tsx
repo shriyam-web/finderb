@@ -44,6 +44,11 @@ import { ShopMapPicker } from '../../components/ShopMapPicker';
 import { OtpCodeBoxes } from '../../components/OtpCodeBoxes';
 import { useAuth } from '../../context/AuthContext';
 import { mixedNameLanguageError, NAME_SINGLE_LANGUAGE_HINT } from '../../lib/aboutFormat';
+import {
+  BUSINESS_ENTITY_TYPES,
+  KYC_AUTHENTIC_NAME_HINT,
+  normalizeBusinessEntityType,
+} from '../../lib/businessEntityType';
 
 const UI = fonts.medium;
 const METER_LABEL = ['', 'Risky', 'Fair', 'Good', 'Strong'];
@@ -160,6 +165,7 @@ export default function BusinessRegisterScreen() {
     password: '',
     confirmPassword: '',
     businessName: '',
+    entityType: '',
     building: '',
     street: '',
     landmark: '',
@@ -625,6 +631,10 @@ export default function BusinessRegisterScreen() {
   };
 
   const continueShop = () => {
+    if (!normalizeBusinessEntityType(form.entityType)) {
+      setError('Select your business type.');
+      return;
+    }
     if (form.businessName.trim().length < 2) {
       setError('Enter the name on the signboard.');
       return;
@@ -724,6 +734,7 @@ export default function BusinessRegisterScreen() {
       whatsappVerificationToken: useMobileForWhatsApp ? undefined : whatsappProof,
       businessName: form.businessName.trim(),
       displayName: form.businessName.trim(),
+      entityType: form.entityType,
       category: categoryLabel,
       city: form.city.trim(),
       state: form.state,
@@ -864,6 +875,7 @@ export default function BusinessRegisterScreen() {
                 placeholder="Owner name"
                 autoComplete="name"
               />
+              <Text style={styles.searchHint}>{KYC_AUTHENTIC_NAME_HINT}</Text>
               <Status ok={nameOk} show={form.fullName.length > 0} label="Name looks good" />
               <AuthField fontFamily={UI}
                 label="Mobile"
@@ -1293,13 +1305,30 @@ export default function BusinessRegisterScreen() {
                 </Text>
               )}
               <AuthField fontFamily={UI}
-                label="Business name"
+                label="Legal business name"
                 value={form.businessName}
                 onChangeText={(v) => set('businessName', v)}
-                placeholder="Name on the signboard"
+                placeholder="As on registration / GST"
                 maxLength={50}
               />
-              <Text style={styles.searchHint}>{NAME_SINGLE_LANGUAGE_HINT}</Text>
+              <Text style={styles.searchHint}>{KYC_AUTHENTIC_NAME_HINT}</Text>
+              <Text style={[styles.searchHint, { marginTop: 4 }]}>{NAME_SINGLE_LANGUAGE_HINT}</Text>
+              <Text style={styles.entityHeading}>Business type</Text>
+              <View style={styles.entityWrap}>
+                {BUSINESS_ENTITY_TYPES.map((type) => {
+                  const on = form.entityType === type.id;
+                  return (
+                    <Pressable
+                      key={type.id}
+                      onPress={() => set('entityType', type.id)}
+                      style={[styles.entityChip, on && styles.entityChipOn]}
+                    >
+                      <Text style={[styles.entityChipTitle, on && styles.entityChipTitleOn]}>{type.label}</Text>
+                      <Text style={styles.entityChipHint}>{type.hint}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
               <AuthField
                 fontFamily={UI}
                 label="Category"
@@ -2062,6 +2091,29 @@ const useStyles = createThemedStyles((colors) => {
     fontSize: 12,
     color: b.faint,
   },
+  entityHeading: {
+    marginTop: 8,
+    marginBottom: 8,
+    fontFamily: fonts.semiBold,
+    fontSize: 13.5,
+    color: b.ink,
+  },
+  entityWrap: { gap: 8, marginBottom: 14 },
+  entityChip: {
+    borderWidth: 1,
+    borderColor: b.lineStrong,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: b.card,
+  },
+  entityChipOn: {
+    borderColor: b.blue,
+    backgroundColor: b.blueFill,
+  },
+  entityChipTitle: { fontFamily: fonts.semiBold, fontSize: 13.5, color: b.ink },
+  entityChipTitleOn: { color: b.onFill },
+  entityChipHint: { marginTop: 2, fontFamily: UI, fontSize: 12, color: b.faint, lineHeight: 16 },
   quiet: {
     marginBottom: 10,
     fontFamily: UI,

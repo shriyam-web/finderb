@@ -15,6 +15,11 @@ import { mixedNameLanguageError } from '@/lib/businessAbout';
 import { categoryBelongsTo, categoryLeaf } from '@/lib/alsoServes';
 import { splitBusinessCategories } from '@/lib/categoryTree';
 import { ownershipDetailsLock } from '@/lib/ownershipRequest.server';
+import {
+  isKycIdentityLocked,
+  KYC_IDENTITY_LOCKED_MESSAGE,
+} from '@/lib/businessVerification';
+import { createServiceClient } from '@/lib/supabase/service';
 
 async function loadCurrentValue(
   supabase: Awaited<ReturnType<typeof createDataClient>>,
@@ -106,6 +111,16 @@ export async function submitChangeRequest(params: {
     }
     const locked = await ownershipDetailsLock(businessId);
     if (locked.locked) return { success: false as const, error: locked.error };
+
+    if (params.field === 'legal_business_name') {
+      const service = createServiceClient();
+      const { data: kycRow } = service
+        ? await service.from('Business').select('kycStatus').eq('id', businessId).maybeSingle()
+        : { data: null };
+      if (isKycIdentityLocked(kycRow?.kycStatus)) {
+        return { success: false as const, error: KYC_IDENTITY_LOCKED_MESSAGE };
+      }
+    }
 
     const supabase = await createDataClient();
     const currentValue = await loadCurrentValue(supabase, businessId, params.field);

@@ -406,6 +406,7 @@ function RequestRow({
   onPress,
   last,
   allowChange = true,
+  lockedHint,
   tags,
 }: {
   label: string;
@@ -414,6 +415,7 @@ function RequestRow({
   onPress: () => void;
   last?: boolean;
   allowChange?: boolean;
+  lockedHint?: string;
   tags?: string[];
 }) {
   const styles = useStyles();
@@ -439,6 +441,7 @@ function RequestRow({
             </Text>
           </View>
         ) : null}
+        {lockedHint ? <Text style={styles.lockedHint}>{lockedHint}</Text> : null}
       </View>
     );
   }
@@ -465,6 +468,7 @@ function RequestRow({
             </Text>
           </View>
         ) : null}
+        {lockedHint ? <Text style={styles.lockedHint}>{lockedHint}</Text> : null}
       </View>
       {allowChange && !request ? <Btn small tone="outline" label="Request change" onPress={onPress} /> : null}
     </View>
@@ -496,6 +500,7 @@ function AccountBody({ o }: { o: ConsoleOverview }) {
 
   const isOwner = o.actor?.isOwner !== false;
   const canEditSettings = canEditTeamTab(o.actor?.access, 'settings', isOwner);
+  const identityLocked = /^(verified|approved)$/i.test(b.kycStatus || '');
 
   useEffect(() => {
     if (!isOwner) return;
@@ -638,7 +643,12 @@ function AccountBody({ o }: { o: ConsoleOverview }) {
             current={b.legalName}
             request={requests?.legalName ?? null}
             onPress={() => setRequestField('legalName')}
-            allowChange={canEditSettings}
+            allowChange={canEditSettings && !identityLocked}
+            lockedHint={
+              identityLocked
+                ? "This name can't be changed after verification. To update it, you'll have to contact the support team."
+                : undefined
+            }
           />
           <RequestRow
             label="Display name"
@@ -739,6 +749,7 @@ const useStyles = createConsoleStyles((c) => ({
   requestValue: { marginTop: 2, fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
   pending: { marginTop: 8, gap: 5 },
   pendingText: { fontFamily: fonts.regular, fontSize: 12.5, color: c.body },
+  lockedHint: { marginTop: 6, fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: c.muted },
   picked: {
     flexDirection: 'row',
     alignItems: 'center',

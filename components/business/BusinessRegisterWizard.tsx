@@ -31,6 +31,10 @@ import OtpCodeBoxes from '@/components/auth/OtpCodeBoxes';
 import RegisterMapPin, { type RegisterPin } from '@/components/business/RegisterMapPin';
 import { MerchantFieldError, MerchantFormBanner } from '@/components/business/MerchantFieldError';
 import type { RegistrationFieldErrors } from '@/lib/merchantRegistrationValidation';
+import {
+  BUSINESS_ENTITY_TYPES,
+  KYC_AUTHENTIC_NAME_HINT,
+} from '@/lib/businessEntityType';
 
 type FormData = {
   fullName: string;
@@ -40,6 +44,7 @@ type FormData = {
   confirmPassword: string;
   businessName: string;
   displayName: string;
+  entityType: string;
   category: string;
   categoryId: string;
   subcategory: string;
@@ -301,6 +306,9 @@ export default function BusinessRegisterWizard({
                     autoComplete="name"
                     error={fieldErrors.fullName}
                   />
+                  <p className="-mt-2 text-xs leading-relaxed text-[#64748b]">
+                    {KYC_AUTHENTIC_NAME_HINT}
+                  </p>
                   <MerchantAuthField
                     id="email"
                     label="Email"
@@ -611,8 +619,32 @@ export default function BusinessRegisterWizard({
                     error={fieldErrors.businessName}
                   />
                   <p className="-mt-2 text-xs leading-relaxed text-[#64748b]">
-                    Registered legal name. Changes later require admin approval in Settings.
+                    {KYC_AUTHENTIC_NAME_HINT} Changes later may need admin approval.
                   </p>
+                  <div>
+                    <p className="mb-2 text-sm font-medium text-[#1a1a1a]">Business type</p>
+                    <div className="space-y-2">
+                      {BUSINESS_ENTITY_TYPES.map((type) => {
+                        const selected = formData.entityType === type.id;
+                        return (
+                          <button
+                            key={type.id}
+                            type="button"
+                            onClick={() => onFormPatch({ entityType: type.id })}
+                            className={`flex w-full flex-col items-start rounded-xl border px-3 py-2.5 text-left transition ${
+                              selected
+                                ? 'border-[#153551] bg-[#153551]/5'
+                                : 'border-[#e2e8f0] bg-white hover:border-[#94a3b8]'
+                            }`}
+                          >
+                            <span className="text-sm font-medium text-[#1a1a1a]">{type.label}</span>
+                            <span className="mt-0.5 text-xs text-[#64748b]">{type.hint}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <MerchantFieldError message={fieldErrors.entityType} />
+                  </div>
                   <MerchantAuthField
                     id="displayName"
                     label="Business display name"

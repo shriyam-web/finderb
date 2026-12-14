@@ -30,6 +30,10 @@ import { queueIndexNow } from '@/lib/indexNow.server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { ownershipDetailsLock } from '@/lib/ownershipRequest.server';
 import {
+  isKycIdentityLocked,
+  KYC_IDENTITY_LOCKED_MESSAGE,
+} from '@/lib/businessVerification';
+import {
   applyDueBusinessDeletion,
   cancelScheduledBusinessDeletion,
   scheduleBusinessDeletion,
@@ -249,6 +253,7 @@ export async function registerBusiness(formData: any) {
         mobile: normalized.mobile,
         businessName: normalized.businessName,
         displayName: normalized.displayName,
+        entityType: normalized.entityType || null,
         owner_name: normalized.fullName,
         owner_mobile: normalized.mobile,
         whatsappNumber: normalized.whatsappNumber,
@@ -1618,6 +1623,21 @@ export async function updateBusinessProfile(id: string, profileData: any) {
     }
 
     const supabase = await createDataClient();
+    const { data: identityRow } = await supabase
+      .from('Business')
+      .select('owner_name, kycStatus')
+      .eq('id', id)
+      .maybeSingle();
+    const nextOwnerName =
+      typeof profileData.ownerName === 'string' ? profileData.ownerName.trim() : '';
+    const currentOwnerName = String(identityRow?.owner_name || '').trim();
+    const ownerNameChanging =
+      Object.prototype.hasOwnProperty.call(profileData, 'ownerName') &&
+      nextOwnerName !== currentOwnerName;
+    if (ownerNameChanging && isKycIdentityLocked(identityRow?.kycStatus)) {
+      return { success: false, error: KYC_IDENTITY_LOCKED_MESSAGE };
+    }
+
     const socialFields = ['instagramUrl', 'facebookUrl', 'youtubeUrl'] as const;
     const { data: currentLinks } = await supabase
       .from('Business')

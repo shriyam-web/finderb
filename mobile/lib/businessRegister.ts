@@ -8,6 +8,7 @@ export type RegisterPayload = {
   mobile: string;
   businessName: string;
   displayName: string;
+  entityType: string;
   category: string;
   city: string;
   state: string;

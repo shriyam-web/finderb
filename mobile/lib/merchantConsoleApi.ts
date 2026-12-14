@@ -284,7 +284,14 @@ export type ChangeRequest = {
   created_at: string;
 };
 
-export type ConsoleFailure = { success: false; error: string; code?: string };
+export type ConsoleFailure = {
+  success: false;
+  error: string;
+  code?: string;
+  registeredName?: string;
+  applyField?: 'owner_name' | 'businessName';
+  applyLabel?: string;
+};
 export type ConsoleResult<T> = T | ConsoleFailure;
 
 const TIMEOUT_MS = 45000;

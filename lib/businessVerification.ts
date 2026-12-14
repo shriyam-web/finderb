@@ -20,6 +20,14 @@ export function isKycVerified(kycStatus?: string | null): boolean {
   return status === 'approved' || status === 'verified';
 }
 
+/** After KYC, owner name and legal business name cannot be changed by the merchant. */
+export function isKycIdentityLocked(kycStatus?: string | null): boolean {
+  return isKycVerified(kycStatus);
+}
+
+export const KYC_IDENTITY_LOCKED_MESSAGE =
+  "This name can't be changed after verification. To update it, you'll have to contact the support team.";
+
 export function isKycInReview(kycStatus?: string | null): boolean {
   return (kycStatus || '').toLowerCase() === 'submitted';
 }

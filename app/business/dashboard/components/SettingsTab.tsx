@@ -35,6 +35,11 @@ import KeywordTagInput from './KeywordTagInput';
 import { offeringsForCategory } from '@/lib/categoryOfferings';
 import CategoryChangeRequestPanel from './CategoryChangeRequestPanel';
 import LegalBusinessNameChangeRequestPanel from './LegalBusinessNameChangeRequestPanel';
+import {
+  isKycIdentityLocked,
+  KYC_IDENTITY_LOCKED_MESSAGE,
+} from '@/lib/businessVerification';
+import { KYC_AUTHENTIC_NAME_HINT } from '@/lib/businessEntityType';
 import DisplayNameChangeRequestPanel from './DisplayNameChangeRequestPanel';
 import {
   getPendingChangeRequest,
@@ -280,6 +285,7 @@ export default function SettingsTab({
   canEdit = true,
   photoLimit = null,
 }: SettingsTabProps) {
+  const identityLocked = isKycIdentityLocked(business?.kycStatus);
   const [photoStore, setPhotoStore] = useState<'checking' | 's3' | 'cloudinary' | 'unavailable'>('checking');
   const [photoError, setPhotoError] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -992,6 +998,7 @@ export default function SettingsTab({
                       <LegalBusinessNameChangeRequestPanel
                         businessId={business.id}
                         currentLegalName={profileData.businessName || ''}
+                        identityLocked={identityLocked}
                         onPendingChange={setPendingLegalNameRequest}
                       />
                     ) : (
@@ -1013,6 +1020,15 @@ export default function SettingsTab({
                         For FinderB records only — not shown on your public profile. Helps our team reach the
                         business owner for verification, support, or urgent listing issues.
                       </p>
+                      {!identityLocked ? (
+                        <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs leading-relaxed text-sky-950">
+                          {KYC_AUTHENTIC_NAME_HINT}
+                        </p>
+                      ) : (
+                        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+                          {KYC_IDENTITY_LOCKED_MESSAGE}
+                        </p>
+                      )}
                       <div>
                         <label htmlFor="owner-name" className="mb-1 block text-xs font-medium text-zinc-600">
                           Owner name
@@ -1023,8 +1039,10 @@ export default function SettingsTab({
                           value={profileData.ownerName ?? ''}
                           onChange={(e) => updateField('ownerName', e.target.value)}
                           placeholder="Full name of business owner"
-                          className="w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-sm outline-none focus:border-[#3F3F46] focus:ring-2 focus:ring-[#3F3F46]/10"
-                          autoFocus
+                          disabled={identityLocked}
+                          readOnly={identityLocked}
+                          className="w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-sm outline-none focus:border-[#3F3F46] focus:ring-2 focus:ring-[#3F3F46]/10 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
+                          autoFocus={!identityLocked}
                         />
                       </div>
                       <div>

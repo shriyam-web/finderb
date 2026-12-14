@@ -743,7 +743,18 @@ function EditBody({ o, section }: { o: ConsoleOverview; section: SectionKey }) {
             placeholder="https://"
           />
           <Section title="Owner" style={styles.subSection}>
-            <Field label="Owner name" value={form.ownerName} onChangeText={(value) => set('ownerName', value)} error={errors.ownerName} />
+            <Field
+              label="Owner name"
+              value={form.ownerName}
+              onChangeText={(value) => set('ownerName', value)}
+              error={errors.ownerName}
+              editable={!/^(verified|approved)$/i.test(o.business.kycStatus || '')}
+              hint={
+                /^(verified|approved)$/i.test(o.business.kycStatus || '')
+                  ? "This name can't be changed after verification. To update it, you'll have to contact the support team."
+                  : 'Enter authentic details only. During KYC this can be checked against PAN, Udyam, or GSTIN.'
+              }
+            />
             <Field
               label="Owner mobile"
               prefix="+91"

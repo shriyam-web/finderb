@@ -22,6 +22,7 @@ import {
 } from '@/lib/kyb/ids';
 
 export type KybMethod = 'pan' | 'udyam' | 'gstin';
+export type KybApplyField = 'owner_name' | 'businessName';
 
 export type KybSnapshot = {
   kycStatus: string;
@@ -35,6 +36,20 @@ export type KybSnapshot = {
   verified: boolean;
   message: string;
 };
+
+export type KybNameMismatch = {
+  success: false;
+  code: 'NAME_MISMATCH';
+  error: string;
+  registeredName: string;
+  applyField: KybApplyField;
+  applyLabel: string;
+};
+
+export type KybResult =
+  | ({ success: true } & KybSnapshot)
+  | KybNameMismatch
+  | { success: false; error: string; code?: undefined };
 
 type BusinessKybRow = {
   id: string;
@@ -60,18 +75,15 @@ function verifiedStatus(status: string | null | undefined): boolean {
   return value === 'verified' || value === 'approved';
 }
 
-function namesOf(row: BusinessKybRow): string[] {
-  return [row.fullName, row.owner_name, row.businessName, row.displayName].filter(
+/** Legal listing name + owner only — never displayName / login fullName. */
+function legalNameCandidates(row: BusinessKybRow): string[] {
+  return [row.businessName, row.owner_name].filter(
     (name): name is string => Boolean(name && name.trim()),
   );
 }
 
-/** PAN must match the listed owner or the business — not a separate login fullName alone. */
 function panCandidates(row: BusinessKybRow): string[] {
-  const owner = (row.owner_name || '').trim();
-  const names = [owner, row.businessName, row.displayName];
-  if (!owner) names.push(row.fullName);
-  return names.filter((name): name is string => Boolean(name && name.trim()));
+  return legalNameCandidates(row);
 }
 
 function snapshotOf(row: BusinessKybRow, message: string): KybSnapshot {
@@ -98,9 +110,23 @@ function storageError(message: string): string | null {
 }
 
 function panNameAccepted(result: CashfreePanResult, candidates: string[]): boolean {
-  // Always check Cashfree's registered name against FinderB owner/business names.
-  // Do not trust Cashfree's match flags alone — those compare against the name we sent.
   return anyNameMatches(result.registered_name || '', candidates);
+}
+
+function nameMismatch(
+  registeredName: string,
+  applyField: KybApplyField,
+  error: string,
+  applyLabel: string,
+): KybNameMismatch {
+  return {
+    success: false,
+    code: 'NAME_MISMATCH',
+    error,
+    registeredName,
+    applyField,
+    applyLabel,
+  };
 }
 
 async function loadRow(businessId: string): Promise<BusinessKybRow> {
@@ -141,7 +167,7 @@ export async function verifyBusinessKyb(
   businessId: string,
   method: KybMethod,
   rawValue: string,
-): Promise<{ success: true } & KybSnapshot | { success: false; error: string }> {
+): Promise<KybResult> {
   try {
     const actor = await resolveBusinessActor(businessId);
     if (!actor.ok) return { success: false, error: actor.error };
@@ -156,9 +182,12 @@ export async function verifyBusinessKyb(
     }
 
     const row = await loadRow(businessId);
-    const candidates = namesOf(row);
+    const candidates = legalNameCandidates(row);
     if (!candidates.length) {
-      return { success: false, error: 'Add the owner name and business name before verifying.' };
+      return {
+        success: false,
+        error: 'Add the owner name and legal business name before verifying.',
+      };
     }
 
     if (method === 'pan') return await verifyPan(row, rawValue, candidates);
@@ -171,11 +200,50 @@ export async function verifyBusinessKyb(
   }
 }
 
+/** Apply Cashfree registered name onto the listing, then re-run verification. */
+export async function applyKybRegisteredNameAndVerify(
+  businessId: string,
+  method: KybMethod,
+  rawValue: string,
+  registeredName: string,
+  applyField: KybApplyField,
+): Promise<KybResult> {
+  try {
+    const actor = await resolveBusinessActor(businessId);
+    if (!actor.ok) return { success: false, error: actor.error };
+    if (!actor.isOwner) return { success: false, error: 'Only the business owner can verify this listing.' };
+
+    const name = cashfreePersonName(registeredName);
+    if (!name) return { success: false, error: 'Registered name is missing.' };
+
+    const row = await loadRow(businessId);
+    if (verifiedStatus(row.kycStatus)) {
+      return {
+        success: false,
+        error:
+          "This name can't be changed after verification. To update it, you'll have to contact the support team.",
+      };
+    }
+
+    if (applyField === 'owner_name') {
+      await saveRow(businessId, { owner_name: name });
+    } else {
+      await saveRow(businessId, { businessName: name });
+    }
+
+    return verifyBusinessKyb(businessId, method, rawValue);
+  } catch (error) {
+    if (error instanceof CashfreeKybError) return { success: false, error: error.message };
+    const message = error instanceof Error ? error.message : 'Could not apply the name.';
+    return { success: false, error: message };
+  }
+}
+
 async function verifyPan(
   row: BusinessKybRow,
   rawValue: string,
   candidates: string[],
-): Promise<{ success: true } & KybSnapshot | { success: false; error: string }> {
+): Promise<KybResult> {
   const pan = normalizePan(rawValue);
   if (!pan) return { success: false, error: 'Enter a valid PAN, for example ABCDE1234F.' };
   const masked = maskPan(pan);
@@ -188,23 +256,29 @@ async function verifyPan(
 
   const panNames = panCandidates(row);
   if (!panNames.length) {
-    return { success: false, error: 'Add the owner name before verifying with PAN.' };
+    return {
+      success: false,
+      error: 'Add the owner name and legal business name before verifying with PAN.',
+    };
   }
-  const providedName = cashfreePersonName(panNames[0] || '');
+
+  const providedName = cashfreePersonName(
+    (row.owner_name || '').trim() || (row.businessName || '').trim() || panNames[0] || '',
+  );
   const result = await cashfreeVerify<CashfreePanResult>('/pan', { pan, name: providedName });
   const registered = (result.registered_name || '').trim();
   const panValid = result.valid === true && (result.pan_status || 'VALID').toUpperCase() === 'VALID';
   const matched = panValid && panNameAccepted(result, panNames);
   if (!matched) {
-    if (!verifiedStatus(row.kycStatus)) {
-      await saveRow(row.id, { kycStatus: 'rejected' });
+    if (!panValid || !registered) {
+      return { success: false, error: 'This PAN could not be verified. Check the number and try again.' };
     }
-    return {
-      success: false,
-      error: panValid
-        ? `This PAN is valid${registered ? ` for ${registered}` : ''}, but that name does not match the owner or business on FinderB.`
-        : 'This PAN could not be verified. Check the number and try again.',
-    };
+    return nameMismatch(
+      registered,
+      'owner_name',
+      "The name on the PAN card doesn't match the owner's name on the listing.",
+      "Apply this name to Owner's name",
+    );
   }
 
   const saved = await saveRow(row.id, {
@@ -226,7 +300,7 @@ async function verifyUdyam(
   row: BusinessKybRow,
   rawValue: string,
   candidates: string[],
-): Promise<{ success: true } & KybSnapshot | { success: false; error: string }> {
+): Promise<KybResult> {
   const udyam = normalizeUdyam(rawValue);
   if (!udyam) return { success: false, error: 'Enter a Udyam number like UDYAM-UP-43-1234567.' };
   if (verifiedStatus(row.kycStatus) && (row.udyamNumber || '').toUpperCase() === udyam) {
@@ -243,16 +317,16 @@ async function verifyUdyam(
     return { success: false, error: 'This Udyam registration is cancelled, so it cannot verify the listing.' };
   }
   if (status !== 'SUCCESS' || !enterprise) {
-    if (!verifiedStatus(row.kycStatus)) await saveRow(row.id, { kycStatus: 'rejected' });
     return { success: false, error: 'This Udyam number could not be found. Check it and try again.' };
   }
   const matched = candidates.some((name) => businessNamesMatch(enterprise, name));
   if (!matched) {
-    if (!verifiedStatus(row.kycStatus)) await saveRow(row.id, { kycStatus: 'rejected' });
-    return {
-      success: false,
-      error: `This Udyam number is active for ${enterprise}, but that name does not match the business on FinderB.`,
-    };
+    return nameMismatch(
+      enterprise,
+      'businessName',
+      "The name on the Udyam registration doesn't match the legal business name on the listing.",
+      'Apply this name to legal business name',
+    );
   }
 
   const saved = await saveRow(row.id, {
@@ -274,7 +348,7 @@ async function attachGstin(
   row: BusinessKybRow,
   rawValue: string,
   candidates: string[],
-): Promise<{ success: true } & KybSnapshot | { success: false; error: string }> {
+): Promise<KybResult> {
   const gstin = normalizeGstin(rawValue);
   if (!gstin) return { success: false, error: 'Enter a valid 15-character GSTIN.' };
   if ((row.gstin || '').toUpperCase() === gstin && (row.gstStatus || '').toLowerCase() === 'active') {
@@ -283,26 +357,32 @@ async function attachGstin(
 
   const result = await cashfreeVerify<CashfreeGstinResult>('/gstin', {
     GSTIN: gstin,
-    business_name: cashfreePersonName(row.businessName || row.displayName || ''),
+    business_name: cashfreePersonName(row.businessName || ''),
   });
   const legal = (result.legal_name_of_business || '').trim();
-  const trade = (result.trade_name_of_business || '').trim();
   const active = (result.gst_in_status || '').toLowerCase() === 'active';
   if (!active) {
     return { success: false, error: 'This GSTIN is not active, so it was not saved.' };
   }
-  const matched = anyNameMatches(legal, candidates) || anyNameMatches(trade, candidates);
+  const matched = anyNameMatches(legal, candidates);
   if (!matched) {
-    const shown = trade || legal || 'another business';
-    return {
-      success: false,
-      error: `This GSTIN is active for ${shown}, but that name does not match the listing.`,
-    };
+    if (!legal) {
+      return {
+        success: false,
+        error: 'This GSTIN is active, but that name does not match the listing legal name.',
+      };
+    }
+    return nameMismatch(
+      legal,
+      'businessName',
+      "The name on the GSTIN doesn't match the legal business name on the listing.",
+      'Apply this name to legal business name',
+    );
   }
 
   const saved = await saveRow(row.id, {
     gstin,
-    gstLegalName: legal || trade,
+    gstLegalName: legal,
     gstStatus: 'Active',
   });
   const extra = verifiedStatus(saved.kycStatus)

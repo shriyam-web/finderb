@@ -151,6 +151,7 @@ function RegisterFormContent() {
     confirmPassword: '',
     businessName: '',
     displayName: '',
+    entityType: '',
     category: '',
     categoryId: '',
     subcategory: '',
@@ -570,6 +571,7 @@ function RegisterFormContent() {
       const errors = validateRegistrationStep2Fields({
         businessName: formData.businessName,
         displayName: formData.displayName,
+        entityType: formData.entityType,
         categoryId: formData.categoryId,
         subcategoryId: formData.subcategoryId,
         nestedSubcategoryId: formData.nestedSubcategoryId,
@@ -651,6 +653,7 @@ function RegisterFormContent() {
     const step2Errors = validateRegistrationStep2Fields({
       businessName: formData.businessName,
       displayName: formData.displayName,
+      entityType: formData.entityType,
       categoryId: formData.categoryId,
       subcategoryId: formData.subcategoryId,
       city: formData.city,

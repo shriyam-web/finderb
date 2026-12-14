@@ -1191,6 +1191,24 @@ export async function runConsoleAction(userId: string, businessId: string, body:
       }
       return verifyBusinessKyb(businessId, method, String(body.value || ''));
     }
+    case 'applyKybName': {
+      const method = body.method;
+      if (method !== 'pan' && method !== 'udyam' && method !== 'gstin') {
+        return fail('Choose PAN, Udyam, or GSTIN.');
+      }
+      const applyField = body.applyField;
+      if (applyField !== 'owner_name' && applyField !== 'businessName') {
+        return fail('Invalid apply field.');
+      }
+      const { applyKybRegisteredNameAndVerify } = await import('@/lib/kyb/verifyBusiness.server');
+      return applyKybRegisteredNameAndVerify(
+        businessId,
+        method,
+        String(body.value || ''),
+        String(body.registeredName || ''),
+        applyField,
+      );
+    }
     case 'respondOwnership':
       return recordOwnerOwnershipDecision({
         businessId,
