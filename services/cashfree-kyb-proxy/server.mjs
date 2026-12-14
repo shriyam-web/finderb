@@ -1,0 +1,166 @@
+/**
+ * Fixed-IP Cashfree Secure ID proxy for FinderB.
+ * Vercel calls this box; Cashfree only sees this server's public IPv4.
+ *
+ * Env:
+ *   PROXY_SHARED_SECRET          required — Vercel sends the same value
+ *   CASHFREE_SECURE_ID_CLIENT_ID
+ *   CASHFREE_SECURE_ID_CLIENT_SECRET
+ *   CASHFREE_SECURE_ID_PUBLIC_KEY  PEM with \n or real newlines
+ *   CASHFREE_SECURE_ID_ENV         production | sandbox
+ *   PORT                           default 8787
+ */
+import http from 'node:http';
+import { readFileSync } from 'node:fs';
+import { constants, publicEncrypt, timingSafeEqual } from 'node:crypto';
+
+const PORT = Number(process.env.PORT || 8787);
+const SHARED = (process.env.PROXY_SHARED_SECRET || '').trim();
+const CLIENT_ID = (process.env.CASHFREE_SECURE_ID_CLIENT_ID || '').trim();
+const CLIENT_SECRET = (process.env.CASHFREE_SECURE_ID_CLIENT_SECRET || '').trim();
+const ENV = (process.env.CASHFREE_SECURE_ID_ENV || 'production').trim().toLowerCase();
+
+function loadPublicKey() {
+  const file = (process.env.CASHFREE_SECURE_ID_PUBLIC_KEY_FILE || '').trim();
+  if (file) {
+    return readFileSync(file, 'utf8').trim();
+  }
+  return (process.env.CASHFREE_SECURE_ID_PUBLIC_KEY || '').trim().replace(/\\n/g, '\n');
+}
+
+const PUBLIC_KEY = loadPublicKey();
+
+const ALLOWED_PATHS = new Set(['/pan', '/udyam', '/gstin']);
+
+function baseUrl() {
+  return ENV === 'production'
+    ? 'https://api.cashfree.com/verification'
+    : 'https://sandbox.cashfree.com/verification';
+}
+
+function signature() {
+  if (!PUBLIC_KEY || !CLIENT_ID) return null;
+  const payload = `${CLIENT_ID}.${Math.floor(Date.now() / 1000)}`;
+  return publicEncrypt(
+    {
+      key: PUBLIC_KEY,
+      padding: constants.RSA_PKCS1_OAEP_PADDING,
+      oaepHash: 'sha1',
+    },
+    Buffer.from(payload),
+  ).toString('base64');
+}
+
+function authOk(header) {
+  if (!SHARED || !header) return false;
+  const a = Buffer.from(String(header));
+  const b = Buffer.from(SHARED);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 32_000) {
+        reject(new Error('body_too_large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function send(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    if (req.method === 'GET' && req.url === '/health') {
+      send(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method !== 'POST') {
+      send(res, 405, { code: 'method_not_allowed', message: 'POST only' });
+      return;
+    }
+
+    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    if (url.pathname !== '/verify') {
+      send(res, 404, { code: 'not_found', message: 'Not found' });
+      return;
+    }
+
+    if (!authOk(req.headers['x-finderb-proxy-secret'])) {
+      send(res, 401, { code: 'unauthorized', message: 'Unauthorized' });
+      return;
+    }
+
+    if (!CLIENT_ID || !CLIENT_SECRET) {
+      send(res, 503, { code: 'not_configured', message: 'Cashfree keys missing on proxy' });
+      return;
+    }
+
+    const raw = await readBody(req);
+    let parsed;
+    try {
+      parsed = JSON.parse(raw || '{}');
+    } catch {
+      send(res, 400, { code: 'bad_json', message: 'Invalid JSON' });
+      return;
+    }
+
+    const path = String(parsed.path || '');
+    const body = parsed.body;
+    if (!ALLOWED_PATHS.has(path) || !body || typeof body !== 'object' || Array.isArray(body)) {
+      send(res, 400, { code: 'bad_request', message: 'path must be /pan, /udyam, or /gstin' });
+      return;
+    }
+
+    const sig = signature();
+    const upstream = await fetch(`${baseUrl()}${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-id': CLIENT_ID,
+        'x-client-secret': CLIENT_SECRET,
+        'x-api-version': '2023-12-18',
+        ...(sig ? { 'x-cf-signature': sig } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+
+    const text = await upstream.text();
+    res.writeHead(upstream.status, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+    });
+    res.end(text);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'proxy_error';
+    send(res, 502, { code: 'proxy_error', message });
+  }
+});
+
+if (!SHARED) {
+  console.error('PROXY_SHARED_SECRET is required');
+  process.exit(1);
+}
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`cashfree-kyb-proxy listening on ${PORT} env=${ENV}`);
+});

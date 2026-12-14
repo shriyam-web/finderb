@@ -1,0 +1,4 @@
+.deploy/
+.userdata.tmp.sh
+*.env
+*.pem

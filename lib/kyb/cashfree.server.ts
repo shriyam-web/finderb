@@ -67,7 +67,7 @@ function publicCashfreeError(status: number, body: CashfreeErrorBody): CashfreeK
   }
   if (code === 'ip_validation_failed') {
     return new CashfreeKybError(
-      'This server is not allowed to call Cashfree. For the live website, switch Secure ID 2FA to Public Key and set CASHFREE_SECURE_ID_PUBLIC_KEY.',
+      'Cashfree blocked this server IP. Add the server’s public IPv4 in Secure ID → Developers → IP Whitelist. Vercel IPs change, so live KYC needs a fixed outbound IP.',
       code,
     );
   }
@@ -86,7 +86,28 @@ function publicCashfreeError(status: number, body: CashfreeErrorBody): CashfreeK
   );
 }
 
-export async function cashfreeVerify<T>(path: string, body: Record<string, unknown>): Promise<T> {
+function proxyConfig() {
+  const url = process.env.CASHFREE_KYB_PROXY_URL?.trim().replace(/\/$/, '') || '';
+  const secret = process.env.CASHFREE_KYB_PROXY_SECRET?.trim() || '';
+  return { url, secret };
+}
+
+/** Production on Vercel should call the fixed-IP proxy. Direct calls need a whitelisted IP. */
+async function cashfreeFetch(path: string, body: Record<string, unknown>): Promise<Response> {
+  const proxy = proxyConfig();
+  if (proxy.url && proxy.secret) {
+    return fetch(`${proxy.url}/verify`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-finderb-proxy-secret': proxy.secret,
+      },
+      body: JSON.stringify({ path, body }),
+      signal: AbortSignal.timeout(25_000),
+      cache: 'no-store',
+    });
+  }
+
   const { clientId, clientSecret } = credentials();
   if (!clientId || !clientSecret) {
     throw new CashfreeKybError(
@@ -96,21 +117,36 @@ export async function cashfreeVerify<T>(path: string, body: Record<string, unkno
   }
 
   const signature = requestSignature(clientId);
+  return fetch(`${baseUrl()}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-client-id': clientId,
+      'x-client-secret': clientSecret,
+      'x-api-version': '2023-12-18',
+      ...(signature ? { 'x-cf-signature': signature } : {}),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000),
+    cache: 'no-store',
+  });
+}
+
+export async function cashfreeVerify<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const proxy = proxyConfig();
+  if (!proxy.url || !proxy.secret) {
+    const { clientId, clientSecret } = credentials();
+    if (!clientId || !clientSecret) {
+      throw new CashfreeKybError(
+        'Business verification is not configured yet. Add the Cashfree Secure ID keys on the server.',
+        'not_configured',
+      );
+    }
+  }
+
   let response: Response;
   try {
-    response = await fetch(`${baseUrl()}${path}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-client-id': clientId,
-        'x-client-secret': clientSecret,
-        'x-api-version': '2023-12-18',
-        ...(signature ? { 'x-cf-signature': signature } : {}),
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
-      cache: 'no-store',
-    });
+    response = await cashfreeFetch(path, body);
   } catch {
     throw new CashfreeKybError('Verification service is unreachable. Try again in a minute.', 'unreachable');
   }
