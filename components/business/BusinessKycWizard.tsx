@@ -169,7 +169,20 @@ export function BusinessKycWizard({
     let cancelled = false;
     (async () => {
       setSubmitting(true);
-      const result = await onCompleteOwnerDigilocker();
+      clearOutcome();
+      let result: SubmitResult = {
+        success: false,
+        error: 'DigiLocker is still pending. Finish the consent screen, then return here.',
+      };
+      // DigiLocker redirects back before Cashfree always finishes — retry a few times.
+      for (let attempt = 0; attempt < 5; attempt++) {
+        result = await onCompleteOwnerDigilocker();
+        if (cancelled) return;
+        if (result.success || result.code === 'NAME_MISMATCH') break;
+        const pending = /pending|still preparing|wait a few seconds/i.test(result.error || '');
+        if (!pending || attempt === 4) break;
+        await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+      }
       if (cancelled) return;
       setSubmitting(false);
       setOwnerPhase(true);
@@ -268,15 +281,6 @@ export function BusinessKycWizard({
       return;
     }
     window.location.href = result.url;
-  }
-
-  async function onFinishOwner() {
-    if (submitting || !canSubmit) return;
-    setSubmitting(true);
-    clearOutcome();
-    const result = await onCompleteOwnerDigilocker();
-    setSubmitting(false);
-    applyResult(result, true);
   }
 
   async function onSubmit(event: React.FormEvent) {
@@ -385,20 +389,12 @@ export function BusinessKycWizard({
                         onClick={() => void onStartOwner()}
                         className="w-full border-0 bg-[#1a1a1a] px-4 py-3.5 font-sans text-base text-white disabled:opacity-40"
                       >
-                        {submitting ? 'Starting…' : 'Continue with DigiLocker'}
+                        {submitting
+                          ? autoCompleteOwner
+                            ? 'Confirming DigiLocker…'
+                            : 'Opening DigiLocker…'
+                          : 'Continue with DigiLocker'}
                       </button>
-                      <button
-                        type="button"
-                        disabled={submitting || !canSubmit}
-                        onClick={() => void onFinishOwner()}
-                        className="w-full border border-[#ddd] bg-white px-4 py-3.5 font-sans text-base text-[#1a1a1a] disabled:opacity-40"
-                      >
-                        I finished DigiLocker — continue
-                      </button>
-                      <p className="m-0 font-sans text-xs leading-relaxed text-[#666]">
-                        DigiLocker mein Aadhaar linked hona chahiye, aur consent screen pe Aadhaar/PAN
-                        Allow karo. FinderB files store nahi karta — sirf verified name save hota hai.
-                      </p>
                     </div>
                   ) : (
                     <div className="mt-5 space-y-2.5 lg:mt-8 lg:space-y-3">

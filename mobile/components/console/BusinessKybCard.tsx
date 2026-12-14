@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Linking, Pressable, Text, View } from 'react-native';
 import { fonts } from '../../constants/typography';
 import { useConsoleColors } from '../../constants/consoleColors';
 import { useMerchantConsole } from '../../context/MerchantConsoleContext';
@@ -97,6 +97,8 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   const [mismatch, setMismatch] = useState<KybMismatch | null>(null);
   const [resultOk, setResultOk] = useState(false);
   const [ownerPhase, setOwnerPhase] = useState(false);
+  const waitingDigilocker = useRef(false);
+  const [confirmingOwner, setConfirmingOwner] = useState(false);
   const [record, setRecord] = useState({
     kycStatus: o.business.kycStatus,
     kycMethod: o.business.kycMethod || null,
@@ -186,6 +188,45 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
     setStep(3);
   };
 
+  const finishOwner = async () => {
+    if (!isOwner || busy) return;
+    setBusy(true);
+    setConfirmingOwner(true);
+    setError('');
+    let result: KybOk | KybMismatch | { success: false; error: string; code?: string } = {
+      success: false,
+      error: 'DigiLocker is still pending.',
+    };
+    for (let attempt = 0; attempt < 5; attempt++) {
+      result = (await run<KybOk>('completeOwnerDigilocker', {})) as
+        | KybOk
+        | KybMismatch
+        | { success: false; error: string; code?: string };
+      if (!isFailure(result) && (result as KybOk).success) break;
+      if ((result as KybMismatch).code === 'NAME_MISMATCH') break;
+      const pending = /pending|still preparing|wait a few seconds/i.test(
+        (result as { error?: string }).error || '',
+      );
+      if (!pending || attempt === 4) break;
+      await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+    }
+    waitingDigilocker.current = false;
+    setConfirmingOwner(false);
+    setBusy(false);
+    handleResult(result as KybOk | KybMismatch | { success: false; error: string }, true);
+    if (!isFailure(result) && (result as KybOk).success) await refresh();
+  };
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && waitingDigilocker.current && !busy) {
+        void finishOwner();
+      }
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, isOwner]);
+
   const startOwner = async () => {
     if (!isOwner || busy) return;
     setBusy(true);
@@ -199,22 +240,12 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       setStep(3);
       return;
     }
+    waitingDigilocker.current = true;
     const opened = await Linking.openURL(result.url);
     if (!opened) {
-      notify('Could not open DigiLocker. Try again from a browser.');
-    } else {
-      notify(result.message || 'Finish DigiLocker, then tap Continue.');
+      waitingDigilocker.current = false;
+      notify('Could not open DigiLocker. Try again.');
     }
-  };
-
-  const finishOwner = async () => {
-    if (!isOwner || busy) return;
-    setBusy(true);
-    setError('');
-    const result = await run<KybOk>('completeOwnerDigilocker', {});
-    setBusy(false);
-    handleResult(result as KybOk | KybMismatch | { success: false; error: string }, true);
-    if (!isFailure(result) && (result as KybOk).success) await refresh();
   };
 
   const submit = async () => {
@@ -288,19 +319,16 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
           {!isOwnerVerified ? (
             <View style={styles.gap}>
               <Btn
-                label={busy ? 'Starting…' : 'Continue with DigiLocker'}
+                label={
+                  confirmingOwner
+                    ? 'Confirming DigiLocker…'
+                    : busy
+                      ? 'Opening DigiLocker…'
+                      : 'Continue with DigiLocker'
+                }
                 onPress={() => void startOwner()}
                 disabled={!isOwner || busy}
               />
-              <Btn
-                label="I finished DigiLocker — continue"
-                tone="outline"
-                onPress={() => void finishOwner()}
-                disabled={!isOwner || busy}
-              />
-              <Text style={styles.hint}>
-                FinderB does not store Aadhaar/PAN files — only the verified name from DigiLocker.
-              </Text>
             </View>
           ) : (
             <View style={styles.gap}>

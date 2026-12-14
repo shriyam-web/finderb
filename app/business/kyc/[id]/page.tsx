@@ -104,7 +104,11 @@ function KYCPageInner({ businessIdParam }: { businessIdParam: Promise<{ id: stri
       }}
       onCompleteOwnerDigilocker={async () => {
         if (!businessId) return { success: false, error: 'Business not loaded.' };
-        return mapKybResult(await completeBusinessOwnerDigilocker(businessId));
+        const result = mapKybResult(await completeBusinessOwnerDigilocker(businessId));
+        if (result.success && autoCompleteOwner) {
+          router.replace(`/business/kyc/${businessId}`);
+        }
+        return result;
       }}
       onSubmitCheck={async (method, value) => {
         if (!businessId) return { success: false, error: 'Business not loaded.' };
