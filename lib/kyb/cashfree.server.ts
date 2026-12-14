@@ -173,7 +173,16 @@ async function cashfreeRequest<T>(
     throw new CashfreeKybError('Verification service is unreachable. Try again in a minute.', 'unreachable');
   }
 
-  const payload = (await response.json().catch(() => ({}))) as T & CashfreeErrorBody;
+  const payload = (await response.json().catch(() => ({}))) as T & CashfreeErrorBody & {
+    message?: string;
+  };
+  // DigiLocker document fetch can return 202 while Cashfree finishes pulling the file.
+  if (response.status === 202) {
+    throw new CashfreeKybError(
+      payload.message?.trim() || 'DigiLocker is still preparing the document. Wait a few seconds and try again.',
+      'digilocker_pending',
+    );
+  }
   if (!response.ok) throw publicCashfreeError(response.status, payload);
   return payload;
 }
@@ -244,15 +253,29 @@ export type CashfreeDigilockerStatusResult = {
   verification_id?: string;
   reference_id?: number;
   status?: string;
+  document_requested?: string[];
+  document_consent?: string[];
+  user_details?: {
+    name?: string;
+    dob?: string;
+    gender?: string;
+    eaadhaar?: string;
+    mobile?: string;
+  };
 };
 
 export type CashfreeDigilockerDocumentResult = {
   verification_id?: string;
   reference_id?: number;
+  status?: string;
+  message?: string;
   name?: string;
+  full_name?: string;
+  registered_name?: string;
   uid?: string;
   dob?: string;
   gender?: string;
+  /** Never persist this — DigiLocker may return a photo blob. */
   photo_link?: string;
 };
 
@@ -265,21 +288,32 @@ export async function cashfreeCreateDigilockerUrl(input: {
     verification_id: input.verificationId,
     document_requested: ['AADHAAR', 'PAN'],
     redirect_url: input.redirectUrl,
-    user_flow: input.userFlow || 'signin',
+    // signup is Cashfree's default and covers first-time DigiLocker users.
+    user_flow: input.userFlow || 'signup',
     purpose: 'Business KYC',
     company_name: 'FinderB',
   });
 }
 
-export async function cashfreeDigilockerStatus(verificationId: string): Promise<CashfreeDigilockerStatusResult> {
-  return cashfreeGet('/digilocker', { verification_id: verificationId });
+export async function cashfreeDigilockerStatus(
+  verificationId: string,
+  referenceId?: string | number | null,
+): Promise<CashfreeDigilockerStatusResult> {
+  return cashfreeGet('/digilocker', {
+    verification_id: verificationId,
+    ...(referenceId != null && referenceId !== '' ? { reference_id: referenceId } : {}),
+  });
 }
 
 export async function cashfreeDigilockerDocument(
   documentType: 'AADHAAR' | 'PAN',
   verificationId: string,
+  referenceId?: string | number | null,
 ): Promise<CashfreeDigilockerDocumentResult> {
-  return cashfreeGet(`/digilocker/document/${documentType}`, { verification_id: verificationId });
+  return cashfreeGet(`/digilocker/document/${documentType}`, {
+    verification_id: verificationId,
+    ...(referenceId != null && referenceId !== '' ? { reference_id: referenceId } : {}),
+  });
 }
 
 export async function cashfreeVerifyCin(verificationId: string, cin: string): Promise<CashfreeCinResult> {

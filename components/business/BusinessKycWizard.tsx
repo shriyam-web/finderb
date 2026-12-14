@@ -396,8 +396,8 @@ export function BusinessKycWizard({
                         I finished DigiLocker — continue
                       </button>
                       <p className="m-0 font-sans text-xs leading-relaxed text-[#666]">
-                        FinderB does not store Aadhaar or PAN files. Cashfree DigiLocker returns only
-                        the verified name we need.
+                        DigiLocker mein Aadhaar linked hona chahiye, aur consent screen pe Aadhaar/PAN
+                        Allow karo. FinderB files store nahi karta — sirf verified name save hota hai.
                       </p>
                     </div>
                   ) : (

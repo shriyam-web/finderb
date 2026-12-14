@@ -306,7 +306,10 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       return { success: false, error: 'Start DigiLocker verification first.' };
     }
 
-    const status = await cashfreeDigilockerStatus(verificationIdValue);
+    const status = await cashfreeDigilockerStatus(
+      verificationIdValue,
+      row.ownerKycReferenceId,
+    );
     const state = (status.status || '').toUpperCase();
     if (state === 'PENDING') {
       return {
@@ -327,33 +330,96 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       };
     }
 
-    let personName = '';
     let referenceId: string | null =
       status.reference_id != null ? String(status.reference_id) : row.ownerKycReferenceId;
 
-    try {
-      const aadhaar = await cashfreeDigilockerDocument('AADHAAR', verificationIdValue);
-      personName = cashfreePersonName(aadhaar.name || '');
-      if (aadhaar.reference_id != null) referenceId = String(aadhaar.reference_id);
-    } catch {
-      // Fall through to PAN document.
+    const consent = (status.document_consent || []).map((item) => String(item).toUpperCase());
+    const eaadhaar = String(status.user_details?.eaadhaar || '').toUpperCase();
+
+    // Status payload often already includes the DigiLocker profile name.
+    let personName = cashfreePersonName(status.user_details?.name || '');
+    let lastDocError = '';
+
+    const pickDocName = (doc: {
+      name?: string;
+      full_name?: string;
+      registered_name?: string;
+      status?: string;
+      message?: string;
+    }) =>
+      cashfreePersonName(doc.name || doc.full_name || doc.registered_name || '');
+
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    async function fetchDocWithRetry(documentType: 'AADHAAR' | 'PAN') {
+      let lastError: unknown = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          return await cashfreeDigilockerDocument(documentType, verificationIdValue, referenceId);
+        } catch (error) {
+          lastError = error;
+          const pending =
+            error instanceof CashfreeKybError && error.code === 'digilocker_pending';
+          if (!pending || attempt === 2) break;
+          await sleep(1500 * (attempt + 1));
+        }
+      }
+      throw lastError instanceof Error ? lastError : new Error('Document fetch failed.');
     }
 
-    if (!personName) {
+    if (!personName && eaadhaar !== 'N' && (consent.length === 0 || consent.includes('AADHAAR'))) {
       try {
-        const panDoc = await cashfreeDigilockerDocument('PAN', verificationIdValue);
-        personName = cashfreePersonName(panDoc.name || '');
+        const aadhaar = await fetchDocWithRetry('AADHAAR');
+        if (aadhaar.reference_id != null) referenceId = String(aadhaar.reference_id);
+        const docStatus = (aadhaar.status || '').toUpperCase();
+        if (docStatus === 'AADHAAR_NOT_LINKED') {
+          lastDocError =
+            'Aadhaar is not linked in DigiLocker. Open DigiLocker, link Aadhaar, then start verification again with a new link.';
+        } else {
+          personName = pickDocName(aadhaar);
+          if (!personName && aadhaar.message) lastDocError = aadhaar.message;
+        }
+      } catch (error) {
+        lastDocError =
+          error instanceof CashfreeKybError
+            ? error.message
+            : error instanceof Error
+              ? error.message
+              : 'Aadhaar document fetch failed.';
+      }
+    }
+
+    if (!personName && (consent.length === 0 || consent.includes('PAN'))) {
+      try {
+        const panDoc = await fetchDocWithRetry('PAN');
         if (panDoc.reference_id != null) referenceId = String(panDoc.reference_id);
-      } catch {
-        // handled below
+        personName = pickDocName(panDoc);
+        if (!personName && panDoc.message) lastDocError = panDoc.message;
+      } catch (error) {
+        if (!lastDocError) {
+          lastDocError =
+            error instanceof CashfreeKybError
+              ? error.message
+              : error instanceof Error
+                ? error.message
+                : 'PAN document fetch failed.';
+        }
       }
     }
 
     if (!personName) {
+      if (eaadhaar === 'N') {
+        return {
+          success: false,
+          error:
+            'Aadhaar is not in this DigiLocker account (eaadhaar=N). Open digilocker.gov.in, link Aadhaar, then tap Continue with DigiLocker again for a fresh link.',
+        };
+      }
       return {
         success: false,
         error:
-          'Could not read a name from DigiLocker. Link Aadhaar in DigiLocker, then start verification again.',
+          lastDocError ||
+          'Could not read a name from DigiLocker. Allow Aadhaar/PAN sharing on the consent screen, then start again.',
       };
     }
 
