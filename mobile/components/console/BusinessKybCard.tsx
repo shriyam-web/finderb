@@ -10,9 +10,9 @@ import { Btn, Field, Panel, Tag, createConsoleStyles } from './kit';
 type CheckKind = 'pan' | 'udyam' | 'gstin';
 
 const CHECKS: { id: CheckKind; label: string; hint: string; placeholder: string }[] = [
-  { id: 'pan', label: 'PAN', hint: 'Owner or business PAN. A match turns on the tick.', placeholder: 'ABCDE1234F' },
-  { id: 'udyam', label: 'Udyam', hint: 'MSME registration. A match turns on the tick.', placeholder: 'UDYAM-UP-43-1234567' },
-  { id: 'gstin', label: 'GSTIN', hint: 'Optional. Saving GST does not replace PAN or Udyam.', placeholder: '22AAAAA0000A1Z5' },
+  { id: 'pan', label: 'PAN', hint: 'Owner PAN or business PAN.', placeholder: 'ABCDE1234F' },
+  { id: 'udyam', label: 'Udyam', hint: 'MSME registration for the business.', placeholder: 'UDYAM-UP-43-1234567' },
+  { id: 'gstin', label: 'GSTIN', hint: 'Optional. You can add this now or later.', placeholder: '22AAAAA0000A1Z5' },
 ];
 
 function verified(status?: string | null) {
@@ -117,7 +117,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
         />
       </View>
       <Text style={styles.kycBody}>
-        A matching PAN or Udyam registration turns on the FinderB tick. GSTIN can be added now or later.
+        Confirm the business with PAN or Udyam. GSTIN is optional and can wait.
       </Text>
 
       <View style={styles.meta}>
@@ -168,7 +168,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {message ? <Text style={styles.ok}>{message}</Text> : null}
           <Btn
-            label={busy ? 'Checking…' : method === 'gstin' ? 'Save GSTIN' : 'Verify and turn on the tick'}
+            label={busy ? 'Verifying…' : method === 'gstin' ? 'Save GSTIN' : 'Verify my business'}
             onPress={() => void submit()}
             disabled={busy || !value.trim()}
           />

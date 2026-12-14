@@ -208,7 +208,7 @@ async function verifyPan(
   });
   return {
     success: true,
-    ...snapshotOf(saved, `Verified with PAN as ${saved.kycLegalName}. The FinderB tick is now on.`),
+    ...snapshotOf(saved, `Verified as ${saved.kycLegalName || 'registered name'}.`),
   };
 }
 
@@ -256,7 +256,7 @@ async function verifyUdyam(
   });
   return {
     success: true,
-    ...snapshotOf(saved, `Verified with Udyam as ${saved.kycLegalName}. The FinderB tick is now on.`),
+    ...snapshotOf(saved, `Verified as ${saved.kycLegalName || 'registered name'}.`),
   };
 }
 
@@ -296,7 +296,7 @@ async function attachGstin(
     gstStatus: 'Active',
   });
   const extra = verifiedStatus(saved.kycStatus)
-    ? 'GSTIN saved on the verified listing.'
-    : 'GSTIN saved. The verified tick still needs a matching PAN or Udyam registration.';
+    ? 'GSTIN saved.'
+    : 'GSTIN saved. Complete PAN or Udyam verification next.';
   return { success: true, ...snapshotOf(saved, extra) };
 }

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { HiOutlineShieldCheck, HiOutlineArrowLeft } from 'react-icons/hi2';
 import { getOwnedBusiness } from '@/app/actions/business';
 import { submitBusinessKyb } from '@/app/actions/businessKyb';
 import { MerchantAuthPage, MerchantAuthMain } from '@/components/business/MerchantAuthShell';
@@ -21,9 +20,24 @@ type KybView = {
 };
 
 const CHECKS: { id: CheckKind; label: string; hint: string; placeholder: string }[] = [
-  { id: 'pan', label: 'PAN', hint: 'Owner or business PAN. A match turns on the tick.', placeholder: 'ABCDE1234F' },
-  { id: 'udyam', label: 'Udyam', hint: 'MSME registration. A match turns on the tick.', placeholder: 'UDYAM-UP-43-1234567' },
-  { id: 'gstin', label: 'GSTIN', hint: 'Optional. Saving GST does not replace PAN or Udyam.', placeholder: '22AAAAA0000A1Z5' },
+  {
+    id: 'pan',
+    label: 'PAN',
+    hint: 'Owner PAN or business PAN registered with the tax department.',
+    placeholder: 'ABCDE1234F',
+  },
+  {
+    id: 'udyam',
+    label: 'Udyam',
+    hint: 'MSME registration number for the business.',
+    placeholder: 'UDYAM-UP-43-1234567',
+  },
+  {
+    id: 'gstin',
+    label: 'GSTIN',
+    hint: 'Optional. You can add this now or later.',
+    placeholder: '22AAAAA0000A1Z5',
+  },
 ];
 
 function verified(status: string | null | undefined) {
@@ -93,113 +107,140 @@ export default function KYCPage({ params }: { params: Promise<{ id: string }> })
 
   return (
     <MerchantAuthPage>
-      <MerchantAuthMain className="max-w-lg">
+      <MerchantAuthMain className="max-w-xl">
         <button
           type="button"
           onClick={() => router.push('/business/dashboard')}
-          className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#64748b] hover:text-[#153551]"
+          className="mb-7 text-sm font-medium text-[#5b6b7c] transition hover:text-[#122033]"
         >
-          <HiOutlineArrowLeft size={16} />
-          Back to dashboard
+          ← Dashboard
         </button>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm md:p-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
-            <HiOutlineShieldCheck size={24} />
-          </div>
-          <h1 className="mt-4 text-xl font-bold text-zinc-900">Business verification</h1>
-          {businessName && !loading && <p className="mt-1 text-sm text-zinc-500">{businessName}</p>}
-
-          <p className="mt-4 text-sm leading-relaxed text-zinc-700">
-            A matching PAN or Udyam registration turns on the FinderB tick. GSTIN can be added now or later.
-            Listing approval is still a separate FinderB review.
+        <header className="mb-7">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#5b6b7c]">
+            Identity
           </p>
+          <h1 className="mt-2.5 text-[1.85rem] font-semibold leading-tight tracking-[-0.03em] text-[#122033] sm:text-[2rem]">
+            Business verification
+          </h1>
+          {businessName && !loading ? (
+            <p className="mt-2 text-[15px] font-medium text-[#1a4f73]">{businessName}</p>
+          ) : null}
+          <p className="mt-3.5 max-w-md text-[15px] leading-relaxed text-[#5b6b7c]">
+            Confirm the business with PAN or Udyam. GSTIN is optional and can wait.
+          </p>
+        </header>
 
-          {record && (
-            <dl className="mt-5 space-y-2 rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-3 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-zinc-500">Status</dt>
-                <dd className="font-semibold text-zinc-900">{isVerified ? 'Verified' : record.kycStatus || 'Not started'}</dd>
+        {record ? (
+          <section className="mb-7 space-y-3 border-y border-[#e6ebf0] py-4" aria-live="polite">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="text-[13px] text-[#5b6b7c]">Status</span>
+              <span
+                className={`text-sm font-semibold ${isVerified ? 'text-[#0f6b4c]' : 'text-[#122033]'}`}
+              >
+                {isVerified ? 'Verified' : 'Not verified'}
+              </span>
+            </div>
+            {record.kycLegalName ? (
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-[13px] text-[#5b6b7c]">Registered name</span>
+                <span className="text-right text-sm font-medium text-[#122033]">
+                  {record.kycLegalName}
+                </span>
               </div>
-              {record.kycLegalName && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-500">Registered name</dt>
-                  <dd className="text-right font-medium text-zinc-900">{record.kycLegalName}</dd>
-                </div>
-              )}
-              {record.panMasked && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-500">PAN</dt>
-                  <dd className="font-mono text-zinc-900">{record.panMasked}</dd>
-                </div>
-              )}
-              {record.udyamNumber && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-500">Udyam</dt>
-                  <dd className="font-mono text-zinc-900">{record.udyamNumber}</dd>
-                </div>
-              )}
-              {record.gstin && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-500">GSTIN</dt>
-                  <dd className="text-right font-mono text-zinc-900">
-                    {record.gstin}
-                    {record.gstStatus ? ` · ${record.gstStatus}` : ''}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          )}
+            ) : null}
+            {record.panMasked ? (
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-[13px] text-[#5b6b7c]">PAN</span>
+                <span className="text-sm font-medium tracking-wide text-[#122033]">
+                  {record.panMasked}
+                </span>
+              </div>
+            ) : null}
+            {record.udyamNumber ? (
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-[13px] text-[#5b6b7c]">Udyam</span>
+                <span className="text-sm font-medium tracking-wide text-[#122033]">
+                  {record.udyamNumber}
+                </span>
+              </div>
+            ) : null}
+            {record.gstin ? (
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-[13px] text-[#5b6b7c]">GSTIN</span>
+                <span className="text-right text-sm font-medium tracking-wide text-[#122033]">
+                  {record.gstin}
+                  {record.gstStatus ? ` · ${record.gstStatus}` : ''}
+                </span>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
 
-          <form onSubmit={onSubmit} className="mt-6 space-y-4">
-            <div className="grid grid-cols-3 gap-2">
-              {CHECKS.map((check) => (
+        <form onSubmit={onSubmit} className="space-y-5">
+          <div
+            className="grid grid-cols-3 gap-1 rounded-full bg-[#f6f8fa] p-1"
+            role="tablist"
+            aria-label="Verification method"
+          >
+            {CHECKS.map((check) => {
+              const on = method === check.id;
+              return (
                 <button
                   key={check.id}
                   type="button"
+                  role="tab"
+                  aria-selected={on}
                   onClick={() => {
                     setMethod(check.id);
                     setError('');
+                    setMessage('');
                   }}
-                  className={`rounded-xl border px-2 py-2 text-sm font-semibold ${
-                    method === check.id
-                      ? 'border-[#215481] bg-[#215481] text-white'
-                      : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                  className={`rounded-full px-2 py-2.5 text-sm font-semibold transition ${
+                    on
+                      ? 'bg-white text-[#122033] shadow-[0_1px_2px_rgba(18,32,51,0.08)]'
+                      : 'bg-transparent text-[#5b6b7c]'
                   }`}
                 >
                   {check.label}
                 </button>
-              ))}
-            </div>
-            <label className="block text-sm">
-              <span className="font-medium text-zinc-800">{selected.label}</span>
-              <span className="mt-0.5 block text-zinc-500">{selected.hint}</span>
-              <input
-                value={value}
-                onChange={(event) => setValue(event.target.value.toUpperCase())}
-                placeholder={selected.placeholder}
-                autoComplete="off"
-                spellCheck={false}
-                className="mt-2 w-full rounded-xl border border-zinc-200 px-3 py-2.5 font-mono text-sm uppercase tracking-wide text-zinc-900 outline-none focus:border-[#215481]"
-              />
-            </label>
-            {error && <p className="text-sm text-red-700">{error}</p>}
-            {message && <p className="text-sm text-emerald-800">{message}</p>}
-            <button
-              type="submit"
-              disabled={submitting || !value.trim() || !businessId}
-              className="inline-flex w-full items-center justify-center rounded-xl bg-[#215481] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#153551] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {submitting ? 'Checking…' : method === 'gstin' ? 'Save GSTIN' : 'Verify and turn on the tick'}
-            </button>
-          </form>
-
-          <div className="mt-6">
-            <Link href="/business/dashboard" className="text-sm font-semibold text-[#215481] hover:text-[#153551]">
-              Return to dashboard
-            </Link>
+              );
+            })}
           </div>
-        </div>
+
+          <label className="block">
+            <span className="text-sm font-semibold text-[#122033]">{selected.label}</span>
+            <span className="mt-1 block text-[13px] leading-snug text-[#5b6b7c]">
+              {selected.hint}
+            </span>
+            <input
+              value={value}
+              onChange={(event) => setValue(event.target.value.toUpperCase())}
+              placeholder={selected.placeholder}
+              autoComplete="off"
+              spellCheck={false}
+              className="mt-3 w-full rounded-[0.85rem] border border-[#e6ebf0] bg-white px-4 py-3.5 text-[15px] font-medium uppercase tracking-[0.08em] text-[#122033] outline-none transition focus:border-[#9db4c7] focus:shadow-[0_0_0_3px_rgba(26,79,115,0.12)]"
+            />
+          </label>
+
+          {error ? <p className="text-sm leading-relaxed text-[#b42318]">{error}</p> : null}
+          {message ? <p className="text-sm leading-relaxed text-[#0f6b4c]">{message}</p> : null}
+
+          <button
+            type="submit"
+            disabled={submitting || !value.trim() || !businessId}
+            className="w-full rounded-[0.9rem] bg-[#1a4f73] px-5 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#143a56] disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            {submitting ? 'Verifying…' : method === 'gstin' ? 'Save GSTIN' : 'Verify my business'}
+          </button>
+        </form>
+
+        <Link
+          href="/business/dashboard"
+          className="mt-6 inline-block text-sm font-medium text-[#5b6b7c] transition hover:text-[#122033]"
+        >
+          Return to dashboard
+        </Link>
       </MerchantAuthMain>
     </MerchantAuthPage>
   );
