@@ -30,7 +30,10 @@ import { queueIndexNow } from '@/lib/indexNow.server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { ownershipDetailsLock } from '@/lib/ownershipRequest.server';
 import {
+  ENTITY_TYPE_LOCKED_MESSAGE,
   isKycIdentityLocked,
+  isOwnerNameLocked,
+  OWNER_NAME_LOCKED_MESSAGE,
   KYC_IDENTITY_LOCKED_MESSAGE,
 } from '@/lib/businessVerification';
 import {
@@ -1625,7 +1628,7 @@ export async function updateBusinessProfile(id: string, profileData: any) {
     const supabase = await createDataClient();
     const { data: identityRow } = await supabase
       .from('Business')
-      .select('owner_name, kycStatus')
+      .select('owner_name, kycStatus, ownerKycStatus, entityType')
       .eq('id', id)
       .maybeSingle();
     const nextOwnerName =
@@ -1634,8 +1637,29 @@ export async function updateBusinessProfile(id: string, profileData: any) {
     const ownerNameChanging =
       Object.prototype.hasOwnProperty.call(profileData, 'ownerName') &&
       nextOwnerName !== currentOwnerName;
-    if (ownerNameChanging && isKycIdentityLocked(identityRow?.kycStatus)) {
-      return { success: false, error: KYC_IDENTITY_LOCKED_MESSAGE };
+    if (
+      ownerNameChanging &&
+      isOwnerNameLocked({
+        kycStatus: identityRow?.kycStatus,
+        ownerKycStatus: identityRow?.ownerKycStatus,
+      })
+    ) {
+      return {
+        success: false,
+        error: isKycIdentityLocked(identityRow?.kycStatus)
+          ? KYC_IDENTITY_LOCKED_MESSAGE
+          : OWNER_NAME_LOCKED_MESSAGE,
+      };
+    }
+    if (
+      Object.prototype.hasOwnProperty.call(profileData, 'entityType') &&
+      String(profileData.entityType || '') !== String(identityRow?.entityType || '')
+    ) {
+      return { success: false, error: ENTITY_TYPE_LOCKED_MESSAGE };
+    }
+    // Merchants cannot change entity type after registration.
+    if ('entityType' in (profileData || {})) {
+      delete profileData.entityType;
     }
 
     const socialFields = ['instagramUrl', 'facebookUrl', 'youtubeUrl'] as const;

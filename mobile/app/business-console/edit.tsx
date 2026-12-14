@@ -748,11 +748,16 @@ function EditBody({ o, section }: { o: ConsoleOverview; section: SectionKey }) {
               value={form.ownerName}
               onChangeText={(value) => set('ownerName', value)}
               error={errors.ownerName}
-              editable={!/^(verified|approved)$/i.test(o.business.kycStatus || '')}
+              editable={
+                !/^(verified|approved)$/i.test(o.business.kycStatus || '') &&
+                !/^(verified)$/i.test(o.business.ownerKycStatus || '')
+              }
               hint={
                 /^(verified|approved)$/i.test(o.business.kycStatus || '')
                   ? "This name can't be changed after verification. To update it, you'll have to contact the support team."
-                  : 'Enter authentic details only. During KYC this can be checked against PAN, Udyam, or GSTIN.'
+                  : /^(verified)$/i.test(o.business.ownerKycStatus || '')
+                    ? 'The owner name is locked after DigiLocker verification. Contact FinderB support if it needs a correction.'
+                    : 'Enter authentic details only. During KYC this can be checked against DigiLocker, PAN, Udyam, or GSTIN.'
               }
             />
             <Field

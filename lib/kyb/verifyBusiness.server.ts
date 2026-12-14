@@ -30,6 +30,13 @@ import {
   normalizePan,
   normalizeUdyam,
 } from '@/lib/kyb/ids';
+import {
+  detectFamousBrandName,
+  findDuplicateVerifiedId,
+  gstCityMatchesListing,
+  holdMessage,
+  type KycHoldReason,
+} from '@/lib/kyb/kycGuards';
 
 export type KybMethod = 'pan' | 'udyam' | 'gstin' | 'cin';
 export type KybApplyField = 'owner_name' | 'businessName';
@@ -83,15 +90,20 @@ type BusinessKybRow = {
   businessName: string | null;
   displayName: string | null;
   entityType: string | null;
+  city: string | null;
+  state: string | null;
   kycStatus: string | null;
   panMasked: string | null;
   udyamNumber: string | null;
   gstin: string | null;
   gstLegalName: string | null;
   gstStatus: string | null;
+  gstCity: string | null;
+  gstState: string | null;
   cinNumber: string | null;
   kycMethod: string | null;
   kycLegalName: string | null;
+  kycHoldReason: string | null;
   ownerKycStatus: string | null;
   ownerKycName: string | null;
   ownerKycVerificationId: string | null;
@@ -99,7 +111,7 @@ type BusinessKybRow = {
 };
 
 const KYB_COLUMNS =
-  'id, fullName, owner_name, businessName, displayName, entityType, kycStatus, panMasked, udyamNumber, gstin, gstLegalName, gstStatus, cinNumber, kycMethod, kycLegalName, ownerKycStatus, ownerKycName, ownerKycVerificationId, ownerKycReferenceId';
+  'id, fullName, owner_name, businessName, displayName, entityType, city, state, kycStatus, panMasked, udyamNumber, gstin, gstLegalName, gstStatus, gstCity, gstState, cinNumber, kycMethod, kycLegalName, kycHoldReason, ownerKycStatus, ownerKycName, ownerKycVerificationId, ownerKycReferenceId';
 
 function verifiedStatus(status: string | null | undefined): boolean {
   const value = (status || '').toLowerCase();
@@ -216,6 +228,92 @@ function verificationId(businessId: string, prefix = 'fb'): string {
     0,
     50,
   );
+}
+
+/** Grant tick, or hold for review on brand / duplicate / GST city mismatch. */
+async function finalizeBusinessVerification(
+  row: BusinessKybRow,
+  patch: Record<string, unknown>,
+  successMessage: string,
+): Promise<KybResult> {
+  const nextPan = (patch.panMasked as string | undefined) || row.panMasked;
+  const nextGstin = (patch.gstin as string | undefined) || row.gstin;
+  const nextCin = (patch.cinNumber as string | undefined) || row.cinNumber;
+  const nextUdyam = (patch.udyamNumber as string | undefined) || row.udyamNumber;
+  const nextLegal =
+    (patch.kycLegalName as string | undefined) ||
+    (patch.businessName as string | undefined) ||
+    row.businessName;
+  const nextDisplay = row.displayName;
+
+  const brand = detectFamousBrandName(nextLegal, nextDisplay, row.businessName, row.displayName);
+  if (brand) {
+    const saved = await saveRow(row.id, {
+      ...patch,
+      kycStatus: 'pending_review',
+      isFinderBVerified: false,
+      kycHoldReason: 'brand_name' satisfies KycHoldReason,
+    });
+    return {
+      success: true,
+      ...snapshotOf(saved, holdMessage('brand_name', brand)),
+    };
+  }
+
+  const duplicate = await findDuplicateVerifiedId({
+    businessId: row.id,
+    panMasked: nextPan,
+    gstin: nextGstin,
+    cinNumber: nextCin,
+    udyamNumber: nextUdyam,
+  });
+  if (duplicate) {
+    const saved = await saveRow(row.id, {
+      ...patch,
+      kycStatus: 'pending_review',
+      isFinderBVerified: false,
+      kycHoldReason: 'duplicate_id' satisfies KycHoldReason,
+    });
+    return {
+      success: true,
+      ...snapshotOf(saved, holdMessage('duplicate_id', duplicate.field)),
+    };
+  }
+
+  if (row.kycHoldReason === 'gst_city_mismatch' || (row.gstin && row.gstCity && row.city)) {
+    const cityOk =
+      row.kycHoldReason === 'gst_city_mismatch'
+        ? false
+        : gstCityMatchesListing({
+            listingCity: row.city,
+            listingState: row.state,
+            gstCity: row.gstCity,
+            gstState: row.gstState,
+          });
+    if (!cityOk) {
+      const saved = await saveRow(row.id, {
+        ...patch,
+        kycStatus: 'pending_review',
+        isFinderBVerified: false,
+        kycHoldReason: 'gst_city_mismatch' satisfies KycHoldReason,
+      });
+      return {
+        success: true,
+        ...snapshotOf(saved, holdMessage('gst_city_mismatch')),
+      };
+    }
+  }
+
+  const saved = await saveRow(row.id, {
+    ...patch,
+    kycStatus: 'verified',
+    isFinderBVerified: true,
+    kycHoldReason: null,
+  });
+  return {
+    success: true,
+    ...snapshotOf(saved, successMessage),
+  };
 }
 
 function requireOwnerKyc(row: BusinessKybRow): KybResult | null {
@@ -634,19 +732,17 @@ async function verifyPan(
     };
   }
 
-  const saved = await saveRow(row.id, {
-    kycStatus: 'verified',
-    kycMethod: 'pan',
-    kycLegalName: registered || providedName,
-    kycVerifiedAt: new Date().toISOString(),
-    kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
-    panMasked: masked,
-    isFinderBVerified: true,
-  });
-  return {
-    success: true,
-    ...snapshotOf(saved, `Business verified as ${saved.kycLegalName || 'registered name'}.`),
-  };
+  return finalizeBusinessVerification(
+    row,
+    {
+      kycMethod: 'pan',
+      kycLegalName: registered || providedName,
+      kycVerifiedAt: new Date().toISOString(),
+      kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
+      panMasked: masked,
+    },
+    `Business verified as ${registered || providedName}.`,
+  );
 }
 
 async function verifyUdyam(
@@ -682,19 +778,17 @@ async function verifyUdyam(
     );
   }
 
-  const saved = await saveRow(row.id, {
-    kycStatus: 'verified',
-    kycMethod: 'udyam',
-    kycLegalName: enterprise,
-    kycVerifiedAt: new Date().toISOString(),
-    kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
-    udyamNumber: result.udyam_number || udyam,
-    isFinderBVerified: true,
-  });
-  return {
-    success: true,
-    ...snapshotOf(saved, `Business verified as ${saved.kycLegalName || 'registered name'}.`),
-  };
+  return finalizeBusinessVerification(
+    row,
+    {
+      kycMethod: 'udyam',
+      kycLegalName: enterprise,
+      kycVerifiedAt: new Date().toISOString(),
+      kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
+      udyamNumber: result.udyam_number || udyam,
+    },
+    `Business verified as ${enterprise}.`,
+  );
 }
 
 async function verifyCin(
@@ -750,22 +844,17 @@ async function verifyCin(
     };
   }
 
-  const saved = await saveRow(row.id, {
-    kycStatus: 'verified',
-    kycMethod: 'cin',
-    kycLegalName: companyName,
-    kycVerifiedAt: new Date().toISOString(),
-    kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
-    cinNumber: result.cin || cin,
-    isFinderBVerified: true,
-  });
-  return {
-    success: true,
-    ...snapshotOf(
-      saved,
-      `Business verified as ${companyName}. Matched director: ${cashfreePersonName(directorHit.name || ownerName)}.`,
-    ),
-  };
+  return finalizeBusinessVerification(
+    row,
+    {
+      kycMethod: 'cin',
+      kycLegalName: companyName,
+      kycVerifiedAt: new Date().toISOString(),
+      kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
+      cinNumber: result.cin || cin,
+    },
+    `Business verified as ${companyName}. Matched director: ${cashfreePersonName(directorHit.name || ownerName)}.`,
+  );
 }
 
 async function attachGstin(
@@ -805,20 +894,56 @@ async function attachGstin(
   }
 
   const path = businessVerifyPath(row.entityType);
+  const split = result.principal_place_split_address || {};
+  const gstCity = (split.city || split.location || split.district || '').trim() || null;
+  const gstState = (split.state || '').trim() || null;
+  const cityOk = gstCityMatchesListing({
+    listingCity: row.city,
+    listingState: row.state,
+    gstCity,
+    gstDistrict: split.district,
+    gstState,
+    gstAddress: result.principal_place_address,
+  });
+
+  const duplicate = await findDuplicateVerifiedId({
+    businessId: row.id,
+    gstin,
+  });
+
   const patch: Record<string, unknown> = {
     gstin,
     gstLegalName: legal,
     gstStatus: 'Active',
+    gstCity,
+    gstState,
   };
-  if (
+
+  if (duplicate) {
+    patch.kycStatus = 'pending_review';
+    patch.isFinderBVerified = false;
+    patch.kycHoldReason = 'duplicate_id' satisfies KycHoldReason;
+  } else if (!cityOk) {
+    patch.kycStatus = 'pending_review';
+    patch.isFinderBVerified = false;
+    patch.kycHoldReason = 'gst_city_mismatch' satisfies KycHoldReason;
+  } else if (
     path === 'manual_only' &&
     ownerVerifiedStatus(row.ownerKycStatus) &&
     !verifiedStatus(row.kycStatus)
   ) {
     patch.kycStatus = 'pending_review';
+  } else if (row.kycHoldReason === 'gst_city_mismatch' && cityOk) {
+    patch.kycHoldReason = null;
   }
 
   const saved = await saveRow(row.id, patch);
+  if (duplicate) {
+    return { success: true, ...snapshotOf(saved, holdMessage('duplicate_id', 'GSTIN')) };
+  }
+  if (!cityOk) {
+    return { success: true, ...snapshotOf(saved, holdMessage('gst_city_mismatch')) };
+  }
   const extra = verifiedStatus(saved.kycStatus)
     ? 'GSTIN saved.'
     : path === 'manual_only'

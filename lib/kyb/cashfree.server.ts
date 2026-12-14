@@ -222,6 +222,14 @@ export type CashfreeGstinResult = {
   legal_name_of_business?: string;
   trade_name_of_business?: string;
   gst_in_status?: string;
+  principal_place_address?: string;
+  principal_place_split_address?: {
+    city?: string;
+    district?: string;
+    state?: string;
+    location?: string;
+    pincode?: string;
+  };
 };
 
 export type CashfreeCinDirector = {

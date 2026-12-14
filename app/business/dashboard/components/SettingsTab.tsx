@@ -37,7 +37,9 @@ import CategoryChangeRequestPanel from './CategoryChangeRequestPanel';
 import LegalBusinessNameChangeRequestPanel from './LegalBusinessNameChangeRequestPanel';
 import {
   isKycIdentityLocked,
+  isOwnerNameLocked,
   KYC_IDENTITY_LOCKED_MESSAGE,
+  OWNER_NAME_LOCKED_MESSAGE,
 } from '@/lib/businessVerification';
 import { KYC_AUTHENTIC_NAME_HINT } from '@/lib/businessEntityType';
 import DisplayNameChangeRequestPanel from './DisplayNameChangeRequestPanel';
@@ -286,6 +288,10 @@ export default function SettingsTab({
   photoLimit = null,
 }: SettingsTabProps) {
   const identityLocked = isKycIdentityLocked(business?.kycStatus);
+  const ownerNameLocked = isOwnerNameLocked({
+    kycStatus: business?.kycStatus,
+    ownerKycStatus: business?.ownerKycStatus,
+  });
   const [photoStore, setPhotoStore] = useState<'checking' | 's3' | 'cloudinary' | 'unavailable'>('checking');
   const [photoError, setPhotoError] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -1020,13 +1026,13 @@ export default function SettingsTab({
                         For FinderB records only — not shown on your public profile. Helps our team reach the
                         business owner for verification, support, or urgent listing issues.
                       </p>
-                      {!identityLocked ? (
+                      {!ownerNameLocked ? (
                         <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs leading-relaxed text-sky-950">
                           {KYC_AUTHENTIC_NAME_HINT}
                         </p>
                       ) : (
                         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
-                          {KYC_IDENTITY_LOCKED_MESSAGE}
+                          {identityLocked ? KYC_IDENTITY_LOCKED_MESSAGE : OWNER_NAME_LOCKED_MESSAGE}
                         </p>
                       )}
                       <div>
@@ -1039,10 +1045,10 @@ export default function SettingsTab({
                           value={profileData.ownerName ?? ''}
                           onChange={(e) => updateField('ownerName', e.target.value)}
                           placeholder="Full name of business owner"
-                          disabled={identityLocked}
-                          readOnly={identityLocked}
+                          disabled={ownerNameLocked}
+                          readOnly={ownerNameLocked}
                           className="w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-sm outline-none focus:border-[#3F3F46] focus:ring-2 focus:ring-[#3F3F46]/10 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
-                          autoFocus={!identityLocked}
+                          autoFocus={!ownerNameLocked}
                         />
                       </div>
                       <div>

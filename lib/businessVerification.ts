@@ -29,8 +29,22 @@ export function isKycIdentityLocked(kycStatus?: string | null): boolean {
   return isKycVerified(kycStatus);
 }
 
+/** After DigiLocker owner verify, owner name is locked even before the business tick. */
+export function isOwnerNameLocked(input: {
+  kycStatus?: string | null;
+  ownerKycStatus?: string | null;
+}): boolean {
+  return isKycIdentityLocked(input.kycStatus) || isOwnerKycVerified(input.ownerKycStatus);
+}
+
 export const KYC_IDENTITY_LOCKED_MESSAGE =
   "This name can't be changed after verification. To update it, you'll have to contact the support team.";
+
+export const OWNER_NAME_LOCKED_MESSAGE =
+  "The owner name is locked after DigiLocker verification. Contact FinderB support if it needs a correction.";
+
+export const ENTITY_TYPE_LOCKED_MESSAGE =
+  'Business type cannot be changed after registration. Contact FinderB support if it was entered incorrectly.';
 
 export function isKycInReview(kycStatus?: string | null): boolean {
   const status = (kycStatus || '').toLowerCase();
