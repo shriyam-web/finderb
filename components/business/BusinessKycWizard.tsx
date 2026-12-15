@@ -575,19 +575,21 @@ export function BusinessKycWizard({
                         Proceed
                       </button>
                     ) : null}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStep(1);
-                        setMethod(null);
-                        setValue('');
-                        clearOutcome();
-                        setOwnerPhase(false);
-                      }}
-                      className="w-full border border-[#ddd] bg-white px-4 py-3.5 font-sans text-base text-[#1a1a1a]"
-                    >
-                      Back to verification
-                    </button>
+                    {!resultOk ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStep(1);
+                          setMethod(null);
+                          setValue('');
+                          clearOutcome();
+                          setOwnerPhase(false);
+                        }}
+                        className="w-full border border-[#ddd] bg-white px-4 py-3.5 font-sans text-base text-[#1a1a1a]"
+                      >
+                        Back to verification
+                      </button>
+                    ) : null}
                     <Link
                       href={dashboardHref}
                       className="block w-full border-0 bg-transparent py-2 text-center font-sans text-sm text-[#666] hover:text-[#1a1a1a]"

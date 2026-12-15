@@ -444,19 +444,21 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
                 }}
               />
             ) : null}
-            <Btn
-              label="Back to verification"
-              tone="outline"
-              onPress={() => {
-                setStep(1);
-                setMethod(null);
-                setValue('');
-                setError('');
-                setMessage('');
-                setResultOk(false);
-                setOwnerPhase(false);
-              }}
-            />
+            {!resultOk ? (
+              <Btn
+                label="Back to verification"
+                tone="outline"
+                onPress={() => {
+                  setStep(1);
+                  setMethod(null);
+                  setValue('');
+                  setError('');
+                  setMessage('');
+                  setResultOk(false);
+                  setOwnerPhase(false);
+                }}
+              />
+            ) : null}
           </View>
         </View>
       ) : null}
