@@ -169,9 +169,11 @@ function needsCompanyDirectorDob(row: BusinessKybRow): boolean {
   return businessVerifyPath(row.entityType) === 'company_cin' && !normalizeDob(row.ownerKycDob);
 }
 
+/** Map DB/schema failures to a user-safe message. Log the real cause for ops. */
 function storageError(message: string): string | null {
   if (/schema cache|could not find|column .* does not exist/i.test(message)) {
-    return 'Business verification storage is not set up yet. Run supabase/business_kyb_owner_flow.sql, business_kyb_director_dob.sql, and business_kyb_hardening.sql in the FinderB database.';
+    console.error('[kyb] Business table schema/cache issue:', message);
+    return 'Business verification is temporarily unavailable. Please try again in a few minutes.';
   }
   return null;
 }
