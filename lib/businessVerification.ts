@@ -80,4 +80,4 @@ export function hasPublicTrustBadge(business: {
 }
 
 export const KYC_OUTSOURCED_MESSAGE =
-  'Verify the owner with DigiLocker first. Proprietorships then use PAN or Udyam; companies use CIN (director match). GSTIN is optional and never grants the tick alone.';
+  'Open business verification and complete the steps on screen to get the FinderB tick.';

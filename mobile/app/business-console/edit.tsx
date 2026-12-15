@@ -757,7 +757,7 @@ function EditBody({ o, section }: { o: ConsoleOverview; section: SectionKey }) {
                   ? "This name can't be changed after verification. To update it, you'll have to contact the support team."
                   : /^(verified)$/i.test(o.business.ownerKycStatus || '')
                     ? 'The owner name is locked after DigiLocker verification. Contact FinderB support if it needs a correction.'
-                    : 'Enter authentic details only. During KYC this can be checked against DigiLocker, PAN, Udyam, or GSTIN.'
+                    : 'Enter authentic details only. Incorrect names can block business verification later.'
               }
             />
             <Field

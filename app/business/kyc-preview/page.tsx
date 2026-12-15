@@ -34,7 +34,7 @@ export default function KycPreviewPage() {
         await new Promise((resolve) => setTimeout(resolve, 400));
         return {
           success: true,
-          message: 'Owner verified as SATYAM KUMAR. Next: verify with PAN or Udyam.',
+          message: 'Owner verified as SATYAM KUMAR. Continue with the next step on screen.',
           kycStatus: 'pending',
           kycMethod: null,
           kycLegalName: null,

@@ -21,25 +21,25 @@ const CHECK_META: Record<
   pan: {
     label: 'PAN',
     title: 'Enter PAN',
-    hint: 'Owner PAN — must match DigiLocker-verified owner.',
+    hint: 'Enter the PAN linked to this business owner.',
     placeholder: 'ABCDE1234F',
   },
   udyam: {
     label: 'Udyam',
     title: 'Enter Udyam number',
-    hint: 'MSME registration for the business.',
+    hint: 'Enter the Udyam registration for this business.',
     placeholder: 'UDYAM-UP-43-1234567',
   },
   gstin: {
     label: 'GSTIN',
     title: 'Enter GSTIN',
-    hint: 'Optional. Never grants the public tick alone.',
+    hint: 'Optional. You can add this for the listing.',
     placeholder: '22AAAAA0000A1Z5',
   },
   cin: {
     label: 'CIN',
     title: 'Enter company CIN',
-    hint: 'MCA CIN. DigiLocker name + DOB must match a director — name alone is not enough.',
+    hint: 'Enter the company CIN registered with MCA.',
     placeholder: 'U72900KA2015PTC082988',
   },
 };
@@ -297,17 +297,17 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       {step === 1 ? (
         <View style={styles.stepBlock}>
           <Text style={styles.stepTitle}>
-            {isOwnerVerified ? 'Verify the business' : 'Step 1 — Verify the owner'}
+            {isOwnerVerified ? 'Continue verification' : 'Start verification'}
           </Text>
           <View style={styles.statusBox}>
             <Text style={styles.meta}>
-              Owner DigiLocker:{' '}
+              Owner:{' '}
               {isOwnerVerified
                 ? `Verified${record.ownerKycName ? ` · ${record.ownerKycName}` : ''}`
                 : 'Not done'}
             </Text>
             <Text style={styles.meta}>
-              Business tick:{' '}
+              Business:{' '}
               {isVerified
                 ? `Verified${record.kycLegalName ? ` · ${record.kycLegalName}` : ''}`
                 : record.kycStatus === 'pending_review' || record.kycStatus === 'owner_verified'

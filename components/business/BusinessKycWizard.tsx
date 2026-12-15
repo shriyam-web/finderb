@@ -34,25 +34,25 @@ const CHECK_META: Record<
   pan: {
     label: 'PAN',
     title: 'Enter PAN',
-    hint: 'Owner PAN. Must match the DigiLocker-verified owner.',
+    hint: 'Enter the PAN linked to this business owner.',
     placeholder: 'ABCDE1234F',
   },
   udyam: {
     label: 'Udyam',
     title: 'Enter Udyam number',
-    hint: 'MSME registration for this business.',
+    hint: 'Enter the Udyam registration for this business.',
     placeholder: 'UDYAM-UP-43-1234567',
   },
   gstin: {
     label: 'GSTIN',
     title: 'Enter GSTIN',
-    hint: 'Optional. Never grants the public tick by itself.',
+    hint: 'Optional. You can add this for the listing.',
     placeholder: '22AAAAA0000A1Z5',
   },
   cin: {
     label: 'CIN',
     title: 'Enter company CIN',
-    hint: 'MCA CIN. DigiLocker name + date of birth must match an MCA director — name alone is not enough.',
+    hint: 'Enter the company CIN registered with MCA.',
     placeholder: 'U72900KA2015PTC082988',
   },
 };
@@ -118,11 +118,10 @@ function VerificationGraphic() {
       <div className="mt-6 hidden max-w-lg lg:block">
         <p className="m-0 font-sans text-sm text-[#666]">Unverified → FinderB Verified</p>
         <h2 className="mt-2 font-sans text-2xl font-normal leading-snug text-[#1a1a1a]">
-          Owner first, then the business.
+          Get the FinderB tick.
         </h2>
         <p className="mt-2 font-sans text-sm leading-relaxed text-[#666]">
-          DigiLocker confirms the person. For companies, name and date of birth must match an MCA
-          director — a same-name match alone is not enough. No KYC files are stored on FinderB.
+          Complete verification from this screen. We don’t store KYC document files on FinderB.
         </p>
       </div>
     </aside>
@@ -353,7 +352,7 @@ export function BusinessKycWizard({
               {step === 1 ? (
                 <div className="mt-5 lg:mt-10">
                   <p className="m-0 font-sans text-base leading-snug text-[#1a1a1a]">
-                    {isOwnerOk ? 'Verify the business' : 'Step 1 — Verify the owner'}
+                    {isOwnerOk ? 'Continue verification' : 'Start verification'}
                   </p>
                   <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
                     {businessVerifyPathHint(record?.entityType)}
@@ -361,7 +360,7 @@ export function BusinessKycWizard({
 
                   <div className="mt-4 space-y-2 rounded-xl border border-[#eee] bg-[#fafafa] px-4 py-3 text-sm">
                     <div className="flex justify-between gap-3">
-                      <span className="text-[#666]">Owner DigiLocker</span>
+                      <span className="text-[#666]">Owner</span>
                       <span className="text-[#1a1a1a]">
                         {isOwnerOk
                           ? `Verified${record?.ownerKycName ? ` · ${record.ownerKycName}` : ''}`
@@ -369,7 +368,7 @@ export function BusinessKycWizard({
                       </span>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <span className="text-[#666]">Business tick</span>
+                      <span className="text-[#666]">Business</span>
                       <span className="text-[#1a1a1a]">
                         {isVerified
                           ? `Verified${record?.kycLegalName ? ` · ${record.kycLegalName}` : ''}`
@@ -400,9 +399,9 @@ export function BusinessKycWizard({
                     <div className="mt-5 space-y-2.5 lg:mt-8 lg:space-y-3">
                       {path === 'manual_only' ? (
                         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-sans text-sm leading-relaxed text-amber-950">
-                          Partnerships, LLPs, and other structures cannot get an automatic public
-                          tick. Owner DigiLocker is complete — contact support, or an admin can mark
-                          the business verified after a check. You may still save a GSTIN below.
+                          This business type needs a FinderB review for the public tick. Owner
+                          verification is complete — contact support, or an admin can mark the
+                          business verified after a check. You may still save a GSTIN below.
                         </p>
                       ) : null}
                       {checks.map((id) => {

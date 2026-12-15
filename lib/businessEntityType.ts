@@ -68,14 +68,11 @@ export function businessVerifyPath(entityType: string | null | undefined): Busin
 
 export function businessVerifyPathHint(entityType: string | null | undefined): string {
   const path = businessVerifyPath(entityType);
-  if (path === 'proprietor_id') {
-    return 'Verify the owner with DigiLocker, then confirm with PAN or Udyam.';
+  if (path === 'manual_only') {
+    return 'Complete the steps below. Some business types need a FinderB review for the public tick.';
   }
-  if (path === 'company_cin') {
-    return 'Verify the owner with DigiLocker, then enter the company CIN. The owner must be listed as a director on MCA.';
-  }
-  return 'Verify the owner with DigiLocker. Partnerships and LLPs cannot get an automatic business tick yet — FinderB support can mark the business verified after a check.';
+  return 'Complete the steps below to verify this listing. Follow each screen as it appears.';
 }
 
 export const KYC_AUTHENTIC_NAME_HINT =
-  'Enter authentic details only. During business verification (KYC), this information can be checked against DigiLocker, PAN, Udyam, GSTIN, or CIN.';
+  'Enter authentic details only. Incorrect names can block business verification later.';

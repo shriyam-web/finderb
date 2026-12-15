@@ -66,8 +66,7 @@ export function getAccountHealth(input: {
 
   const kyc = (input.kycStatus || 'pending').toLowerCase();
   let kycStatus: HealthItemStatus = 'attention';
-  let kycDetail =
-    'Verify with the owner PAN or Udyam number. The name must match this listing. GSTIN can be added later.';
+  let kycDetail = 'Open business verification and complete the steps on screen.';
 
   if (kyc === 'approved' || kyc === 'verified') {
     kycStatus = 'complete';
@@ -77,7 +76,7 @@ export function getAccountHealth(input: {
     kycDetail = 'A verification check is in progress.';
   } else if (kyc === 'rejected' || kyc === 'revoked') {
     kycStatus = 'blocked';
-    kycDetail = 'The last check did not match this listing. Submit the owner PAN or Udyam number again.';
+    kycDetail = 'The last check did not match this listing. Start verification again.';
   }
 
   items.push({

@@ -381,9 +381,7 @@ export async function startOwnerDigilocker(businessId: string): Promise<Digilock
       success: true,
       url: created.url,
       verificationId: id,
-      message: refreshDob
-        ? 'Company verification needs DigiLocker Aadhaar date of birth. Approve sharing, then return here.'
-        : 'Open DigiLocker, approve Aadhaar/PAN sharing, then return here.',
+      message: 'Open DigiLocker, approve document sharing, then return here.',
     };
   } catch (error) {
     if (error instanceof CashfreeKybError) return { success: false, error: error.message };
@@ -420,7 +418,7 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       return {
         success: false,
         error: refreshDob
-          ? 'Start DigiLocker again so we can capture your Aadhaar date of birth for director matching.'
+          ? 'Start DigiLocker again to finish owner verification.'
           : 'Start DigiLocker verification first.',
       };
     }
@@ -588,11 +586,9 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
     });
 
     const followUp =
-      path === 'proprietor_id'
-        ? 'Next: verify the business with PAN or Udyam.'
-        : path === 'company_cin'
-          ? 'Next: enter the company CIN. Your DigiLocker name and date of birth must match an MCA director.'
-          : 'Owner verified. Partnerships and LLPs need FinderB support for the public business tick.';
+      path === 'manual_only'
+        ? 'Owner verified. This business type needs FinderB support for the public tick.'
+        : 'Owner verified. Continue with the next step on screen.';
 
     return {
       success: true,
@@ -651,7 +647,7 @@ export async function verifyBusinessKyb(
     if (path === 'company_cin') {
       return {
         success: false,
-        error: 'For companies, enter the CIN so we can confirm you are listed as a director.',
+        error: 'For companies, enter the CIN to continue verification.',
       };
     }
 
@@ -659,7 +655,7 @@ export async function verifyBusinessKyb(
       return {
         success: false,
         error:
-          'This business type cannot get an automatic public tick. Owner DigiLocker is done — contact FinderB support, or an admin can mark the business verified after a check. You can still save a GSTIN.',
+          'This business type needs FinderB support for the public tick. Owner verification is done — contact support, or an admin can mark the business verified after a check. You can still save a GSTIN.',
       };
     }
 
@@ -1019,7 +1015,7 @@ async function attachGstin(
       ? 'GSTIN saved. Owner is verified — FinderB support can grant the public business tick after a check.'
       : path === 'company_cin'
         ? 'GSTIN saved. Enter the company CIN next to get the public tick.'
-        : 'GSTIN saved. Complete PAN or Udyam verification next.';
+        : 'GSTIN saved. Continue with the next verification step.';
   return { success: true, ...snapshotOf(saved, extra) };
 }
 

@@ -420,16 +420,16 @@ function kycMessageFor(business: Business): string {
   }
   if (status === 'pending_review' || status === 'owner_verified') {
     return ownerOk
-      ? 'Owner DigiLocker is done. This business type needs FinderB support for the public tick. You can still save a GSTIN.'
-      : 'Finish owner DigiLocker verification first.';
+      ? 'Owner verification is done. This business type needs FinderB support for the public tick.'
+      : 'Continue business verification from the screen.';
   }
   if (status === 'rejected' || status === 'revoked') {
-    return 'The last check did not match this listing. Start verification again from DigiLocker.';
+    return 'The last check did not match this listing. Start verification again.';
   }
   if (!ownerOk) {
-    return 'Step 1: verify the owner with DigiLocker. Then complete the business check for your entity type.';
+    return 'Open business verification and complete the steps on screen.';
   }
-  return 'Owner verified. Continue with PAN/Udyam (proprietorship) or CIN (company). GSTIN is optional.';
+  return 'Owner verified. Continue with the next step on the verification screen.';
 }
 
 async function overview(businessId: string) {

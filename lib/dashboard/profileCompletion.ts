@@ -57,7 +57,7 @@ export function getKycMissingField(kycStatus?: string | null): MissingProfileFie
 
   return {
     key: 'kyc',
-    label: 'Business verification (PAN or Udyam)',
+    label: 'Business verification',
     settingsKey: null,
     action: 'kyc',
   };
