@@ -1,5 +1,7 @@
 'use server';
 
+import { toPublicError } from '@/lib/errors/publicError';
+
 import { getPublicSupabase } from '@/lib/supabase/public';
 import { stripHtml } from '@/lib/stripHtml';
 import { sanitizeRichHtml } from '@/lib/security/sanitizeHtml';
@@ -37,7 +39,7 @@ export async function getBlogs() {
     return { success: true, blogs: mappedBlogs };
   } catch (error: any) {
     console.error('Get Blogs Error:', error);
-    return { success: false, error: error.message || 'An unexpected error occurred' };
+    return { success: false, error: toPublicError(error, 'An unexpected error occurred') };
   }
 }
 
@@ -105,6 +107,6 @@ export async function getBlogBySlug(slugOrId: string) {
     return { success: true, blog: mappedBlog };
   } catch (error: any) {
     console.error('Get Blog Error:', error);
-    return { success: false, error: error.message || 'An unexpected error occurred' };
+    return { success: false, error: toPublicError(error, 'An unexpected error occurred') };
   }
 }

@@ -22,7 +22,8 @@ export async function sendAdminBroadcastEmail(input: {
   const key = process.env.RESEND_API_KEY?.trim();
   const from = process.env.EMAIL_FROM?.trim() || 'FinderB <support@finderb.com>';
   if (!key) {
-    return { ok: false, error: 'Email is not configured. Add RESEND_API_KEY on the FinderB server.' };
+    console.error('[email] RESEND_API_KEY missing');
+    return { ok: false, error: 'Email could not be sent right now. Please try again later.' };
   }
 
   const to = asList(input.to);

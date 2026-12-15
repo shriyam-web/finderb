@@ -273,7 +273,7 @@ export async function fetchTouristPlaces(
   error?: string;
 }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { places: [], error: 'Supabase is not configured.' };
+    return { places: [], error: 'Something went wrong. Please try again.' };
   }
 
   try {
@@ -325,7 +325,7 @@ export async function fetchTouristPlaceBySlugOrId(slugOrId: string): Promise<{
   error?: string;
 }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { place: null, nearby: [], error: 'Supabase is not configured.' };
+    return { place: null, nearby: [], error: 'Something went wrong. Please try again.' };
   }
 
   const key = slugOrId.trim();

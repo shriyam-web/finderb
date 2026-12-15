@@ -66,7 +66,7 @@ export async function syncTruecallerUserToAppSession(
     return {
       success: false,
       error:
-        'Server is missing SUPABASE_SERVICE_ROLE_KEY. Add it in Vercel environment variables.',
+        'Sign-in is temporarily unavailable. Please try again later.',
     };
   }
 

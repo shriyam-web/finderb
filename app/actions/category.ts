@@ -1,5 +1,7 @@
 'use server';
 
+import { toPublicError } from '@/lib/errors/publicError';
+
 import { createDataClient } from '@/utils/supabase/server';
 import { categoryBrowseHref, categoryHref, dbBanner, dbSymbol } from '@/lib/categoryDisplay';
 import {
@@ -57,7 +59,7 @@ export async function getCategories(topLevelOnly = true) {
     };
   } catch (error: any) {
     console.error('Get Categories Error:', error);
-    return { success: false, error: error.message || 'Failed to fetch categories' };
+    return { success: false, error: toPublicError(error, 'Failed to fetch categories') };
   }
 }
 
@@ -117,7 +119,7 @@ export async function getSubCategories(parentId: string) {
     return { success: true, subCategories: mappedSubCategories };
   } catch (error: any) {
     console.error('Get SubCategories Error:', error);
-    return { success: false, error: error.message || 'Failed to fetch subcategories' };
+    return { success: false, error: toPublicError(error, 'Failed to fetch subcategories') };
   }
 }
 
@@ -198,7 +200,7 @@ export async function getFeaturedGroups() {
     return { success: true, groups };
   } catch (error: any) {
     console.error('Get Featured Groups Error:', error);
-    return { success: false, error: error.message || 'Failed to fetch featured groups' };
+    return { success: false, error: toPublicError(error, 'Failed to fetch featured groups') };
   }
 }
 
@@ -361,7 +363,7 @@ export async function searchCategoriesByQuery(query: string) {
     console.error('Search Categories Error:', error);
     return {
       success: false as const,
-      error: error.message || 'Failed to search categories',
+      error: toPublicError(error, 'Failed to search categories'),
       results: [] as CategorySearchHit[],
     };
   }

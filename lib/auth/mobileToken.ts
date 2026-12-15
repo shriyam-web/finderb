@@ -15,7 +15,8 @@ function getSecret(): string {
   const secret =
     process.env.MOBILE_SESSION_SECRET?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!secret) {
-    throw new Error('Missing MOBILE_SESSION_SECRET / SUPABASE_SERVICE_ROLE_KEY for mobile tokens');
+    console.error('[mobileToken] session secret unavailable');
+    throw new Error('Sign-in is temporarily unavailable.');
   }
   return secret;
 }

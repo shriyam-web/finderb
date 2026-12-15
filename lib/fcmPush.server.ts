@@ -151,7 +151,8 @@ export async function sendFcmPushMessages(
   const account = loadServiceAccount();
   const projectId = account?.project_id?.trim();
   if (!account?.client_email || !account.private_key || !projectId) {
-    return { sent: 0, error: 'Firebase service account is not configured.' };
+    console.error('[fcm] Firebase service account is not configured');
+    return { sent: 0, error: 'Push notifications are temporarily unavailable.' };
   }
 
   let accessToken: string;

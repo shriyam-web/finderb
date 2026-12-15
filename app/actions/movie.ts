@@ -27,6 +27,6 @@ export async function getMovies() {
     return { success: true, movies: mappedMovies };
   } catch (error: any) {
     console.error('Get Movies Error:', error);
-    return { success: false, error: error.message || 'An unexpected error occurred' };
+    return { success: false, error: toPublicError(error, 'An unexpected error occurred') };
   }
 }

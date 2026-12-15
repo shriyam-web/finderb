@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { toPublicError } from '@/lib/errors/publicError';
 import { createServiceClient } from '@/lib/supabase/service';
 import { createClient } from '@/utils/supabase/server';
 import { cookies } from 'next/headers';
@@ -119,9 +120,8 @@ export async function recordDirectLeadForActor(params: {
     await emailVerifiedLead(business, leadTitle, leadBody);
     return { success: true, duplicate: false };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Could not record lead';
     console.error('Record Direct Lead Error:', error);
-    return { success: false, error: msg };
+    return { success: false, error: toPublicError(error, 'Could not record lead') };
   }
 }
 
@@ -223,7 +223,7 @@ export async function submitBroadcastEnquiryForUser(data: {
     await emailVerifiedLeads([...merchantIds], enquiryTitle, enquiryBody);
     return { success: true, merchantCount: merchantIds.size };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to submit enquiry';
+    const msg = toPublicError(error, 'Failed to submit enquiry');
     console.error('Submit Broadcast Enquiry Error:', error);
     return { success: false, error: msg };
   }

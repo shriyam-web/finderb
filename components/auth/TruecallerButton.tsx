@@ -104,7 +104,7 @@ export default function TruecallerButton({
     const requestId = createRequestId();
     const deepLink = buildTruecallerDeepLink(requestId);
     if (!deepLink) {
-      onError?.('Truecaller is not configured yet.');
+      onError?.('Truecaller sign-in is temporarily unavailable.');
       return;
     }
 

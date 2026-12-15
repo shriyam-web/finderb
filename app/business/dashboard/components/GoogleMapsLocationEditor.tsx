@@ -412,8 +412,7 @@ export default function GoogleMapsLocationEditor({
                   />
                 ) : (
                   <div className="flex aspect-video min-h-[160px] items-center justify-center bg-slate-50 px-4 text-center text-xs text-slate-500">
-                    Add <code className="mx-1 rounded bg-slate-100 px-1">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code>{' '}
-                    with Maps Embed API enabled to preview the map here.
+                    Map preview is unavailable right now. You can still save the location or open it in Google Maps.
                   </div>
                 )}
               </div>

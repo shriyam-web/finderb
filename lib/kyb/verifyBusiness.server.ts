@@ -33,6 +33,7 @@ import {
   normalizeUdyam,
   panNameMatchAccepted,
 } from '@/lib/kyb/ids';
+import { toPublicError } from '@/lib/errors/publicError';
 import {
   detectFamousBrandName,
   findDuplicateVerifiedId,
@@ -366,8 +367,7 @@ export async function setEntityTypeForKyc(
       ...snapshotOf(saved, 'Business type saved. Continue verification.'),
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Could not save the business type.';
-    return { success: false, error: message };
+    return { success: false, error: toPublicError(error, 'Could not save the business type.') };
   }
 }
 
@@ -426,8 +426,7 @@ export async function startOwnerDigilocker(businessId: string): Promise<Digilock
     };
   } catch (error) {
     if (error instanceof CashfreeKybError) return { success: false, error: error.message };
-    const message = error instanceof Error ? error.message : 'Could not start DigiLocker.';
-    return { success: false, error: message };
+    return { success: false, error: toPublicError(error, 'Could not start DigiLocker.') };
   }
 }
 
@@ -580,14 +579,15 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
         return {
           success: false,
           error:
-            'Aadhaar is not in this DigiLocker account (eaadhaar=N). Open digilocker.gov.in, link Aadhaar, then tap Continue with DigiLocker again for a fresh link.',
+            'Aadhaar is not linked in this DigiLocker account. Open DigiLocker, link Aadhaar, then continue with DigiLocker again for a fresh link.',
         };
       }
       return {
         success: false,
-        error:
-          lastDocError ||
+        error: toPublicError(
+          lastDocError,
           'Could not read a name from DigiLocker. Allow Aadhaar/PAN sharing on the consent screen, then start again.',
+        ),
       };
     }
 
@@ -642,8 +642,7 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
     };
   } catch (error) {
     if (error instanceof CashfreeKybError) return { success: false, error: error.message };
-    const message = error instanceof Error ? error.message : 'Owner verification failed.';
-    return { success: false, error: message };
+    return { success: false, error: toPublicError(error, 'Owner verification failed.') };
   }
 }
 
@@ -712,8 +711,7 @@ export async function verifyBusinessKyb(
     return { success: false, error: 'Choose a valid verification method.' };
   } catch (error) {
     if (error instanceof CashfreeKybError) return { success: false, error: error.message };
-    const message = error instanceof Error ? error.message : 'Verification failed.';
-    return { success: false, error: message };
+    return { success: false, error: toPublicError(error, 'Verification failed.') };
   }
 }
 

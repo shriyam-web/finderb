@@ -1,5 +1,7 @@
 'use server';
 
+import { toPublicError } from '@/lib/errors/publicError';
+
 import { createDataClient } from '@/utils/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 
@@ -143,7 +145,7 @@ export async function getBusinessLeads(businessId: string) {
 
     return { success: true as const, leads };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to fetch leads';
+    const msg = toPublicError(error, 'Failed to fetch leads');
     console.error('Get Business Leads Error:', error);
     return { success: false as const, error: msg };
   }
@@ -193,7 +195,7 @@ export async function updateLeadStatus(leadId: string, status: string) {
 
     return { success: true as const };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to update lead';
+    const msg = toPublicError(error, 'Failed to update lead');
     console.error('Update Lead Status Error:', error);
     return { success: false as const, error: msg };
   }
@@ -238,7 +240,7 @@ export async function updateLeadNote(leadId: string, note: string) {
     if (updateError) throw updateError;
     return { success: true as const, note: trimmed };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to save the note';
+    const msg = toPublicError(error, 'Failed to save the note');
     console.error('Update Lead Note Error:', error);
     return { success: false as const, error: msg };
   }
@@ -279,7 +281,7 @@ export async function markLeadRead(leadId: string) {
     if (updateError) throw updateError;
     return { success: true as const, alreadyRead: false as const };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Could not update this lead';
+    const msg = toPublicError(error, 'Could not update this lead');
     console.error('Mark Lead Read Error:', error);
     return { success: false as const, error: msg };
   }
@@ -322,7 +324,7 @@ export async function recordDirectLead(params: {
         : `Business connect request via ${params.channel}`,
     });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Could not record lead';
+    const msg = toPublicError(error, 'Could not record lead');
     console.error('Record Direct Lead Error:', error);
     return { success: false as const, error: msg };
   }
@@ -356,7 +358,7 @@ export async function submitBroadcastEnquiry(data: {
 
     return submitBroadcastEnquiryForUser({ ...data, phone });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to submit enquiry';
+    const msg = toPublicError(error, 'Failed to submit enquiry');
     console.error('Submit Broadcast Enquiry Error:', error);
     return { success: false, error: msg };
   }

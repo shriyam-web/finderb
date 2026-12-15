@@ -169,7 +169,8 @@ async function loadPushTokens(
     if (/does not exist|schema cache/i.test(error.message || '')) {
       return { rows: [], missingTable: true };
     }
-    return { rows: [], error: error.message };
+    console.error('[push tokens]', error.message);
+    return { rows: [], error: 'Could not load push tokens right now.' };
   }
   return { rows: (data ?? []) as PushTokenRow[] };
 }

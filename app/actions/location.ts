@@ -492,7 +492,7 @@ export async function validateMapPinAgainstAddress(
     return {
       ok: false,
       error:
-        'We could not read city/state from this map pin. Check the link or confirm your Google Maps API key is configured.',
+        'We could not read city/state from this map pin. Please try a clearer location or paste the Maps link again.',
       resolved: resolvedAddress,
       resolvedLabel,
     };

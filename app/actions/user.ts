@@ -46,7 +46,22 @@ function handleError(error: unknown, context: string): string {
   }
 
   if (msg.includes('connect') || msg.includes('ECONNREFUSED') || msg.includes('timeout')) {
-    return 'Database connection failed. Please check your configuration.';
+    console.error('[user] DB connectivity:', msg);
+    return 'Something went wrong on our side. Please try again in a few minutes.';
+  }
+
+  if (
+    /schema cache|does not exist|\.sql\b|supabase\/|SERVICE_ROLE|DATABASE_URL|postgres|relation |column /i.test(
+      msg,
+    )
+  ) {
+    console.error('[user] internal error:', msg);
+    return 'Something went wrong on our side. Please try again in a few minutes.';
+  }
+
+  if (msg.length > 160 || /at\s+\S+\s+\(/.test(msg)) {
+    console.error('[user] unexpected error:', msg);
+    return 'Something went wrong. Please try again.';
   }
 
   return msg;

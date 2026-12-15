@@ -96,7 +96,10 @@ export async function saveSiteConfig(config: SiteConfig): Promise<{ ok: true } |
     },
     { onConflict: 'id' },
   );
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    console.error('[siteConfig] save failed:', error.message);
+    return { ok: false, error: 'Could not save settings right now. Please try again.' };
+  }
   clearSiteConfigCache();
   return { ok: true };
 }

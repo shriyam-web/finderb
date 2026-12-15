@@ -456,7 +456,7 @@ async function fetchAllCategoryRows(): Promise<{
   error?: string;
 }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { rows: [], error: 'Supabase is not configured' };
+    return { rows: [], error: 'Something went wrong. Please try again.' };
   }
 
   const pageSize = 1000;
@@ -670,7 +670,7 @@ function rollupItemsCount(nodes: HomeCategory[]): HomeCategory[] {
 
 async function fetchCategoryCatalog(force = false): Promise<CategoryCatalog> {
   if (!isSupabaseConfigured || !supabase) {
-    return { categories: [], error: 'Supabase is not configured' };
+    return { categories: [], error: 'Something went wrong. Please try again.' };
   }
 
   const result = await categoryCatalogMemo.get(
@@ -756,7 +756,7 @@ export async function fetchSubCategories(
   force = false,
 ): Promise<SubCategoryResult> {
   if (!isSupabaseConfigured || !supabase) {
-    return { subCategories: [], error: 'Supabase is not configured' };
+    return { subCategories: [], error: 'Something went wrong. Please try again.' };
   }
 
   const result = await subCategoryMemo.get(
@@ -764,7 +764,7 @@ export async function fetchSubCategories(
     async () => {
       const client = supabase;
       if (!client) {
-        return { subCategories: [], error: 'Supabase is not configured' };
+        return { subCategories: [], error: 'Something went wrong. Please try again.' };
       }
       const { data, error } = await client
         .from('categories')
@@ -834,7 +834,7 @@ async function loadMerchantList(
   options?: { limit?: number; columns?: string; surface?: 'home' | 'results' },
 ): Promise<MerchantListResult> {
   if (!isSupabaseConfigured || !supabase) {
-    return { merchants: [], error: 'Supabase is not configured' };
+    return { merchants: [], error: 'Something went wrong. Please try again.' };
   }
 
   const needles = (await resolveBusinessCategoryNeedles(categoryQuery)).slice(
@@ -911,7 +911,7 @@ export async function fetchHomeCategoryPreview(
 ): Promise<BusinessPage> {
   const key = merchantListKey(categoryQuery, 'preview');
   if (!isSupabaseConfigured || !supabase) {
-    return paginateMerchants([], 1, HOME_CATEGORY_PREVIEW_LIMIT, 'Supabase is not configured');
+    return paginateMerchants([], 1, HOME_CATEGORY_PREVIEW_LIMIT, 'Something went wrong. Please try again.');
   }
 
   const result = await merchantListMemo.get(
@@ -945,7 +945,7 @@ export async function fetchBusinessesByCategory(
   const key = merchantListKey(categoryQuery);
 
   if (!isSupabaseConfigured || !supabase) {
-    return paginateMerchants([], page, pageSize, 'Supabase is not configured');
+    return paginateMerchants([], page, pageSize, 'Something went wrong. Please try again.');
   }
 
   const result = await merchantListMemo.get(
@@ -963,7 +963,7 @@ export async function searchCategoriesByQuery(query: string): Promise<{
   error?: string;
 }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { categories: [], error: 'Supabase is not configured' };
+    return { categories: [], error: 'Something went wrong. Please try again.' };
   }
 
   const q = query.trim();
@@ -1187,7 +1187,7 @@ export async function searchMerchantsByQuery(
   scope: 'identity' | 'mention' = 'identity',
 ): Promise<{ merchants: Merchant[]; error?: string }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { merchants: [], error: 'Supabase is not configured' };
+    return { merchants: [], error: 'Something went wrong. Please try again.' };
   }
 
   const q = query.trim();
@@ -1326,7 +1326,7 @@ export async function fetchMerchantsByIds(ids: string[]): Promise<{
   error?: string;
 }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { merchants: [], error: 'Supabase is not configured' };
+    return { merchants: [], error: 'Something went wrong. Please try again.' };
   }
 
   const unique = [...new Set(ids.map((id) => id.trim()).filter(Boolean))].slice(0, 50);
@@ -1689,7 +1689,7 @@ export async function fetchMerchantBySlugOrId(
 }> {
   const client = supabase;
   if (!isSupabaseConfigured || !client) {
-    return { merchant: null, error: 'Supabase is not configured' };
+    return { merchant: null, error: 'Something went wrong. Please try again.' };
   }
 
   const key = slugOrId.trim();

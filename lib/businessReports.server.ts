@@ -69,7 +69,7 @@ export async function submitBusinessReport(input: {
     }
     return {
       success: false as const,
-      error: 'Could not send this report. Run supabase/business_reports.sql if this is the first time.',
+      error: 'Could not send this report. Please try again in a few minutes.',
     };
   }
 

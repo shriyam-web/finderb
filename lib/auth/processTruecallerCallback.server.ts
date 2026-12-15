@@ -18,13 +18,15 @@ function toPublicError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
 
   if (message.includes('SUPABASE_SERVICE_ROLE_KEY')) {
-    return 'Server misconfigured: add SUPABASE_SERVICE_ROLE_KEY in Vercel env vars.';
+    console.error('[truecaller]', message);
+    return 'Sign-in is temporarily unavailable. Please try again later.';
   }
   if (message.includes('profile fetch failed') || message.includes('Unauthorized')) {
     return 'Could not read your Truecaller profile. Please try again.';
   }
   if (message.includes('truecaller_auth_requests') || message.includes('schema cache')) {
-    return 'Database not ready: run supabase/truecaller_auth.sql in Supabase SQL Editor.';
+    console.error('[truecaller]', message);
+    return 'Sign-in is temporarily unavailable. Please try again later.';
   }
   if (message.includes('JSON') || message.includes('Unexpected token')) {
     return 'Truecaller returned an invalid profile response. Please try again.';

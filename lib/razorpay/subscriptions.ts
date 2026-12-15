@@ -166,8 +166,8 @@ export async function createRazorpaySubscription(params: {
   try {
     planId = await ensureMonthlyPlan(expectedAmount);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Monthly billing is not available right now.';
-    return { success: false, error: message };
+    console.error('[razorpay] ensureMonthlyPlan failed:', error);
+    return { success: false, error: 'Monthly billing is not available right now.' };
   }
 
   const nowSec = Math.floor(Date.now() / 1000);

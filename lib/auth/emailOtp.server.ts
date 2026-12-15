@@ -135,7 +135,7 @@ export async function requestMerchantRegisterEmailOtp(
     return {
       success: false,
       error:
-        'Email OTP is not configured yet. Add RESEND_API_KEY on the server and try again.',
+        'Email verification is temporarily unavailable. Please try again later.',
     };
   }
 
@@ -222,7 +222,7 @@ async function requestPurposeEmailOtp(
   if (!process.env.RESEND_API_KEY?.trim()) {
     return {
       success: false,
-      error: 'Email OTP is not configured yet. Add RESEND_API_KEY on the server and try again.',
+      error: 'Email verification is temporarily unavailable. Please try again later.',
     };
   }
 

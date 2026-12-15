@@ -16,10 +16,8 @@ console.log('🔍 Using DIRECT_URL if available:', !!process.env.DIRECT_URL);
 
 
 if (!databaseUrl) {
-  const message =
-    'DATABASE_URL is not available at runtime. Please add DATABASE_URL to your Vercel runtime environment variables.';
-  console.error('❌', message);
-  throw new Error(message);
+  console.error('❌ DATABASE_URL is not available at runtime');
+  throw new Error('Service is temporarily unavailable. Please try again later.');
 }
 
 const globalForPrisma = global as unknown as { prisma?: PrismaClient };

@@ -1,5 +1,6 @@
 'use server';
 
+import { toPublicError } from '@/lib/errors/publicError';
 import { createDataClient } from '@/utils/supabase/server';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
@@ -140,7 +141,8 @@ function handleError(error: any, context: string): string {
   }
 
   if (msg.includes('connect') || msg.includes('ECONNREFUSED') || msg.includes('timeout')) {
-    return 'Database connection failed. Please check your configuration.';
+    console.error('[business] DB connectivity:', msg);
+    return 'Something went wrong on our side. Please try again in a few minutes.';
   }
 
   if (
@@ -148,6 +150,21 @@ function handleError(error: any, context: string): string {
     /updateTag|revalidateTag|Server Action|Invariant:/i.test(msg)
   ) {
     return 'Could not finish saving. Please try again.';
+  }
+
+  if (
+    /schema cache|does not exist|\.sql\b|supabase\/|SERVICE_ROLE|DATABASE_URL|postgres|relation |column /i.test(
+      msg,
+    )
+  ) {
+    console.error('[business] internal error:', msg);
+    return 'Something went wrong on our side. Please try again in a few minutes.';
+  }
+
+  // Never return raw vendor/DB dumps to the client.
+  if (msg.length > 160 || /at\s+\S+\s+\(/.test(msg)) {
+    console.error('[business] unexpected error:', msg);
+    return 'Something went wrong. Please try again.';
   }
 
   return msg;
@@ -1940,7 +1957,7 @@ export async function hideOwnBusinessListing(businessId: string) {
     if (locked.locked) return { success: false as const, error: locked.error };
     return scheduleBusinessDeletion(businessId);
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Could not schedule deletion.';
+    const msg = toPublicError(error, 'Could not schedule deletion.');
     return { success: false as const, error: msg };
   }
 }
@@ -2025,7 +2042,7 @@ export async function cancelOwnBusinessDeletion(businessId: string) {
     }
     return cancelScheduledBusinessDeletion(businessId);
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Could not cancel deletion.';
+    const msg = toPublicError(error, 'Could not cancel deletion.');
     return { success: false as const, error: msg };
   }
 }

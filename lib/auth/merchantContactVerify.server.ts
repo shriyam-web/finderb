@@ -52,7 +52,10 @@ async function sessionBusiness(): Promise<{ id: string } | Failure> {
 
 function db() {
   const client = createServiceClient();
-  if (!client) throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY');
+  if (!client) {
+    console.error('[merchantContactVerify] service role client unavailable');
+    throw new Error('Verification is temporarily unavailable.');
+  }
   return client;
 }
 

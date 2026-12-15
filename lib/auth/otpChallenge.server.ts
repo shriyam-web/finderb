@@ -23,7 +23,8 @@ export function otpSecret(): string {
     process.env.MOBILE_SESSION_SECRET?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!secret) {
-    throw new Error('Missing secret for OTP storage');
+    console.error('[otp] missing OTP storage secret');
+    throw new Error('Verification is temporarily unavailable.');
   }
   return secret;
 }
@@ -55,7 +56,8 @@ async function sweepExpired() {
 export async function issueOtpChallenge(purpose: string, subject: string): Promise<string> {
   const client = db();
   if (!client) {
-    throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY');
+    console.error('[otp] service role client unavailable');
+    throw new Error('Verification is temporarily unavailable.');
   }
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const now = Date.now();

@@ -1,5 +1,7 @@
 'use server';
 
+import { toPublicError } from '@/lib/errors/publicError';
+
 import { createDataClient } from '@/utils/supabase/server';
 
 import {
@@ -66,7 +68,7 @@ export async function getPendingChangeRequest(businessId: string, field: Busines
       request: (data as BusinessChangeRequest | null) ?? null,
     };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Could not load change request';
+    const msg = toPublicError(error, 'Could not load change request');
     console.error('Get Pending Change Request Error:', error);
     return { success: false as const, error: msg };
   }
@@ -187,7 +189,7 @@ export async function submitChangeRequest(params: {
       request: data as BusinessChangeRequest,
     };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Could not submit change request';
+    const msg = toPublicError(error, 'Could not submit change request');
     console.error('Submit Change Request Error:', error);
     return { success: false as const, error: msg };
   }

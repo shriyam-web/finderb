@@ -1,9 +1,12 @@
 import 'server-only';
 
+import { toPublicError } from '@/lib/errors/publicError';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getRazorpayPayment, listRazorpayPaymentsPage } from '@/lib/razorpay/server';
 import { listRazorpaySubscriptionInvoices } from '@/lib/razorpay/subscriptions';
 import { getPlanAmountInPaise } from '@/lib/razorpay/planAmount';
+
+const TRAIL_SAVE_FAILED = 'Payment could not be recorded right now. Please try again.';
 
 export type MerchantPaymentTrailInput = {
   businessId: string;
@@ -66,7 +69,7 @@ export async function upsertMerchantPaymentTrail(
       .limit(1);
     if (existing?.[0]?.id) {
       const { error } = await supabase.from('merchant_payments').update(row).eq('id', existing[0].id);
-      if (error) return { ok: false, error: error.message };
+      if (error) return { ok: false, error: toPublicError(error, TRAIL_SAVE_FAILED) };
       return { ok: true };
     }
   }
@@ -82,7 +85,7 @@ export async function upsertMerchantPaymentTrail(
       .limit(1);
     if (pending?.[0]?.id) {
       const { error } = await supabase.from('merchant_payments').update(row).eq('id', pending[0].id);
-      if (error) return { ok: false, error: error.message };
+      if (error) return { ok: false, error: toPublicError(error, TRAIL_SAVE_FAILED) };
       return { ok: true };
     }
   }
@@ -103,7 +106,7 @@ export async function upsertMerchantPaymentTrail(
       .limit(1);
     if (pending?.[0]?.id) {
       const { error } = await supabase.from('merchant_payments').update(row).eq('id', pending[0].id);
-      if (error) return { ok: false, error: error.message };
+      if (error) return { ok: false, error: toPublicError(error, TRAIL_SAVE_FAILED) };
       return { ok: true };
     }
   }
@@ -117,10 +120,10 @@ export async function upsertMerchantPaymentTrail(
   if (input.paymentId && isUniqueViolation(insertError.message)) {
     const { error } = await supabase.from('merchant_payments').update(row).eq('payment_id', input.paymentId);
     if (!error) return { ok: true };
-    return { ok: false, error: error.message };
+    return { ok: false, error: toPublicError(error, TRAIL_SAVE_FAILED) };
   }
 
-  return { ok: false, error: insertError.message };
+  return { ok: false, error: toPublicError(insertError, TRAIL_SAVE_FAILED) };
 }
 
 export async function syncRazorpayPaymentIntoTrail(params: {

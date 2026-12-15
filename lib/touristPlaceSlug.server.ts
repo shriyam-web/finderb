@@ -10,9 +10,8 @@ import { createServiceClient } from '@/lib/supabase/service';
 function getSlugDb(): SupabaseClient {
   const service = createServiceClient();
   if (!service) {
-    throw new Error(
-      'SUPABASE_SERVICE_ROLE_KEY is required to assign tourist place slugs. Add it to your environment variables.'
-    );
+    console.error('[touristPlaceSlug] service role client unavailable');
+    throw new Error('Could not update place links right now.');
   }
   return service;
 }

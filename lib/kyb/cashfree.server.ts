@@ -66,13 +66,18 @@ function publicCashfreeError(status: number, body: CashfreeErrorBody): CashfreeK
     );
   }
   if (code === 'ip_validation_failed') {
+    console.error('[kyb] Cashfree IP validation failed — check fixed outbound proxy / whitelist');
     return new CashfreeKybError(
-      'Cashfree blocked this server IP. Add the server’s public IPv4 in Secure ID → Developers → IP Whitelist. Vercel IPs change, so live KYC needs a fixed outbound IP.',
+      'Business verification is temporarily unavailable. Please try again later.',
       code,
     );
   }
   if (status === 401 || code === 'authentication_failed' || code === 'x-client-secret_value_invalid') {
-    return new CashfreeKybError('Business verification is not configured correctly.', code || 'authentication_failed');
+    console.error('[kyb] Cashfree authentication failed');
+    return new CashfreeKybError(
+      'Business verification is temporarily unavailable. Please try again later.',
+      code || 'authentication_failed',
+    );
   }
   if (status === 429) {
     return new CashfreeKybError('Too many verification attempts. Please wait and try again.', code || 'rate_limit');
@@ -80,9 +85,11 @@ function publicCashfreeError(status: number, body: CashfreeErrorBody): CashfreeK
   if (code === 'pan_length_short' || code === 'pan_missing') {
     return new CashfreeKybError('Enter a valid 10-character PAN.', code);
   }
+  if (body.message?.trim()) {
+    console.error('[kyb] Cashfree error:', status, code, body.message);
+  }
   return new CashfreeKybError(
-    body.message?.trim() ||
-      'Verification could not be completed. Check the number and try again.',
+    'Verification could not be completed. Check the details and try again.',
     code || `http_${status}`,
   );
 }
@@ -121,8 +128,9 @@ async function cashfreeFetch(
 
   const { clientId, clientSecret } = credentials();
   if (!clientId || !clientSecret) {
+    console.error('[kyb] Cashfree Secure ID keys missing');
     throw new CashfreeKybError(
-      'Business verification is not configured yet. Add the Cashfree Secure ID keys on the server.',
+      'Business verification is temporarily unavailable. Please try again later.',
       'not_configured',
     );
   }
@@ -159,8 +167,9 @@ async function cashfreeRequest<T>(
   if (!proxy.url || !proxy.secret) {
     const { clientId, clientSecret } = credentials();
     if (!clientId || !clientSecret) {
+      console.error('[kyb] Cashfree Secure ID keys missing');
       throw new CashfreeKybError(
-        'Business verification is not configured yet. Add the Cashfree Secure ID keys on the server.',
+        'Business verification is temporarily unavailable. Please try again later.',
         'not_configured',
       );
     }

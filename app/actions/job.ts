@@ -1,5 +1,7 @@
 'use server';
 
+import { toPublicError } from '@/lib/errors/publicError';
+
 import { createDataClient } from '@/utils/supabase/server';
 import { getPublicSupabase } from '@/lib/supabase/public';
 import { revalidatePath } from 'next/cache';
@@ -66,7 +68,7 @@ export async function createJob(data: {
     revalidateHomePage();
     return { success: true, job };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to create job';
+    const message = toPublicError(error, 'Failed to create job');
     console.error('Create Job Error:', error);
     return { success: false, error: message };
   }
@@ -98,7 +100,7 @@ export async function getJobsByBusiness(businessId: string) {
       })),
     };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch jobs';
+    const message = toPublicError(error, 'Failed to fetch jobs');
     console.error('Get Jobs Error:', error);
     return { success: false, error: message };
   }
@@ -132,7 +134,7 @@ export async function deleteJob(jobId: string) {
     revalidateHomePage();
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to delete job';
+    const message = toPublicError(error, 'Failed to delete job');
     console.error('Delete Job Error:', error);
     return { success: false, error: message };
   }
@@ -179,7 +181,7 @@ export async function updateJob(jobId: string, data: {
     revalidateHomePage();
     return { success: true, job };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to update job';
+    const message = toPublicError(error, 'Failed to update job');
     console.error('Update Job Error:', error);
     return { success: false, error: message };
   }
@@ -228,7 +230,7 @@ export async function getAllJobs() {
 
     return { success: true, jobs: normalizedJobs };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch jobs';
+    const message = toPublicError(error, 'Failed to fetch jobs');
     console.error('Get All Jobs Error:', error);
     return { success: false, error: message };
   }
@@ -250,7 +252,7 @@ export async function getActiveJobsByBusiness(businessId: string) {
 
     return { success: true, jobs: jobs ?? [] };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch jobs';
+    const message = toPublicError(error, 'Failed to fetch jobs');
     console.error('Get Active Jobs By Business Error:', error);
     return { success: false, error: message, jobs: [] as never[] };
   }
@@ -330,7 +332,7 @@ export async function submitJobApplication(data: {
 
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to submit application';
+    const message = toPublicError(error, 'Failed to submit application');
     console.error('Submit Application Error:', error);
     return { success: false, error: message };
   }

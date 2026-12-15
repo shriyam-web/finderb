@@ -62,7 +62,7 @@ export async function saveHrContact(businessId: string, emailRaw: string, mobile
   if (error) {
     return {
       success: false as const,
-      error: 'HR contact could not be saved. Run supabase/job_hiring.sql if this is the first time.',
+      error: 'HR contact could not be saved. Please try again in a few minutes.',
     };
   }
   return { success: true as const, hr: { email, mobile } };
@@ -100,7 +100,7 @@ async function storeCv(businessId: string, file: { bytes: Buffer; kind: CvKind; 
   if (error) {
     return {
       ok: false as const,
-      error: 'CV could not be stored. Run supabase/job_hiring.sql to create the job-cvs bucket.',
+      error: 'CV could not be stored. Please try again in a few minutes.',
     };
   }
   return { ok: true as const, path };
@@ -148,7 +148,7 @@ export async function recordJobApplication(input: {
   if (error) {
     return {
       success: false as const,
-      error: 'Application could not be saved. Run supabase/job_hiring.sql if this is the first time.',
+      error: 'Application could not be saved. Please try again in a few minutes.',
     };
   }
   return { success: true as const };
@@ -325,7 +325,7 @@ export async function submitJobReport(input: {
     status: 'pending',
   });
   if (error) {
-    return { success: false as const, error: 'Could not send this report. Run supabase/job_hiring.sql if this is the first time.' };
+    return { success: false as const, error: 'Could not send this report. Please try again in a few minutes.' };
   }
   return { success: true as const };
 }

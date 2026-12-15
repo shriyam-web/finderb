@@ -25,7 +25,8 @@ const REQUEST_TTL_MS = 10 * 60 * 1000;
 function getDb() {
   const db = createServiceClient();
   if (!db) {
-    throw new Error('Truecaller auth requires SUPABASE_SERVICE_ROLE_KEY.');
+    console.error('[truecaller] service role client unavailable');
+    throw new Error('Sign-in is temporarily unavailable.');
   }
   return db;
 }

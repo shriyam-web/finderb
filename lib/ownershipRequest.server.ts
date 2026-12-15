@@ -292,7 +292,7 @@ export async function recordOwnerOwnershipDecision(input: {
     .eq('business_id', businessId)
     .maybeSingle();
   if (error && missingColumn(error)) {
-    return { success: false as const, error: 'Run supabase/ownership_owner_window.sql before answering this request.' };
+    return { success: false as const, error: 'This request could not be updated right now. Please try again later.' };
   }
   if (error || !request) return { success: false as const, error: 'Request not found.' };
   if (request.status !== 'pending') return { success: false as const, error: 'This request is no longer waiting.' };
@@ -323,7 +323,7 @@ export async function recordOwnerOwnershipDecision(input: {
     .eq('status', 'pending');
   if (updateError) {
     if (missingColumn(updateError)) {
-      return { success: false as const, error: 'Run supabase/ownership_owner_window.sql before answering this request.' };
+      return { success: false as const, error: 'This request could not be updated right now. Please try again later.' };
     }
     return { success: false as const, error: 'Could not save your answer.' };
   }
@@ -568,7 +568,7 @@ export async function moderateOwnershipRequest(input: {
   if (rollbackProbe.error && missingColumn(rollbackProbe.error)) {
     return {
       success: false as const,
-      error: 'Run supabase/ownership_owner_window.sql before approving. The login was not changed.',
+      error: 'Approval could not be completed right now. The login was not changed. Please try again later.',
     };
   }
   if (!business) return { success: false as const, error: 'Business not found.' };
@@ -668,7 +668,7 @@ export async function reverseOwnershipTransfer(input: { requestId: string; admin
     .eq('id', requestId)
     .maybeSingle();
   if (error && missingColumn(error)) {
-    return { success: false as const, error: 'Run supabase/ownership_owner_window.sql before reversing a transfer.' };
+    return { success: false as const, error: 'Transfer reverse could not be completed right now. Please try again later.' };
   }
   if (error || !request) return { success: false as const, error: 'Request not found.' };
   if (request.status !== 'approved' || request.reversed_at) {

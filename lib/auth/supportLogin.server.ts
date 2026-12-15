@@ -256,7 +256,12 @@ export async function searchBusinessesForSupportLogin(query: string) {
 
   const { data, error } = await queryBuilder;
   if (error) {
-    return { success: false as const, error: error.message, businesses: [] };
+    console.error('[supportLogin] search failed:', error.message);
+    return {
+      success: false as const,
+      error: 'Search is temporarily unavailable. Please try again.',
+      businesses: [],
+    };
   }
 
   return {

@@ -1,5 +1,7 @@
 'use server';
 
+import { toPublicError } from '@/lib/errors/publicError';
+
 import { getPublicSupabase } from '@/lib/supabase/public';
 import { geocodePlaceQuery } from '@/app/actions/location';
 import { distanceKmFromUser, type TouristPlaceLike } from '@/lib/touristPlaceSort';
@@ -41,7 +43,7 @@ export async function getTouristPlaces() {
     return { success: true, touristPlaces: mappedPlaces };
   } catch (error: any) {
     console.error('Get Tourist Places Error:', error);
-    return { success: false, error: error.message || 'An unexpected error occurred' };
+    return { success: false, error: toPublicError(error, 'An unexpected error occurred') };
   }
 }
 
@@ -82,7 +84,7 @@ export async function sortTouristPlacesByUserCoords<T extends TouristPlaceLike>(
     return { success: true, touristPlaces };
   } catch (error: any) {
     console.error('Sort Tourist Places Error:', error);
-    return { success: false, error: error.message || 'Failed to sort places' };
+    return { success: false, error: toPublicError(error, 'Failed to sort places') };
   }
 }
 
@@ -127,7 +129,7 @@ export async function getTouristPlaceBySlugOrId(slugOrId: string) {
     return { success: true, touristPlace, travelPartners: partners };
   } catch (error: any) {
     console.error('Get Tourist Place Error:', error);
-    return { success: false, error: error.message || 'An unexpected error occurred' };
+    return { success: false, error: toPublicError(error, 'An unexpected error occurred') };
   }
 }
 
@@ -196,7 +198,7 @@ export async function getTouristPlaceTravelPartners(placeId: string) {
     const travelPartners = await fetchTravelPartnersForPlace(supabase, placeId);
     return { success: true as const, travelPartners };
   } catch (error: any) {
-    return { success: false as const, error: error.message || 'Failed to load travel partners' };
+    return { success: false as const, error: toPublicError(error, 'Failed to load travel partners') };
   }
 }
 
@@ -238,6 +240,6 @@ export async function getNearbyTouristPlaces(
     };
   } catch (error: any) {
     console.error('Get Nearby Tourist Places Error:', error);
-    return { success: false, error: error.message || 'An unexpected error occurred' };
+    return { success: false, error: toPublicError(error, 'An unexpected error occurred') };
   }
 }

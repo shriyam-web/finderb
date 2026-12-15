@@ -748,11 +748,15 @@ function RegisterFormContent() {
       const isNetworkError =
         error instanceof TypeError &&
         (error.message === 'Failed to fetch' || error.message.includes('NetworkError'));
+      const raw = error instanceof Error ? error.message : '';
+      const looksInternal =
+        /supabase\/|\.sql\b|schema cache|SERVICE_ROLE|RESEND_|localhost|API[_-]?KEY|Vercel/i.test(raw) ||
+        raw.length > 160;
       const message = isNetworkError
-        ? 'Could not reach the server. Refresh the page and try again — if you recently restarted dev, make sure you are on the correct localhost port.'
-        : error instanceof Error
-          ? error.message
-          : 'An unexpected error occurred. Please try again.';
+        ? 'Could not reach the server. Please refresh the page and try again.'
+        : looksInternal || !raw
+          ? 'An unexpected error occurred. Please try again.'
+          : raw;
       setFieldErrors({ _form: message });
     } finally {
       setLoading(false);

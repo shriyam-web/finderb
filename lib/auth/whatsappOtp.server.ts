@@ -81,7 +81,10 @@ async function businessForOwnerPhone(phone: string) {
 
 async function findUserByPhone(phone: string) {
   const client = requireDb();
-  if (!client) throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY');
+  if (!client) {
+    console.error('[whatsappOtp] service role client unavailable');
+    throw new Error('Sign-in is temporarily unavailable.');
+  }
   const { data, error } = await client
     .from('User')
     .select('id, email, phone, authProvider, fullName')
@@ -103,7 +106,10 @@ async function findUserByPhone(phone: string) {
 
 async function findUserByEmail(email: string) {
   const client = requireDb();
-  if (!client) throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY');
+  if (!client) {
+    console.error('[whatsappOtp] service role client unavailable');
+    throw new Error('Sign-in is temporarily unavailable.');
+  }
   const { data, error } = await client
     .from('User')
     .select('id, email, phone, authProvider, fullName')
@@ -133,7 +139,7 @@ async function establishWhatsAppUser(
     return {
       success: false,
       error:
-        'Server is missing SUPABASE_SERVICE_ROLE_KEY. Add it before WhatsApp login can finish.',
+        'Sign-in is temporarily unavailable. Please try again later.',
     };
   }
 
@@ -257,7 +263,7 @@ export async function requestWhatsAppLoginOtp(input: {
     return {
       success: false,
       error:
-        'Server is missing SUPABASE_SERVICE_ROLE_KEY. Add it before WhatsApp login can finish.',
+        'Sign-in is temporarily unavailable. Please try again later.',
     };
   }
 

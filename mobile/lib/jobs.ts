@@ -64,7 +64,7 @@ export async function fetchActiveJobs(force = false): Promise<{
   error?: string;
 }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { jobs: [], error: 'Supabase is not configured' };
+    return { jobs: [], error: 'Something went wrong. Please try again.' };
   }
 
   const client = supabase;
@@ -136,7 +136,7 @@ export async function fetchJobsByBusinessId(businessId: string): Promise<{
   error?: string;
 }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { jobs: [], error: 'Supabase is not configured' };
+    return { jobs: [], error: 'Something went wrong. Please try again.' };
   }
 
   const { data, error } = await supabase
@@ -194,7 +194,7 @@ export async function fetchJobById(id: string): Promise<{
   error?: string;
 }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { job: null, error: 'Supabase is not configured' };
+    return { job: null, error: 'Something went wrong. Please try again.' };
   }
 
   const { data, error } = await supabase

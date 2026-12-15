@@ -48,7 +48,7 @@ export async function deleteUserAccountById(
 
   const supabase = createServiceClient();
   if (!supabase) {
-    return { success: false, error: 'Account deletion is not configured on the server.' };
+    return { success: false, error: 'Account deletion is temporarily unavailable. Please try again later.' };
   }
 
   const { data: user, error: loadError } = await supabase
@@ -193,7 +193,7 @@ export async function deleteBusinessAccountById(
 
   const supabase = createServiceClient();
   if (!supabase) {
-    return { success: false, error: 'Account deletion is not configured on the server.' };
+    return { success: false, error: 'Account deletion is temporarily unavailable. Please try again later.' };
   }
 
   const { data: business, error: loadError } = await supabase

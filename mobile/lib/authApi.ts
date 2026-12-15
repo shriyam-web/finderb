@@ -395,7 +395,7 @@ function isGoogleCallbackUrl(url: string): boolean {
 
 async function exchangeGoogleUrlForAccessToken(url: string): Promise<AuthResult | string> {
   if (!supabase) {
-    return { success: false, error: 'Supabase is not configured in the app.' };
+    return { success: false, error: 'Sign-in is temporarily unavailable. Please try again later.' };
   }
 
   const { params, errorCode } = QueryParams.getQueryParams(url);
@@ -583,7 +583,7 @@ export async function loginWithGoogle(): Promise<AuthResult> {
 
 async function runGoogleLogin(): Promise<AuthResult> {
   if (!supabase) {
-    return { success: false, error: 'Supabase is not configured in the app.' };
+    return { success: false, error: 'Sign-in is temporarily unavailable. Please try again later.' };
   }
 
   // Try native app scheme first (no intermediate website page).
