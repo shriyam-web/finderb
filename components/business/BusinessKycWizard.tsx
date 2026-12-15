@@ -160,7 +160,6 @@ export function BusinessKycWizard({
   const path = businessVerifyPath(record?.entityType);
   const checks = useMemo(() => methodsForPath(path), [path]);
   const selected = method ? CHECK_META[method] : null;
-  const isVerified = verified(record?.kycStatus);
   const isOwnerOk = ownerVerified(record?.ownerKycStatus);
 
   useEffect(() => {
@@ -351,34 +350,25 @@ export function BusinessKycWizard({
 
               {step === 1 ? (
                 <div className="mt-5 lg:mt-10">
-                  <p className="m-0 font-sans text-base leading-snug text-[#1a1a1a]">
-                    {isOwnerOk ? 'Continue verification' : 'Start verification'}
-                  </p>
-                  <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
-                    {businessVerifyPathHint(record?.entityType)}
-                  </p>
-
-                  <div className="mt-4 space-y-2 rounded-xl border border-[#eee] bg-[#fafafa] px-4 py-3 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <span className="text-[#666]">Owner</span>
-                      <span className="text-[#1a1a1a]">
-                        {isOwnerOk
-                          ? `Verified${record?.ownerKycName ? ` · ${record.ownerKycName}` : ''}`
-                          : 'Not done'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-[#666]">Business</span>
-                      <span className="text-[#1a1a1a]">
-                        {isVerified
-                          ? `Verified${record?.kycLegalName ? ` · ${record.kycLegalName}` : ''}`
-                          : record?.kycStatus === 'pending_review' ||
-                              record?.kycStatus === 'owner_verified'
-                            ? 'Awaiting FinderB review'
-                            : 'Not verified'}
-                      </span>
-                    </div>
-                  </div>
+                  {!isOwnerOk ? (
+                    <>
+                      <p className="m-0 font-sans text-base leading-snug text-[#1a1a1a]">
+                        Step 1 — Verify the owner
+                      </p>
+                      <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
+                        Confirm the owner’s identity to continue.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="m-0 font-sans text-base leading-snug text-[#1a1a1a]">
+                        Continue verification
+                      </p>
+                      <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
+                        {businessVerifyPathHint(record?.entityType)}
+                      </p>
+                    </>
+                  )}
 
                   {!isOwnerOk ? (
                     <div className="mt-5 space-y-2.5 lg:mt-8">
@@ -386,7 +376,7 @@ export function BusinessKycWizard({
                         type="button"
                         disabled={submitting || !canSubmit}
                         onClick={() => void onStartOwner()}
-                        className="w-full border-0 bg-[#1a1a1a] px-4 py-3.5 font-sans text-base text-white disabled:opacity-40"
+                        className="w-full border-0 bg-[#215481] px-4 py-3.5 font-sans text-base text-white transition hover:bg-[#1a4367] disabled:opacity-40"
                       >
                         {submitting
                           ? autoCompleteOwner

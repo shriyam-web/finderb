@@ -52,9 +52,9 @@ export function businessVerifyPath(entityType: string | null | undefined): Busin
 export function businessVerifyPathHint(entityType: string | null | undefined): string {
   const path = businessVerifyPath(entityType);
   if (path === 'manual_only') {
-    return 'Complete the steps below. Some business types need a FinderB review for the public tick.';
+    return 'Choose an option below. This business type may need a FinderB review for the public tick.';
   }
-  return 'Complete the steps below to verify this listing. Follow each screen as it appears.';
+  return 'Choose an option below to continue.';
 }
 
 export const KYC_AUTHENTIC_NAME_HINT =

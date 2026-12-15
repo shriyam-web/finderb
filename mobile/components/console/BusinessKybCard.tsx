@@ -275,16 +275,15 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   return (
     <Panel title="Business verification" style={styles.panel}>
       <View style={styles.rowBetween}>
-        <Text style={styles.hint}>{businessVerifyPathHint(record.entityType)}</Text>
         <Tag
           label={
             isVerified
               ? 'Verified'
-              : isOwnerVerified
-                ? 'Owner OK'
+              : !isOwnerVerified
+                ? 'Step 1'
                 : step === 1
-                  ? 'Step 1 of 3'
-                  : `Step ${step} of 3`
+                  ? 'Continue'
+                  : `Step ${step}`
           }
           tone={isVerified ? 'good' : 'warn'}
         />
@@ -296,25 +295,17 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
 
       {step === 1 ? (
         <View style={styles.stepBlock}>
-          <Text style={styles.stepTitle}>
-            {isOwnerVerified ? 'Continue verification' : 'Start verification'}
-          </Text>
-          <View style={styles.statusBox}>
-            <Text style={styles.meta}>
-              Owner:{' '}
-              {isOwnerVerified
-                ? `Verified${record.ownerKycName ? ` · ${record.ownerKycName}` : ''}`
-                : 'Not done'}
-            </Text>
-            <Text style={styles.meta}>
-              Business:{' '}
-              {isVerified
-                ? `Verified${record.kycLegalName ? ` · ${record.kycLegalName}` : ''}`
-                : record.kycStatus === 'pending_review' || record.kycStatus === 'owner_verified'
-                  ? 'Awaiting FinderB review'
-                  : 'Not verified'}
-            </Text>
-          </View>
+          {!isOwnerVerified ? (
+            <>
+              <Text style={styles.stepTitle}>Step 1 — Verify the owner</Text>
+              <Text style={styles.hint}>Confirm the owner’s identity to continue.</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.stepTitle}>Continue verification</Text>
+              <Text style={styles.hint}>{businessVerifyPathHint(record.entityType)}</Text>
+            </>
+          )}
 
           {!isOwnerVerified ? (
             <View style={styles.gap}>
