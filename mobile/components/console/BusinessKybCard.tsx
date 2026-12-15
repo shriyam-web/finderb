@@ -56,8 +56,13 @@ function ownerOk(status?: string | null) {
   return /^(verified)$/i.test(status || '');
 }
 
-function methodsForPath(path: BusinessVerifyPath): CheckKind[] {
+function methodsForPath(path: BusinessVerifyPath, entityType?: string | null): CheckKind[] {
   if (path === 'company_cin') return ['cin', 'gstin'];
+  if (path === 'entity_id') {
+    const id = normalizeBusinessEntityType(entityType);
+    if (id === 'partnership') return ['pan', 'udyam', 'gstin'];
+    return ['pan', 'gstin'];
+  }
   if (path === 'manual_only') return ['gstin'];
   return ['pan', 'udyam', 'gstin'];
 }
@@ -111,7 +116,10 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   });
 
   const path = businessVerifyPath(record.entityType);
-  const checks = useMemo(() => methodsForPath(path), [path]);
+  const checks = useMemo(
+    () => methodsForPath(path, record.entityType),
+    [path, record.entityType],
+  );
   const selected = method ? CHECK_META[method] : null;
   const isVerified = verified(record.kycStatus);
   const isOwnerVerified = ownerOk(record.ownerKycStatus);
@@ -359,6 +367,11 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
                 {path === 'proprietor_id' ? (
                   <Text style={styles.hint}>
                     For sole proprietorship, verify with PAN or Udyam. GSTIN is optional.
+                  </Text>
+                ) : null}
+                {path === 'entity_id' ? (
+                  <Text style={styles.hint}>
+                    Use the entity PAN (not a personal PAN) or an active GSTIN matching this listing.
                   </Text>
                 ) : null}
                 {checks.map((id) => (

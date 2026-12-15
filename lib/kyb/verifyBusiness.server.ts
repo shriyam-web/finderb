@@ -33,6 +33,14 @@ import {
   normalizeUdyam,
   panNameMatchAccepted,
 } from '@/lib/kyb/ids';
+import {
+  cashfreePanTypeFitsEntity,
+  entityPanMismatchMessage,
+  panCodeAllowedForEntity,
+  panCodeLabel,
+  panFromGstin,
+  panHolderCode,
+} from '@/lib/kyb/entityPan';
 import { toPublicError } from '@/lib/errors/publicError';
 import {
   detectFamousBrandName,
@@ -619,6 +627,7 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
         : prior === 'revoked' || prior === 'rejected'
           ? 'pending'
           : row.kycStatus || 'pending';
+    // entity_id / proprietor_id / company_cin keep pending so Step 2 can grant the tick.
 
     const saved = await saveRow(businessId, {
       ownerKycStatus: 'verified',
@@ -638,7 +647,9 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
     const followUp =
       path === 'manual_only'
         ? 'This business type needs FinderB support for the public tick.'
-        : 'Continue with the next step on screen.';
+        : path === 'entity_id'
+          ? 'Continue with the entity PAN or GSTIN on the next screen.'
+          : 'Continue with the next step on screen.';
 
     return {
       success: true,
@@ -708,6 +719,21 @@ export async function verifyBusinessKyb(
         error:
           'This business type needs FinderB support for the public tick. Owner verification is done — contact support, or an admin can mark the business verified after a check. You can still save a GSTIN.',
       };
+    }
+
+    if (path === 'entity_id') {
+      if (method === 'pan') return await verifyEntityPan(row, rawValue, candidates);
+      if (method === 'udyam') {
+        const entity = normalizeBusinessEntityType(row.entityType);
+        if (entity !== 'partnership') {
+          return {
+            success: false,
+            error: 'Udyam verification on this path is for partnership firms. Use entity PAN or GSTIN.',
+          };
+        }
+        return await verifyUdyam(row, rawValue, candidates, { requireOwnerNameMatch: false });
+      }
+      return { success: false, error: 'Choose entity PAN or GSTIN to continue.' };
     }
 
     if (method === 'pan') return await verifyPan(row, rawValue, candidates);
@@ -808,7 +834,9 @@ async function verifyUdyam(
   row: BusinessKybRow,
   rawValue: string,
   candidates: string[],
+  options?: { requireOwnerNameMatch?: boolean },
 ): Promise<KybResult> {
+  const requireOwnerNameMatch = options?.requireOwnerNameMatch !== false;
   const udyam = normalizeUdyam(rawValue);
   if (!udyam) return { success: false, error: 'Enter a Udyam number like UDYAM-UP-43-1234567.' };
   if (verifiedStatus(row.kycStatus) && (row.udyamNumber || '').toUpperCase() === udyam) {
@@ -835,13 +863,15 @@ async function verifyUdyam(
     };
   }
 
-  const ownerName = (row.ownerKycName || '').trim();
-  if (!ownerName || !businessNamesMatch(enterprise, ownerName)) {
-    return {
-      success: false,
-      error:
-        'The DigiLocker-verified owner name does not match this Udyam registration. Only the owner named on Udyam can verify this listing.',
-    };
+  if (requireOwnerNameMatch) {
+    const ownerName = (row.ownerKycName || '').trim();
+    if (!ownerName || !businessNamesMatch(enterprise, ownerName)) {
+      return {
+        success: false,
+        error:
+          'The DigiLocker-verified owner name does not match this Udyam registration. Only the owner named on Udyam can verify this listing.',
+      };
+    }
   }
 
   return finalizeBusinessVerification(
@@ -854,6 +884,74 @@ async function verifyUdyam(
       udyamNumber: result.udyam_number || udyam,
     },
     `Business verified as ${enterprise}.`,
+  );
+}
+
+/** Firm / LLP / trust-style entity PAN (not individual). DigiLocker owner already gated. */
+async function verifyEntityPan(
+  row: BusinessKybRow,
+  rawValue: string,
+  candidates: string[],
+): Promise<KybResult> {
+  const pan = normalizePan(rawValue);
+  if (!pan) return { success: false, error: 'Enter a valid PAN, for example ABCDE1234F.' };
+  const masked = maskPan(pan);
+  if (verifiedStatus(row.kycStatus) && row.panMasked === masked) {
+    return {
+      success: true,
+      ...snapshotOf(row, 'This PAN is already verified for the listing.'),
+    };
+  }
+
+  const code = panHolderCode(pan);
+  if (!panCodeAllowedForEntity(row.entityType, pan)) {
+    return {
+      success: false,
+      error: `${entityPanMismatchMessage(row.entityType)} (this PAN looks like ${panCodeLabel(code)}).`,
+    };
+  }
+
+  const listingNames = [row.businessName, ...candidates].filter(
+    (name): name is string => Boolean(name && name.trim()),
+  );
+  if (!listingNames.length) {
+    return {
+      success: false,
+      error: 'Add the legal business name before verifying with the entity PAN.',
+    };
+  }
+
+  const providedName = cashfreePersonName((row.businessName || listingNames[0] || '').trim());
+  const result = await cashfreeVerify<CashfreePanResult>('/pan', { pan, name: providedName });
+  const registered = (result.registered_name || '').trim();
+  const panValid = result.valid === true && (result.pan_status || 'VALID').toUpperCase() === 'VALID';
+  if (!panValid || !registered) {
+    return { success: false, error: 'This PAN could not be verified. Check the number and try again.' };
+  }
+  if (!cashfreePanTypeFitsEntity(row.entityType, result.type)) {
+    return { success: false, error: entityPanMismatchMessage(row.entityType) };
+  }
+  const matched =
+    anyNameMatches(registered, listingNames) && panNameMatchAccepted(result);
+  if (!matched) {
+    return {
+      success: false,
+      error: 'The name on this entity PAN does not match the legal business name on this account.',
+    };
+  }
+
+  const panFingerprint = hashPan(pan);
+  return finalizeBusinessVerification(
+    row,
+    {
+      kycMethod: 'pan',
+      kycLegalName: registered,
+      kycVerifiedAt: new Date().toISOString(),
+      kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
+      panMasked: masked,
+      panHash: panFingerprint,
+    },
+    `Business verified as ${registered}.`,
   );
 }
 
@@ -998,6 +1096,48 @@ async function attachGstin(
     gstin,
   });
 
+  const gstPan = panFromGstin(gstin);
+  const gstPanOk =
+    path === 'entity_id' && gstPan ? panCodeAllowedForEntity(row.entityType, gstPan) : false;
+
+  // Partnership / LLP / Other: DigiLocker + matching GSTIN whose embedded PAN type fits the entity
+  // can grant the public tick (no LLPIN/MCA partner API available on Cashfree).
+  if (
+    path === 'entity_id' &&
+    ownerVerifiedStatus(row.ownerKycStatus) &&
+    !verifiedStatus(row.kycStatus) &&
+    gstPanOk &&
+    cityOk &&
+    duplicate.status === 'ok' &&
+    !duplicate.hit
+  ) {
+    return finalizeBusinessVerification(
+      row,
+      {
+        kycMethod: 'gstin',
+        kycLegalName: legal,
+        kycVerifiedAt: new Date().toISOString(),
+        kycReferenceId: result.reference_id != null ? String(result.reference_id) : null,
+        gstin,
+        gstLegalName: legal,
+        gstStatus: 'Active',
+        gstCity,
+        gstState,
+        ...(gstPan
+          ? { panMasked: maskPan(gstPan), panHash: hashPan(gstPan) }
+          : {}),
+      },
+      `Business verified as ${legal} via GSTIN.`,
+    );
+  }
+
+  if (path === 'entity_id' && gstPan && !gstPanOk) {
+    return {
+      success: false,
+      error: `${entityPanMismatchMessage(row.entityType)} The PAN inside this GSTIN looks like ${panCodeLabel(panHolderCode(gstPan))}.`,
+    };
+  }
+
   const patch: Record<string, unknown> = {
     gstin,
     gstLegalName: legal,
@@ -1045,7 +1185,9 @@ async function attachGstin(
       ? 'GSTIN saved. Owner is verified — FinderB support can grant the public business tick after a check.'
       : path === 'company_cin'
         ? 'GSTIN saved. Enter the company CIN next to get the public tick.'
-        : 'GSTIN saved. Continue with the next verification step.';
+        : path === 'entity_id'
+          ? 'GSTIN saved. If the entity PAN type did not match, use the correct entity PAN next.'
+          : 'GSTIN saved. Continue with the next verification step.';
   return { success: true, ...snapshotOf(saved, extra) };
 }
 

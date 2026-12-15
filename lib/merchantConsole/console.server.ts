@@ -420,7 +420,7 @@ function kycMessageFor(business: Business): string {
   }
   if (status === 'pending_review' || status === 'owner_verified') {
     return ownerOk
-      ? 'Owner verification is done. This business type needs FinderB support for the public tick.'
+      ? 'Owner verification is done. Finish the business ID step (PAN / GSTIN / CIN) or wait for FinderB review if held.'
       : 'Continue business verification from the screen.';
   }
   if (status === 'rejected' || status === 'revoked') {

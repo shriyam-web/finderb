@@ -7,12 +7,12 @@ export const BUSINESS_ENTITY_TYPES = [
   {
     id: 'partnership',
     label: 'Partnership',
-    hint: 'Two or more partners (not a sole proprietorship). Public tick needs FinderB review.',
+    hint: 'Two or more partners. Next step: firm PAN or GSTIN (firm).',
   },
   {
     id: 'llp',
     label: 'LLP',
-    hint: 'Limited Liability Partnership. Public tick needs FinderB review.',
+    hint: 'Limited Liability Partnership. Next step: LLP PAN or GSTIN.',
   },
   {
     id: 'company',
@@ -22,7 +22,7 @@ export const BUSINESS_ENTITY_TYPES = [
   {
     id: 'other',
     label: 'Other',
-    hint: 'Trust, society, HUF, or another structure. Public tick needs FinderB review.',
+    hint: 'Trust, society, HUF, or similar. Next step: entity PAN or GSTIN.',
   },
 ] as const;
 
@@ -46,17 +46,21 @@ export function businessEntityTypeLabel(value: string | null | undefined): strin
   return BUSINESS_ENTITY_TYPES.find((item) => item.id === id)?.label || id;
 }
 
-export type BusinessVerifyPath = 'proprietor_id' | 'company_cin' | 'manual_only';
+export type BusinessVerifyPath = 'proprietor_id' | 'company_cin' | 'entity_id' | 'manual_only';
 
 export function businessVerifyPath(entityType: string | null | undefined): BusinessVerifyPath {
   const id = normalizeBusinessEntityType(entityType);
   if (id === 'proprietorship') return 'proprietor_id';
   if (id === 'company') return 'company_cin';
+  if (id === 'partnership' || id === 'llp' || id === 'other') return 'entity_id';
   return 'manual_only';
 }
 
 export function businessVerifyPathHint(entityType: string | null | undefined): string {
   const path = businessVerifyPath(entityType);
+  if (path === 'entity_id') {
+    return 'Verify with the entity PAN or an active GSTIN that matches this listing.';
+  }
   if (path === 'manual_only') {
     return 'Choose an option below. This business type may need a FinderB review for the public tick.';
   }

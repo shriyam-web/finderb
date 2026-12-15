@@ -118,8 +118,13 @@ function VerificationGraphic() {
   );
 }
 
-function methodsForPath(path: BusinessVerifyPath): CheckKind[] {
+function methodsForPath(path: BusinessVerifyPath, entityType?: string | null): CheckKind[] {
   if (path === 'company_cin') return ['cin', 'gstin'];
+  if (path === 'entity_id') {
+    const id = normalizeBusinessEntityType(entityType);
+    if (id === 'partnership') return ['pan', 'udyam', 'gstin'];
+    return ['pan', 'gstin'];
+  }
   if (path === 'manual_only') return ['gstin'];
   return ['pan', 'udyam', 'gstin'];
 }
@@ -176,7 +181,10 @@ export function BusinessKycWizard({
 
   const path: BusinessVerifyPath =
     record?.verifyPath || businessVerifyPath(record?.entityType);
-  const checks = useMemo(() => methodsForPath(path), [path]);
+  const checks = useMemo(
+    () => methodsForPath(path, record?.entityType),
+    [path, record?.entityType],
+  );
   const selected = method ? CHECK_META[method] : null;
   const isOwnerOk = ownerVerified(record?.ownerKycStatus);
   const hasEntityType = Boolean(normalizeBusinessEntityType(record?.entityType));
@@ -458,6 +466,12 @@ export function BusinessKycWizard({
                             <strong>Udyam</strong>. GSTIN is optional.
                           </p>
                         ) : null}
+                        {path === 'entity_id' ? (
+                          <p className="rounded-xl border border-[#e8eef4] bg-[#f7fafc] px-4 py-3 font-sans text-sm leading-relaxed text-[#1a1a1a]">
+                            Use the <strong>entity PAN</strong> (not a personal PAN) or an active{' '}
+                            <strong>GSTIN</strong> whose registered name matches this listing.
+                          </p>
+                        ) : null}
                         {checks.map((id) => {
                           const check = CHECK_META[id];
                           return (
@@ -483,9 +497,13 @@ export function BusinessKycWizard({
 
               {step === 2 && selected && method ? (
                 <form onSubmit={onSubmit} className="mt-5 lg:mt-10">
-                  <p className="m-0 font-sans text-base text-[#1a1a1a]">{selected.title}</p>
+                  <p className="m-0 font-sans text-base text-[#1a1a1a]">
+                    {method === 'pan' && path === 'entity_id' ? 'Enter entity PAN' : selected.title}
+                  </p>
                   <p className="mt-1 font-sans text-sm leading-relaxed text-[#666] lg:mt-2">
-                    {selected.hint}
+                    {method === 'pan' && path === 'entity_id'
+                      ? 'Enter the firm / LLP / trust PAN registered for this business (not the owner’s personal PAN).'
+                      : selected.hint}
                   </p>
 
                   <label className="mt-5 block lg:mt-8">
