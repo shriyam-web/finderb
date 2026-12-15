@@ -97,6 +97,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   const [resultOk, setResultOk] = useState(false);
   const [ownerPhase, setOwnerPhase] = useState(false);
   const waitingDigilocker = useRef(false);
+  const [awaitingDigilockerReturn, setAwaitingDigilockerReturn] = useState(false);
   const [confirmingOwner, setConfirmingOwner] = useState(false);
   const [pickedEntityType, setPickedEntityType] = useState<BusinessEntityTypeId | null>(
     normalizeBusinessEntityType(o.business.entityType),
@@ -209,6 +210,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
     }
     waitingDigilocker.current = false;
+    setAwaitingDigilockerReturn(false);
     setConfirmingOwner(false);
     setBusy(false);
     handleResult(result as KybOk | { success: false; error: string }, true);
@@ -239,9 +241,11 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       return;
     }
     waitingDigilocker.current = true;
+    setAwaitingDigilockerReturn(true);
     const opened = await Linking.openURL(result.url);
     if (!opened) {
       waitingDigilocker.current = false;
+      setAwaitingDigilockerReturn(false);
       notify('Could not open DigiLocker. Try again.');
     }
   };
@@ -335,7 +339,10 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
           ) : !isOwnerVerified ? (
             <>
               <Text style={styles.stepTitle}>Step 1 — Verify the owner</Text>
-              <Text style={styles.hint}>Confirm the owner’s identity to continue.</Text>
+              <Text style={styles.hint}>
+                Confirm the owner’s identity with DigiLocker to continue. Business type:{' '}
+                {businessEntityTypeLabel(record.entityType)}.
+              </Text>
               <View style={styles.gap}>
                 <Btn
                   label={
@@ -348,6 +355,14 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
                   onPress={() => void startOwner()}
                   disabled={!isOwner || busy}
                 />
+                {awaitingDigilockerReturn || confirmingOwner ? (
+                  <Btn
+                    label={confirmingOwner ? 'Checking DigiLocker…' : 'I finished DigiLocker — continue'}
+                    tone="outline"
+                    onPress={() => void finishOwner()}
+                    disabled={!isOwner || busy || confirmingOwner}
+                  />
+                ) : null}
               </View>
             </>
           ) : (
@@ -365,14 +380,27 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
                   </Text>
                 ) : null}
                 {path === 'proprietor_id' ? (
-                  <Text style={styles.hint}>
-                    For sole proprietorship, verify with PAN or Udyam. GSTIN is optional.
-                  </Text>
+                  <View style={styles.infoBox}>
+                    <Text style={styles.infoText}>
+                      For sole proprietorship, verify with PAN or Udyam. GSTIN is optional.
+                    </Text>
+                  </View>
                 ) : null}
                 {path === 'entity_id' ? (
-                  <Text style={styles.hint}>
-                    Use the entity PAN (not a personal PAN) or an active GSTIN matching this listing.
-                  </Text>
+                  <View style={styles.infoBox}>
+                    <Text style={styles.infoText}>
+                      Use the entity PAN (not a personal PAN) or an active GSTIN whose registered
+                      name matches this listing.
+                    </Text>
+                  </View>
+                ) : null}
+                {path === 'company_cin' ? (
+                  <View style={styles.infoBox}>
+                    <Text style={styles.infoText}>
+                      Enter the company CIN. DigiLocker date of birth must match an MCA director.
+                      GSTIN is optional.
+                    </Text>
+                  </View>
                 ) : null}
                 {checks.map((id) => (
                   <Pressable
@@ -397,8 +425,27 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
 
       {step === 2 && selected && method ? (
         <View style={styles.stepBlock}>
-          <Text style={styles.stepTitle}>{selected.title}</Text>
-          <Text style={styles.hint}>{selected.hint}</Text>
+          <Pressable
+            onPress={() => {
+              setStep(1);
+              setMethod(null);
+              setValue('');
+              setError('');
+            }}
+            hitSlop={8}
+          >
+            <Text style={styles.backLink}>← Back</Text>
+          </Pressable>
+          <Text style={styles.stepTitle}>
+            {method === 'pan' && path === 'entity_id' ? 'Enter entity PAN' : selected.title}
+          </Text>
+          <Text style={styles.hint}>
+            {method === 'pan' && path === 'entity_id'
+              ? 'Enter the firm / LLP / trust PAN for this business (not the owner’s personal PAN).'
+              : method === 'gstin' && path === 'entity_id'
+                ? 'Active GSTIN whose registered name matches this listing. The PAN inside GSTIN must match this business type.'
+                : selected.hint}
+          </Text>
           <Field
             label={selected.label}
             value={value}
@@ -407,7 +454,13 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
             placeholder={selected.placeholder}
           />
           <Btn
-            label={busy ? 'Verifying…' : method === 'gstin' ? 'Save GSTIN' : 'Verify my business'}
+            label={
+              busy
+                ? 'Verifying…'
+                : method === 'gstin' && path !== 'entity_id'
+                  ? 'Save GSTIN'
+                  : 'Verify my business'
+            }
             onPress={() => void submit()}
             disabled={!isOwner || busy || !value.trim()}
           />
@@ -430,15 +483,35 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
             {resultOk ? message || 'Saved.' : error || 'Please try again.'}
           </Text>
           {resultOk ? (
-            <View style={styles.gap}>
-              <Text style={styles.meta}>Owner: {record.ownerKycName || record.ownerKycStatus || '—'}</Text>
+            <View style={styles.statusBox}>
               <Text style={styles.meta}>
-                Business: {verified(record.kycStatus) ? 'Verified' : record.kycStatus}
+                Owner:{' '}
+                {ownerOk(record.ownerKycStatus)
+                  ? record.ownerKycName || 'Verified'
+                  : 'Not verified'}
               </Text>
+              <Text style={styles.meta}>
+                Business: {verified(record.kycStatus) ? 'Verified' : 'Not verified'}
+              </Text>
+              {record.entityType ? (
+                <Text style={styles.meta}>
+                  Type: {businessEntityTypeLabel(record.entityType)}
+                </Text>
+              ) : null}
+              {record.kycLegalName ? (
+                <Text style={styles.meta}>Registered name: {record.kycLegalName}</Text>
+              ) : null}
               {record.cinNumber ? <Text style={styles.meta}>CIN: {record.cinNumber}</Text> : null}
               {record.panMasked ? <Text style={styles.meta}>PAN: {record.panMasked}</Text> : null}
-              {record.udyamNumber ? <Text style={styles.meta}>Udyam: {record.udyamNumber}</Text> : null}
-              {record.gstin ? <Text style={styles.meta}>GSTIN: {record.gstin}</Text> : null}
+              {record.udyamNumber ? (
+                <Text style={styles.meta}>Udyam: {record.udyamNumber}</Text>
+              ) : null}
+              {record.gstin ? (
+                <Text style={styles.meta}>
+                  GSTIN: {record.gstin}
+                  {record.gstStatus ? ` · ${record.gstStatus}` : ''}
+                </Text>
+              ) : null}
             </View>
           ) : null}
           <View style={styles.gap}>
@@ -484,6 +557,8 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
           </View>
         </View>
       ) : null}
+
+      <Text style={styles.powered}>Powered by Cashfree Secure ID</Text>
     </Panel>
   );
 }
@@ -504,7 +579,24 @@ function useStyles() {
       borderColor: c.border,
       backgroundColor: c.surface,
     },
-    meta: { fontFamily: fonts.regular, fontSize: 13, color: c.ink },
+    meta: { fontFamily: fonts.regular, fontSize: 13, color: c.ink, lineHeight: 18 },
+    backLink: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginBottom: 4 },
+    infoBox: {
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    infoText: { fontFamily: fonts.regular, fontSize: 13, color: c.ink, lineHeight: 18 },
+    powered: {
+      marginTop: 4,
+      fontFamily: fonts.regular,
+      fontSize: 11,
+      color: c.muted,
+      textAlign: 'center',
+    },
     gap: { gap: 8 },
     methodRow: {
       flexDirection: 'row',
