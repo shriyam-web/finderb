@@ -430,6 +430,20 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
                 }}
               />
             ) : null}
+            {resultOk && ownerOk(record.ownerKycStatus) && !verified(record.kycStatus) ? (
+              <Btn
+                label="Proceed"
+                onPress={() => {
+                  setStep(1);
+                  setMethod(null);
+                  setValue('');
+                  setError('');
+                  setMessage('');
+                  setResultOk(false);
+                  setOwnerPhase(false);
+                }}
+              />
+            ) : null}
             <Btn
               label="Back to verification"
               tone="outline"
@@ -438,7 +452,9 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
                 setMethod(null);
                 setValue('');
                 setError('');
+                setMessage('');
                 setResultOk(false);
+                setOwnerPhase(false);
               }}
             />
           </View>

@@ -558,6 +558,23 @@ export function BusinessKycWizard({
                         Try again
                       </button>
                     ) : null}
+                    {resultOk &&
+                    ownerVerified(record?.ownerKycStatus) &&
+                    !verified(record?.kycStatus) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStep(1);
+                          setMethod(null);
+                          setValue('');
+                          clearOutcome();
+                          setOwnerPhase(false);
+                        }}
+                        className="w-full border-0 bg-[#215481] px-4 py-3.5 font-sans text-base text-white transition hover:bg-[#1a4367]"
+                      >
+                        Proceed
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => {
@@ -565,6 +582,7 @@ export function BusinessKycWizard({
                         setMethod(null);
                         setValue('');
                         clearOutcome();
+                        setOwnerPhase(false);
                       }}
                       className="w-full border border-[#ddd] bg-white px-4 py-3.5 font-sans text-base text-[#1a1a1a]"
                     >
