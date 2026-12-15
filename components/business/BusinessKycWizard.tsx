@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { MerchantAuthPage, MerchantAuthMain } from '@/components/business/MerchantAuthShell';
 import {
   BUSINESS_ENTITY_TYPES,
+  businessEntityTypeLabel,
   businessVerifyPath,
   businessVerifyPathHint,
   normalizeBusinessEntityType,
@@ -26,6 +27,7 @@ export type KybView = {
   gstStatus: string | null;
   cinNumber?: string | null;
   entityType?: string | null;
+  verifyPath?: BusinessVerifyPath | null;
   ownerKycStatus?: string | null;
   ownerKycName?: string | null;
 };
@@ -69,7 +71,7 @@ function ownerVerified(status: string | null | undefined) {
 }
 
 type SubmitResult =
-  | ({ success: true; message: string } & KybView)
+  | ({ success: true; message: string; verifyPath?: BusinessVerifyPath | null } & KybView)
   | { success: false; error: string; code?: undefined };
 
 type DigilockerStartResult =
@@ -147,11 +149,38 @@ export function BusinessKycWizard({
     normalizeBusinessEntityType(initialRecord?.entityType),
   );
 
-  const path = businessVerifyPath(record?.entityType);
+  useEffect(() => {
+    if (!initialRecord) return;
+    setRecord((prev) => {
+      const withPath = {
+        ...initialRecord,
+        verifyPath:
+          initialRecord.verifyPath ?? businessVerifyPath(initialRecord.entityType),
+      };
+      if (!prev) return withPath;
+      // Prefer live wizard state after DigiLocker/submit; only backfill gaps from page load.
+      return {
+        ...withPath,
+        ...prev,
+        entityType: prev.entityType ?? withPath.entityType,
+        verifyPath:
+          prev.verifyPath ??
+          withPath.verifyPath ??
+          businessVerifyPath(prev.entityType ?? withPath.entityType),
+        ownerKycStatus: prev.ownerKycStatus ?? withPath.ownerKycStatus,
+        ownerKycName: prev.ownerKycName ?? withPath.ownerKycName,
+      };
+    });
+    setPickedEntityType((prev) => prev || normalizeBusinessEntityType(initialRecord.entityType));
+  }, [initialRecord]);
+
+  const path: BusinessVerifyPath =
+    record?.verifyPath || businessVerifyPath(record?.entityType);
   const checks = useMemo(() => methodsForPath(path), [path]);
   const selected = method ? CHECK_META[method] : null;
   const isOwnerOk = ownerVerified(record?.ownerKycStatus);
   const hasEntityType = Boolean(normalizeBusinessEntityType(record?.entityType));
+  const entityTypeLabel = businessEntityTypeLabel(record?.entityType);
 
   useEffect(() => {
     if (!autoCompleteOwner || !canSubmit || isOwnerOk || !hasEntityType) return;
@@ -199,6 +228,7 @@ export function BusinessKycWizard({
       setError(result.error);
       return;
     }
+    const entityType = result.entityType ?? pickedEntityType;
     setRecord({
       kycStatus: result.kycStatus,
       kycMethod: result.kycMethod,
@@ -208,7 +238,8 @@ export function BusinessKycWizard({
       gstin: result.gstin,
       gstStatus: result.gstStatus,
       cinNumber: result.cinNumber,
-      entityType: result.entityType ?? pickedEntityType,
+      entityType,
+      verifyPath: result.verifyPath ?? businessVerifyPath(entityType),
       ownerKycStatus: result.ownerKycStatus,
       ownerKycName: result.ownerKycName,
     });
@@ -222,6 +253,7 @@ export function BusinessKycWizard({
       setStep(3);
       return;
     }
+    const entityType = result.entityType ?? record?.entityType ?? null;
     setRecord({
       kycStatus: result.kycStatus,
       kycMethod: result.kycMethod,
@@ -231,7 +263,8 @@ export function BusinessKycWizard({
       gstin: result.gstin,
       gstStatus: result.gstStatus,
       cinNumber: result.cinNumber,
-      entityType: result.entityType ?? record?.entityType,
+      entityType,
+      verifyPath: result.verifyPath ?? businessVerifyPath(entityType),
       ownerKycStatus: result.ownerKycStatus,
       ownerKycName: result.ownerKycName,
     });
@@ -407,7 +440,9 @@ export function BusinessKycWizard({
                         Continue verification
                       </p>
                       <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
-                        {businessVerifyPathHint(record?.entityType)}
+                        Business type:{' '}
+                        <span className="text-[#1a1a1a]">{entityTypeLabel}</span>
+                        . {businessVerifyPathHint(record?.entityType)}
                       </p>
                       <div className="mt-5 space-y-2.5 lg:mt-8 lg:space-y-3">
                         {path === 'manual_only' ? (
@@ -415,6 +450,12 @@ export function BusinessKycWizard({
                             This business type needs a FinderB review for the public tick. Owner
                             verification is complete — contact support, or an admin can mark the
                             business verified after a check. You may still save a GSTIN below.
+                          </p>
+                        ) : null}
+                        {path === 'proprietor_id' ? (
+                          <p className="rounded-xl border border-[#e8eef4] bg-[#f7fafc] px-4 py-3 font-sans text-sm leading-relaxed text-[#1a1a1a]">
+                            For sole proprietorship, verify with <strong>PAN</strong> or{' '}
+                            <strong>Udyam</strong>. GSTIN is optional.
                           </p>
                         ) : null}
                         {checks.map((id) => {

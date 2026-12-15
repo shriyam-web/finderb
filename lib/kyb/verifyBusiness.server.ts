@@ -609,11 +609,15 @@ export async function completeOwnerDigilocker(businessId: string): Promise<KybRe
       };
     }
 
-    const nextStatus =
-      verifiedStatus(row.kycStatus)
-        ? row.kycStatus
-        : path === 'manual_only'
-          ? 'owner_verified'
+    // After a failed/revoked business check, DigiLocker success should reopen the
+    // business-ID steps (PAN / Udyam / CIN) instead of leaving status stuck.
+    const prior = (row.kycStatus || '').toLowerCase();
+    const nextStatus = verifiedStatus(row.kycStatus)
+      ? row.kycStatus
+      : path === 'manual_only'
+        ? 'owner_verified'
+        : prior === 'revoked' || prior === 'rejected'
+          ? 'pending'
           : row.kycStatus || 'pending';
 
     const saved = await saveRow(businessId, {

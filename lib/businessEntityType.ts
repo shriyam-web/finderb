@@ -1,28 +1,28 @@
 export const BUSINESS_ENTITY_TYPES = [
   {
     id: 'proprietorship',
-    label: 'Sole proprietorship / Individual',
-    hint: 'Business runs in the owner’s personal name.',
+    label: 'Sole proprietorship',
+    hint: 'One owner — business runs in your personal name. Next step: PAN or Udyam.',
   },
   {
     id: 'partnership',
-    label: 'Partnership firm',
-    hint: 'Registered partnership with partners.',
+    label: 'Partnership',
+    hint: 'Two or more partners (not a sole proprietorship). Public tick needs FinderB review.',
   },
   {
     id: 'llp',
     label: 'LLP',
-    hint: 'Limited Liability Partnership.',
+    hint: 'Limited Liability Partnership. Public tick needs FinderB review.',
   },
   {
     id: 'company',
     label: 'Private / Public limited company',
-    hint: 'Incorporated company with a company PAN.',
+    hint: 'Incorporated company. Next step: CIN.',
   },
   {
     id: 'other',
     label: 'Other',
-    hint: 'Trust, society, HUF, or another structure.',
+    hint: 'Trust, society, HUF, or another structure. Public tick needs FinderB review.',
   },
 ] as const;
 

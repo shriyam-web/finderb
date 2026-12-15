@@ -13,11 +13,13 @@ import {
   BusinessKycWizard,
   type KybView,
 } from '@/components/business/BusinessKycWizard';
+import { businessVerifyPath } from '@/lib/businessEntityType';
 
 function mapKybResult(result: Awaited<ReturnType<typeof submitBusinessKyb>>) {
   if (!result.success) {
     return { success: false as const, error: result.error };
   }
+  const entityType = result.entityType ?? null;
   return {
     success: true as const,
     message: result.message,
@@ -29,13 +31,15 @@ function mapKybResult(result: Awaited<ReturnType<typeof submitBusinessKyb>>) {
     gstin: result.gstin,
     gstStatus: result.gstStatus,
     cinNumber: result.cinNumber,
-    entityType: result.entityType,
+    entityType,
+    verifyPath: result.verifyPath ?? businessVerifyPath(entityType),
     ownerKycStatus: result.ownerKycStatus,
     ownerKycName: result.ownerKycName,
   };
 }
 
 function mapOwnedToView(business: Record<string, unknown>): KybView {
+  const entityType = (business.entityType as string) || null;
   return {
     kycStatus: String(business.kycStatus || 'pending'),
     kycMethod: (business.kycMethod as string) || null,
@@ -45,7 +49,8 @@ function mapOwnedToView(business: Record<string, unknown>): KybView {
     gstin: (business.gstin as string) || null,
     gstStatus: (business.gstStatus as string) || null,
     cinNumber: (business.cinNumber as string) || null,
-    entityType: (business.entityType as string) || null,
+    entityType,
+    verifyPath: businessVerifyPath(entityType),
     ownerKycStatus: (business.ownerKycStatus as string) || null,
     ownerKycName: (business.ownerKycName as string) || null,
   };

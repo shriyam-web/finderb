@@ -6,6 +6,7 @@ import { useMerchantConsole } from '../../context/MerchantConsoleContext';
 import { isFailure, type ConsoleOverview } from '../../lib/merchantConsoleApi';
 import {
   BUSINESS_ENTITY_TYPES,
+  businessEntityTypeLabel,
   businessVerifyPath,
   businessVerifyPathHint,
   normalizeBusinessEntityType,
@@ -168,7 +169,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       gstin: ok.gstin,
       gstStatus: ok.gstStatus,
       cinNumber: ok.cinNumber || null,
-      entityType: ok.entityType || record.entityType,
+      entityType: ok.entityType ?? record.entityType,
       ownerKycStatus: ok.ownerKycStatus || null,
       ownerKycName: ok.ownerKycName || null,
     });
@@ -344,12 +345,20 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
           ) : (
             <>
               <Text style={styles.stepTitle}>Continue verification</Text>
-              <Text style={styles.hint}>{businessVerifyPathHint(record.entityType)}</Text>
+              <Text style={styles.hint}>
+                Business type: {businessEntityTypeLabel(record.entityType)}.{' '}
+                {businessVerifyPathHint(record.entityType)}
+              </Text>
               <View style={styles.gap}>
                 {path === 'manual_only' ? (
                   <Text style={styles.warn}>
                     This business type needs a FinderB review for the public tick. Contact support,
                     or an admin can mark verified after a check. You can still save a GSTIN.
+                  </Text>
+                ) : null}
+                {path === 'proprietor_id' ? (
+                  <Text style={styles.hint}>
+                    For sole proprietorship, verify with PAN or Udyam. GSTIN is optional.
                   </Text>
                 ) : null}
                 {checks.map((id) => (
