@@ -1046,6 +1046,17 @@ async function gateConsoleAction(businessId: string, action: unknown) {
 export async function runConsoleAction(userId: string, businessId: string, body: ConsoleRequest) {
   const blocked = await gateConsoleAction(businessId, body.action);
   if (blocked) return blocked;
+  const kybActions = new Set([
+    'setEntityTypeForKyc',
+    'startOwnerDigilocker',
+    'completeOwnerDigilocker',
+    'verifyKyb',
+  ]);
+  if (kybActions.has(String(body.action || ''))) {
+    const { enforceRateLimit } = await import('@/lib/security/enforceRateLimit.server');
+    const limit = await enforceRateLimit('kyb', `${userId}:${businessId}`);
+    if (!limit.ok) return fail(limit.error);
+  }
   switch (body.action) {
     case 'overview':
       return overview(businessId);
@@ -1206,6 +1217,10 @@ export async function runConsoleAction(userId: string, businessId: string, body:
         businessId,
         Boolean(body.enabled),
       );
+    case 'setEntityTypeForKyc': {
+      const { setEntityTypeForKyc } = await import('@/lib/kyb/verifyBusiness.server');
+      return setEntityTypeForKyc(businessId, String(body.entityType || ''));
+    }
     case 'startOwnerDigilocker': {
       const { startOwnerDigilocker } = await import('@/lib/kyb/verifyBusiness.server');
       return startOwnerDigilocker(businessId);
@@ -1220,30 +1235,6 @@ export async function runConsoleAction(userId: string, businessId: string, body:
         return fail('Choose PAN, Udyam, GSTIN, or CIN.');
       }
       return verifyBusinessKyb(businessId, method, String(body.value || ''));
-    }
-    case 'applyKybName': {
-      const method = body.method;
-      if (
-        method !== 'pan' &&
-        method !== 'udyam' &&
-        method !== 'gstin' &&
-        method !== 'cin' &&
-        method !== 'owner'
-      ) {
-        return fail('Choose a valid verification method.');
-      }
-      const applyField = body.applyField;
-      if (applyField !== 'owner_name' && applyField !== 'businessName') {
-        return fail('Invalid apply field.');
-      }
-      const { applyKybRegisteredNameAndVerify } = await import('@/lib/kyb/verifyBusiness.server');
-      return applyKybRegisteredNameAndVerify(
-        businessId,
-        method,
-        String(body.value || ''),
-        String(body.registeredName || ''),
-        applyField,
-      );
     }
     case 'respondOwnership':
       return recordOwnerOwnershipDecision({

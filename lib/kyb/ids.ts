@@ -1,3 +1,5 @@
+import { createHash } from 'crypto';
+
 const NAME_STOP_WORDS = new Set([
   'pvt',
   'private',
@@ -22,6 +24,15 @@ export function normalizePan(value: string): string | null {
 
 export function maskPan(pan: string): string {
   return `XXXXX${pan.slice(5, 9)}X`;
+}
+
+/** One-way fingerprint for duplicate PAN checks — never store the raw PAN. */
+export function hashPan(pan: string): string {
+  const pepper =
+    process.env.KYB_PAN_PEPPER?.trim() ||
+    process.env.CASHFREE_SECURE_ID_CLIENT_SECRET?.trim() ||
+    'finderb-kyb-pan';
+  return createHash('sha256').update(`${pepper}:${pan.toUpperCase()}`).digest('hex');
 }
 
 export function normalizeUdyam(value: string): string | null {
@@ -87,7 +98,14 @@ export function businessNamesMatch(leftRaw: string, rightRaw: string): boolean {
   const right = normalizeBusinessName(rightRaw);
   if (!left || !right) return false;
   if (left === right) return true;
-  if (left.length >= 4 && right.length >= 4 && (left.includes(right) || right.includes(left))) {
+
+  // Substring only when the shorter name is a substantial part of the longer one.
+  const [shorter, longer] = left.length <= right.length ? [left, right] : [right, left];
+  if (
+    shorter.length >= 6 &&
+    longer.includes(shorter) &&
+    shorter.length / longer.length >= 0.7
+  ) {
     return true;
   }
 
@@ -96,8 +114,24 @@ export function businessNamesMatch(leftRaw: string, rightRaw: string): boolean {
   if (!leftTokens.length || !rightTokens.length) return false;
   const rightSet = new Set(rightTokens);
   const hits = leftTokens.filter((token) => rightSet.has(token)).length;
-  const coverage = hits / Math.max(leftTokens.length, rightTokens.length);
-  return hits >= 1 && coverage >= 0.6;
+  const maxLen = Math.max(leftTokens.length, rightTokens.length);
+  const coverage = hits / maxLen;
+  const minHits = maxLen >= 3 ? 2 : 1;
+  return hits >= minHits && coverage >= 0.75;
+}
+
+/** Accept Cashfree PAN name-match results that are strong enough for auto-tick. */
+export function panNameMatchAccepted(result: {
+  name_match_result?: string | null;
+  name_match_score?: string | number | null;
+}): boolean {
+  const label = String(result.name_match_result || '').toUpperCase();
+  if (label === 'DIRECT_MATCH' || label === 'GOOD_PARTIAL_MATCH') return true;
+  if (label === 'NO_MATCH' || label === 'POOR_PARTIAL_MATCH') return false;
+  const score = Number(result.name_match_score);
+  if (Number.isFinite(score)) return score >= 0.75;
+  // Older responses without score — fall back to caller’s string name match only.
+  return true;
 }
 
 export function anyNameMatches(registered: string, candidates: Array<string | null | undefined>): boolean {

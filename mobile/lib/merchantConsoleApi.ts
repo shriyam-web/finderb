@@ -294,9 +294,6 @@ export type ConsoleFailure = {
   success: false;
   error: string;
   code?: string;
-  registeredName?: string;
-  applyField?: 'owner_name' | 'businessName';
-  applyLabel?: string;
 };
 export type ConsoleResult<T> = T | ConsoleFailure;
 

@@ -17,7 +17,7 @@ export default function KycPreviewPage() {
         udyamNumber: null,
         gstin: null,
         gstStatus: null,
-        entityType: 'proprietorship',
+        entityType: null,
         ownerKycStatus: null,
         ownerKycName: null,
       }}
@@ -34,7 +34,8 @@ export default function KycPreviewPage() {
         await new Promise((resolve) => setTimeout(resolve, 400));
         return {
           success: true,
-          message: 'Owner verified as SATYAM KUMAR. Continue with the next step on screen.',
+          message:
+            'Name from Aadhaar: SATYAM KUMAR. This matches the owner details on this account. Continue with the next step on screen.',
           kycStatus: 'pending',
           kycMethod: null,
           kycLegalName: null,
@@ -79,6 +80,23 @@ export default function KycPreviewPage() {
           entityType: 'proprietorship',
           ownerKycStatus: 'verified',
           ownerKycName: 'SATYAM KUMAR',
+        };
+      }}
+      onSetEntityType={async (entityType) => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return {
+          success: true,
+          message: 'Business type saved. Continue verification.',
+          kycStatus: 'pending',
+          kycMethod: null,
+          kycLegalName: null,
+          panMasked: null,
+          udyamNumber: null,
+          gstin: null,
+          gstStatus: null,
+          entityType,
+          ownerKycStatus: null,
+          ownerKycName: null,
         };
       }}
     />

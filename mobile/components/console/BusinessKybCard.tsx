@@ -5,8 +5,11 @@ import { useConsoleColors } from '../../constants/consoleColors';
 import { useMerchantConsole } from '../../context/MerchantConsoleContext';
 import { isFailure, type ConsoleOverview } from '../../lib/merchantConsoleApi';
 import {
+  BUSINESS_ENTITY_TYPES,
   businessVerifyPath,
   businessVerifyPathHint,
+  normalizeBusinessEntityType,
+  type BusinessEntityTypeId,
   type BusinessVerifyPath,
 } from '../../lib/businessEntityType';
 import { Btn, Field, Panel, Tag, createConsoleStyles } from './kit';
@@ -74,15 +77,6 @@ type KybOk = {
   message: string;
 };
 
-type KybMismatch = {
-  success: false;
-  code: 'NAME_MISMATCH';
-  error: string;
-  registeredName: string;
-  applyField: 'owner_name' | 'businessName';
-  applyLabel: string;
-};
-
 export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   const styles = useStyles();
   const c = useConsoleColors();
@@ -94,11 +88,13 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(o.kycMessage || '');
   const [error, setError] = useState('');
-  const [mismatch, setMismatch] = useState<KybMismatch | null>(null);
   const [resultOk, setResultOk] = useState(false);
   const [ownerPhase, setOwnerPhase] = useState(false);
   const waitingDigilocker = useRef(false);
   const [confirmingOwner, setConfirmingOwner] = useState(false);
+  const [pickedEntityType, setPickedEntityType] = useState<BusinessEntityTypeId | null>(
+    normalizeBusinessEntityType(o.business.entityType),
+  );
   const [record, setRecord] = useState({
     kycStatus: o.business.kycStatus,
     kycMethod: o.business.kycMethod || null,
@@ -118,6 +114,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   const selected = method ? CHECK_META[method] : null;
   const isVerified = verified(record.kycStatus);
   const isOwnerVerified = ownerOk(record.ownerKycStatus);
+  const hasEntityType = Boolean(normalizeBusinessEntityType(record.entityType));
 
   useEffect(() => {
     setRecord({
@@ -134,6 +131,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       ownerKycName: o.business.ownerKycName || null,
     });
     if (o.kycMessage) setMessage(o.kycMessage);
+    setPickedEntityType(normalizeBusinessEntityType(o.business.entityType));
   }, [
     o.business.kycStatus,
     o.business.kycMethod,
@@ -150,24 +148,17 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   ]);
 
   const handleResult = (
-    result: KybOk | KybMismatch | { success: false; error: string; code?: string },
+    result: KybOk | { success: false; error: string; code?: string },
     fromOwner = false,
   ) => {
     setOwnerPhase(fromOwner);
     if (isFailure(result) || result.success === false) {
-      if ((result as KybMismatch).code === 'NAME_MISMATCH') {
-        setMismatch(result as KybMismatch);
-        setError((result as KybMismatch).error);
-      } else {
-        setMismatch(null);
-        setError((result as { error: string }).error || 'Verification failed.');
-      }
+      setError((result as { error: string }).error || 'Verification failed.');
       setResultOk(false);
       setStep(3);
       return;
     }
     const ok = result as KybOk;
-    setMismatch(null);
     setRecord({
       kycStatus: ok.kycStatus,
       kycMethod: ok.kycMethod,
@@ -193,27 +184,25 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
     setBusy(true);
     setConfirmingOwner(true);
     setError('');
-    let result: KybOk | KybMismatch | { success: false; error: string; code?: string } = {
+    let result: KybOk | { success: false; error: string; code?: string } = {
       success: false,
       error: 'DigiLocker is still pending.',
     };
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       result = (await run<KybOk>('completeOwnerDigilocker', {})) as
         | KybOk
-        | KybMismatch
         | { success: false; error: string; code?: string };
       if (!isFailure(result) && (result as KybOk).success) break;
-      if ((result as KybMismatch).code === 'NAME_MISMATCH') break;
       const pending = /pending|still preparing|wait a few seconds/i.test(
         (result as { error?: string }).error || '',
       );
-      if (!pending || attempt === 4) break;
+      if (!pending || attempt === 2) break;
       await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
     }
     waitingDigilocker.current = false;
     setConfirmingOwner(false);
     setBusy(false);
-    handleResult(result as KybOk | KybMismatch | { success: false; error: string }, true);
+    handleResult(result as KybOk | { success: false; error: string }, true);
     if (!isFailure(result) && (result as KybOk).success) await refresh();
   };
 
@@ -228,7 +217,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   }, [busy, isOwner]);
 
   const startOwner = async () => {
-    if (!isOwner || busy) return;
+    if (!isOwner || busy || !hasEntityType) return;
     setBusy(true);
     setError('');
     const result = await run<{ success: true; url: string; message: string }>('startOwnerDigilocker', {});
@@ -248,27 +237,34 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
     }
   };
 
+  const saveEntityType = async () => {
+    if (!isOwner || busy || !pickedEntityType) return;
+    setBusy(true);
+    setError('');
+    const result = await run<KybOk>('setEntityTypeForKyc', { entityType: pickedEntityType });
+    setBusy(false);
+    if (isFailure(result) || !result.success) {
+      setError((result as { error?: string }).error || 'Could not save business type.');
+      return;
+    }
+    const ok = result as KybOk;
+    setRecord((prev) => ({
+      ...prev,
+      entityType: ok.entityType || pickedEntityType,
+      kycStatus: ok.kycStatus || prev.kycStatus,
+      ownerKycStatus: ok.ownerKycStatus || prev.ownerKycStatus,
+      ownerKycName: ok.ownerKycName || prev.ownerKycName,
+    }));
+    await refresh();
+  };
+
   const submit = async () => {
     if (!isOwner || !method || busy || !value.trim()) return;
     setBusy(true);
     setError('');
     const result = await run<KybOk>('verifyKyb', { method, value: value.trim() });
     setBusy(false);
-    handleResult(result as KybOk | KybMismatch | { success: false; error: string }, false);
-    if (!isFailure(result) && (result as KybOk).success) await refresh();
-  };
-
-  const applyName = async () => {
-    if (!mismatch || busy) return;
-    setBusy(true);
-    const result = await run<KybOk>('applyKybName', {
-      method: ownerPhase ? 'owner' : method,
-      value: value.trim(),
-      registeredName: mismatch.registeredName,
-      applyField: mismatch.applyField,
-    });
-    setBusy(false);
-    handleResult(result as KybOk | KybMismatch | { success: false; error: string }, ownerPhase);
+    handleResult(result as KybOk | { success: false; error: string }, false);
     if (!isFailure(result) && (result as KybOk).success) await refresh();
   };
 
@@ -279,11 +275,13 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
           label={
             isVerified
               ? 'Verified'
-              : !isOwnerVerified
-                ? 'Step 1'
-                : step === 1
-                  ? 'Continue'
-                  : `Step ${step}`
+              : !hasEntityType
+                ? 'Business type'
+                : !isOwnerVerified
+                  ? 'Step 1'
+                  : step === 1
+                    ? 'Continue'
+                    : `Step ${step}`
           }
           tone={isVerified ? 'good' : 'warn'}
         />
@@ -295,57 +293,82 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
 
       {step === 1 ? (
         <View style={styles.stepBlock}>
-          {!isOwnerVerified ? (
+          {!hasEntityType ? (
+            <>
+              <Text style={styles.stepTitle}>Select business type</Text>
+              <Text style={styles.hint}>
+                Choose how this business is registered. This decides the next verification steps. You
+                cannot change this later from here — pick carefully.
+              </Text>
+              <View style={styles.gap}>
+                {BUSINESS_ENTITY_TYPES.map((type) => {
+                  const selectedType = pickedEntityType === type.id;
+                  return (
+                    <Pressable
+                      key={type.id}
+                      onPress={() => setPickedEntityType(type.id)}
+                      style={[styles.methodRow, selectedType ? styles.entitySelected : null]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.methodLabel}>{type.label}</Text>
+                        <Text style={styles.meta}>{type.hint}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                <Btn
+                  label={busy ? 'Saving…' : 'Continue'}
+                  onPress={() => void saveEntityType()}
+                  disabled={!isOwner || busy || !pickedEntityType}
+                />
+              </View>
+            </>
+          ) : !isOwnerVerified ? (
             <>
               <Text style={styles.stepTitle}>Step 1 — Verify the owner</Text>
               <Text style={styles.hint}>Confirm the owner’s identity to continue.</Text>
+              <View style={styles.gap}>
+                <Btn
+                  label={
+                    confirmingOwner
+                      ? 'Confirming DigiLocker…'
+                      : busy
+                        ? 'Opening DigiLocker…'
+                        : 'Continue with DigiLocker'
+                  }
+                  onPress={() => void startOwner()}
+                  disabled={!isOwner || busy}
+                />
+              </View>
             </>
           ) : (
             <>
               <Text style={styles.stepTitle}>Continue verification</Text>
               <Text style={styles.hint}>{businessVerifyPathHint(record.entityType)}</Text>
+              <View style={styles.gap}>
+                {path === 'manual_only' ? (
+                  <Text style={styles.warn}>
+                    This business type needs a FinderB review for the public tick. Contact support,
+                    or an admin can mark verified after a check. You can still save a GSTIN.
+                  </Text>
+                ) : null}
+                {checks.map((id) => (
+                  <Pressable
+                    key={id}
+                    onPress={() => {
+                      setMethod(id);
+                      setValue('');
+                      setError('');
+                      setStep(2);
+                    }}
+                    style={styles.methodRow}
+                  >
+                    <Text style={styles.methodLabel}>{CHECK_META[id].label}</Text>
+                    <Text style={styles.chevron}>→</Text>
+                  </Pressable>
+                ))}
+              </View>
             </>
-          )}
-
-          {!isOwnerVerified ? (
-            <View style={styles.gap}>
-              <Btn
-                label={
-                  confirmingOwner
-                    ? 'Confirming DigiLocker…'
-                    : busy
-                      ? 'Opening DigiLocker…'
-                      : 'Continue with DigiLocker'
-                }
-                onPress={() => void startOwner()}
-                disabled={!isOwner || busy}
-              />
-            </View>
-          ) : (
-            <View style={styles.gap}>
-              {path === 'manual_only' ? (
-                <Text style={styles.warn}>
-                  Partnerships and LLPs cannot get an automatic public tick. Contact support, or an
-                  admin can mark verified after a check. You can still save a GSTIN.
-                </Text>
-              ) : null}
-              {checks.map((id) => (
-                <Pressable
-                  key={id}
-                  onPress={() => {
-                    setMethod(id);
-                    setValue('');
-                    setError('');
-                    setMismatch(null);
-                    setStep(2);
-                  }}
-                  style={styles.methodRow}
-                >
-                  <Text style={styles.methodLabel}>{CHECK_META[id].label}</Text>
-                  <Text style={styles.chevron}>→</Text>
-                </Pressable>
-              ))}
-            </View>
           )}
         </View>
       ) : null}
@@ -372,17 +395,18 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       {step === 3 ? (
         <View style={styles.stepBlock}>
           <Text style={styles.stepTitle}>
-            {resultOk ? 'Done' : mismatch ? 'Name mismatch' : 'Could not verify'}
+            {resultOk && verified(record.kycStatus)
+              ? 'Verified'
+              : resultOk &&
+                  /^(pending_review|owner_verified|submitted)$/i.test(record.kycStatus || '')
+                ? 'Under review'
+                : resultOk
+                  ? 'Saved'
+                  : 'Could not verify'}
           </Text>
           <Text style={[styles.hint, !resultOk ? { color: c.danger } : null]}>
             {resultOk ? message || 'Saved.' : error || 'Please try again.'}
           </Text>
-          {mismatch ? (
-            <View style={styles.mismatchBox}>
-              <Text style={styles.meta}>Name on record</Text>
-              <Text style={styles.methodLabel}>{mismatch.registeredName}</Text>
-            </View>
-          ) : null}
           {resultOk ? (
             <View style={styles.gap}>
               <Text style={styles.meta}>Owner: {record.ownerKycName || record.ownerKycStatus || '—'}</Text>
@@ -396,37 +420,27 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
             </View>
           ) : null}
           <View style={styles.gap}>
-            {mismatch ? (
-              <>
-                <Btn
-                  label={busy ? 'Applying…' : mismatch.applyLabel}
-                  onPress={() => void applyName()}
-                  disabled={busy}
-                />
-                <Btn
-                  label="Cancel"
-                  tone="outline"
-                  onPress={() => {
-                    setStep(ownerPhase ? 1 : 2);
-                    setMismatch(null);
-                    setError('');
-                  }}
-                />
-              </>
-            ) : (
+            {!resultOk ? (
               <Btn
-                label="Back to verification"
-                tone="outline"
+                label="Try again"
                 onPress={() => {
-                  setStep(1);
-                  setMethod(null);
-                  setValue('');
-                  setMismatch(null);
+                  setStep(ownerPhase || !method ? 1 : 2);
                   setError('');
                   setResultOk(false);
                 }}
               />
-            )}
+            ) : null}
+            <Btn
+              label="Back to verification"
+              tone="outline"
+              onPress={() => {
+                setStep(1);
+                setMethod(null);
+                setValue('');
+                setError('');
+                setResultOk(false);
+              }}
+            />
           </View>
         </View>
       ) : null}
@@ -463,6 +477,10 @@ function useStyles() {
       borderColor: c.border,
       backgroundColor: c.card,
     },
+    entitySelected: {
+      borderColor: '#215481',
+      backgroundColor: 'rgba(33, 84, 129, 0.08)',
+    },
     methodLabel: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
     chevron: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
     warn: {
@@ -470,14 +488,6 @@ function useStyles() {
       fontSize: 13,
       lineHeight: 18,
       color: c.ink,
-      padding: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: '#f0d5c8',
-      backgroundColor: '#fff8f5',
-    },
-    mismatchBox: {
-      gap: 4,
       padding: 12,
       borderRadius: 12,
       borderWidth: 1,

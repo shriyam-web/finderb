@@ -4,8 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getOwnedBusiness } from '@/app/actions/business';
 import {
-  applyKybNameAndSubmit,
   completeBusinessOwnerDigilocker,
+  setBusinessEntityTypeForKyc,
   startBusinessOwnerDigilocker,
   submitBusinessKyb,
 } from '@/app/actions/businessKyb';
@@ -16,16 +16,6 @@ import {
 
 function mapKybResult(result: Awaited<ReturnType<typeof submitBusinessKyb>>) {
   if (!result.success) {
-    if (result.code === 'NAME_MISMATCH') {
-      return {
-        success: false as const,
-        code: 'NAME_MISMATCH' as const,
-        error: result.error,
-        registeredName: result.registeredName,
-        applyField: result.applyField,
-        applyLabel: result.applyLabel,
-      };
-    }
     return { success: false as const, error: result.error };
   }
   return {
@@ -114,11 +104,9 @@ function KYCPageInner({ businessIdParam }: { businessIdParam: Promise<{ id: stri
         if (!businessId) return { success: false, error: 'Business not loaded.' };
         return mapKybResult(await submitBusinessKyb(businessId, method, value));
       }}
-      onApplyName={async (method, value, registeredName, applyField) => {
+      onSetEntityType={async (entityType) => {
         if (!businessId) return { success: false, error: 'Business not loaded.' };
-        return mapKybResult(
-          await applyKybNameAndSubmit(businessId, method, value, registeredName, applyField),
-        );
+        return mapKybResult(await setBusinessEntityTypeForKyc(businessId, entityType));
       }}
     />
   );

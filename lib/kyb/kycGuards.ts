@@ -83,25 +83,29 @@ const FAMOUS_BRAND_TOKENS = [
 export type KycHoldReason =
   | 'brand_name'
   | 'duplicate_id'
-  | 'gst_city_mismatch';
+  | 'gst_city_mismatch'
+  | 'duplicate_check_unavailable';
 
 export function detectFamousBrandName(...names: Array<string | null | undefined>): string | null {
   for (const raw of names) {
     const normalized = normalizeBusinessName(raw || '');
     if (!normalized) continue;
+    const tokens = new Set(normalized.split(' ').filter(Boolean));
     const compact = normalized.replace(/\s+/g, '');
     for (const brand of FAMOUS_BRAND_TOKENS) {
       const brandNorm = brand.replace(/\s+/g, '');
+      const brandTokens = brand.split(/\s+/).filter(Boolean);
+      // Exact / whole-token match only — avoid "max" matching random words via prefix.
+      if (normalized === brand || compact === brandNorm) return brand;
+      if (brandTokens.length === 1 && tokens.has(brandTokens[0])) return brand;
       if (
-        normalized === brand ||
-        normalized.startsWith(`${brand} `) ||
-        normalized.endsWith(` ${brand}`) ||
-        normalized.includes(` ${brand} `) ||
-        compact === brandNorm ||
-        compact.startsWith(brandNorm)
+        brandTokens.length > 1 &&
+        brandTokens.every((token) => tokens.has(token) || compact.includes(token.replace(/\s+/g, '')))
       ) {
         return brand;
       }
+      if (normalized.startsWith(`${brand} `) || normalized.endsWith(` ${brand}`)) return brand;
+      if (normalized.includes(` ${brand} `)) return brand;
     }
   }
   return null;
@@ -125,42 +129,44 @@ export function gstCityMatchesListing(input: {
   gstAddress?: string | null;
 }): boolean {
   const listingCity = normalizePlace(input.listingCity || '');
-  if (!listingCity) return true; // no listing city to compare — don't block
+  // Nothing to compare against — don't block on missing listing city alone.
+  if (!listingCity) return true;
 
   const haystack = normalizePlace(
     [input.gstCity, input.gstDistrict, input.gstState, input.gstAddress].filter(Boolean).join(' '),
   );
-  if (!haystack) return true; // GST didn't return place data
+  // GST returned no place data — can't prove mismatch.
+  if (!haystack) return true;
 
-  if (haystack.includes(listingCity) || listingCity.includes(haystack.split(' ')[0] || '')) {
-    return true;
-  }
+  if (haystack.includes(listingCity)) return true;
 
   const listingTokens = listingCity.split(' ').filter((t) => t.length > 2);
   const hits = listingTokens.filter((token) => haystack.includes(token)).length;
-  if (listingTokens.length && hits / listingTokens.length >= 0.6) return true;
+  if (listingTokens.length && hits / listingTokens.length >= 0.8) return true;
 
-  const listingState = normalizePlace(input.listingState || '');
-  if (listingState && input.gstState) {
-    const gstState = normalizePlace(input.gstState);
-    // State alone is not enough if city clearly differs — already failed above.
-    void gstState;
-  }
   return false;
 }
 
+export type DuplicateIdCheck =
+  | { status: 'ok'; hit: { field: string; otherBusinessId: string } | null }
+  | { status: 'unavailable' };
+
 export async function findDuplicateVerifiedId(input: {
   businessId: string;
+  panHash?: string | null;
   panMasked?: string | null;
   gstin?: string | null;
   cinNumber?: string | null;
   udyamNumber?: string | null;
-}): Promise<{ field: string; otherBusinessId: string } | null> {
+}): Promise<DuplicateIdCheck> {
   const supabase = createServiceClient();
-  if (!supabase) return null;
+  if (!supabase) return { status: 'unavailable' };
 
   const checks: Array<{ field: string; column: string; value: string }> = [];
-  if (input.panMasked) checks.push({ field: 'PAN', column: 'panMasked', value: input.panMasked });
+  if (input.panHash) checks.push({ field: 'PAN', column: 'panHash', value: input.panHash });
+  else if (input.panMasked) {
+    checks.push({ field: 'PAN', column: 'panMasked', value: input.panMasked });
+  }
   if (input.gstin) checks.push({ field: 'GSTIN', column: 'gstin', value: input.gstin.toUpperCase() });
   if (input.cinNumber) {
     checks.push({ field: 'CIN', column: 'cinNumber', value: input.cinNumber.toUpperCase() });
@@ -174,18 +180,19 @@ export async function findDuplicateVerifiedId(input: {
   }
 
   for (const check of checks) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('Business')
       .select('id')
       .eq(check.column, check.value)
       .in('kycStatus', ['verified', 'approved'])
       .neq('id', input.businessId)
       .limit(1);
+    if (error) return { status: 'unavailable' };
     if (data?.[0]?.id) {
-      return { field: check.field, otherBusinessId: data[0].id };
+      return { status: 'ok', hit: { field: check.field, otherBusinessId: data[0].id } };
     }
   }
-  return null;
+  return { status: 'ok', hit: null };
 }
 
 export function holdMessage(reason: KycHoldReason, detail?: string): string {
@@ -198,6 +205,9 @@ export function holdMessage(reason: KycHoldReason, detail?: string): string {
     return detail
       ? `This ${detail} is already used on another verified FinderB business. Auto-verification was held.`
       : 'This ID is already used on another verified FinderB business. Auto-verification was held.';
+  }
+  if (reason === 'duplicate_check_unavailable') {
+    return 'Could not confirm this ID is unique right now. FinderB held auto-verification for review.';
   }
   return 'The GSTIN registered address does not match this listing city. Auto-verification was held for review.';
 }

@@ -5,8 +5,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { MerchantAuthPage, MerchantAuthMain } from '@/components/business/MerchantAuthShell';
 import {
+  BUSINESS_ENTITY_TYPES,
   businessVerifyPath,
   businessVerifyPathHint,
+  normalizeBusinessEntityType,
+  type BusinessEntityTypeId,
   type BusinessVerifyPath,
 } from '@/lib/businessEntityType';
 
@@ -65,18 +68,8 @@ function ownerVerified(status: string | null | undefined) {
   return /^(verified)$/i.test(status || '');
 }
 
-type NameMismatch = {
-  success: false;
-  code: 'NAME_MISMATCH';
-  error: string;
-  registeredName: string;
-  applyField: 'owner_name' | 'businessName';
-  applyLabel: string;
-};
-
 type SubmitResult =
   | ({ success: true; message: string } & KybView)
-  | NameMismatch
   | { success: false; error: string; code?: undefined };
 
 type DigilockerStartResult =
@@ -92,12 +85,7 @@ type BusinessKycWizardProps = {
   onStartOwnerDigilocker: () => Promise<DigilockerStartResult>;
   onCompleteOwnerDigilocker: () => Promise<SubmitResult>;
   onSubmitCheck: (method: CheckKind, value: string) => Promise<SubmitResult>;
-  onApplyName?: (
-    method: CheckKind | 'owner',
-    value: string,
-    registeredName: string,
-    applyField: 'owner_name' | 'businessName',
-  ) => Promise<SubmitResult>;
+  onSetEntityType: (entityType: BusinessEntityTypeId) => Promise<SubmitResult>;
   onExit?: () => void;
 };
 
@@ -143,7 +131,7 @@ export function BusinessKycWizard({
   onStartOwnerDigilocker,
   onCompleteOwnerDigilocker,
   onSubmitCheck,
-  onApplyName,
+  onSetEntityType,
   onExit,
 }: BusinessKycWizardProps) {
   const [record, setRecord] = useState<KybView | null>(initialRecord);
@@ -154,16 +142,19 @@ export function BusinessKycWizard({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [resultOk, setResultOk] = useState(false);
-  const [mismatch, setMismatch] = useState<NameMismatch | null>(null);
   const [ownerPhase, setOwnerPhase] = useState(false);
+  const [pickedEntityType, setPickedEntityType] = useState<BusinessEntityTypeId | null>(
+    normalizeBusinessEntityType(initialRecord?.entityType),
+  );
 
   const path = businessVerifyPath(record?.entityType);
   const checks = useMemo(() => methodsForPath(path), [path]);
   const selected = method ? CHECK_META[method] : null;
   const isOwnerOk = ownerVerified(record?.ownerKycStatus);
+  const hasEntityType = Boolean(normalizeBusinessEntityType(record?.entityType));
 
   useEffect(() => {
-    if (!autoCompleteOwner || !canSubmit || isOwnerOk) return;
+    if (!autoCompleteOwner || !canSubmit || isOwnerOk || !hasEntityType) return;
     let cancelled = false;
     (async () => {
       setSubmitting(true);
@@ -173,12 +164,12 @@ export function BusinessKycWizard({
         error: 'DigiLocker is still pending. Finish the consent screen, then return here.',
       };
       // DigiLocker redirects back before Cashfree always finishes — retry a few times.
-      for (let attempt = 0; attempt < 5; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         result = await onCompleteOwnerDigilocker();
         if (cancelled) return;
-        if (result.success || result.code === 'NAME_MISMATCH') break;
+        if (result.success) break;
         const pending = /pending|still preparing|wait a few seconds/i.test(result.error || '');
-        if (!pending || attempt === 4) break;
+        if (!pending || attempt === 2) break;
         await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
       }
       if (cancelled) return;
@@ -190,30 +181,47 @@ export function BusinessKycWizard({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoCompleteOwner, canSubmit]);
+  }, [autoCompleteOwner, canSubmit, hasEntityType]);
 
   function clearOutcome() {
     setError('');
     setMessage('');
-    setMismatch(null);
     setResultOk(false);
+  }
+
+  async function onSaveEntityType() {
+    if (!pickedEntityType || submitting || !canSubmit) return;
+    setSubmitting(true);
+    clearOutcome();
+    const result = await onSetEntityType(pickedEntityType);
+    setSubmitting(false);
+    if (!result.success) {
+      setError(result.error);
+      return;
+    }
+    setRecord({
+      kycStatus: result.kycStatus,
+      kycMethod: result.kycMethod,
+      kycLegalName: result.kycLegalName,
+      panMasked: result.panMasked,
+      udyamNumber: result.udyamNumber,
+      gstin: result.gstin,
+      gstStatus: result.gstStatus,
+      cinNumber: result.cinNumber,
+      entityType: result.entityType ?? pickedEntityType,
+      ownerKycStatus: result.ownerKycStatus,
+      ownerKycName: result.ownerKycName,
+    });
   }
 
   function applyResult(result: SubmitResult, fromOwner = false) {
     setOwnerPhase(fromOwner);
     if (!result.success) {
-      if (result.code === 'NAME_MISMATCH') {
-        setMismatch(result);
-        setError(result.error);
-      } else {
-        setMismatch(null);
-        setError(result.error);
-      }
+      setError(result.error);
       setResultOk(false);
       setStep(3);
       return;
     }
-    setMismatch(null);
     setRecord({
       kycStatus: result.kycStatus,
       kycMethod: result.kycMethod,
@@ -233,6 +241,11 @@ export function BusinessKycWizard({
     setStep(3);
   }
 
+  const resultIsHold =
+    resultOk &&
+    /^(pending_review|owner_verified|submitted)$/i.test(record?.kycStatus || '');
+  const resultIsVerified = resultOk && verified(record?.kycStatus);
+
   function goMethod(next: CheckKind) {
     if (!isOwnerOk && next !== 'gstin') {
       setError('Verify the owner with DigiLocker first.');
@@ -251,11 +264,6 @@ export function BusinessKycWizard({
       return;
     }
     if (step === 3) {
-      if (mismatch) {
-        setStep(ownerPhase ? 1 : 2);
-        clearOutcome();
-        return;
-      }
       setStep(1);
       setMethod(null);
       setValue('');
@@ -289,24 +297,6 @@ export function BusinessKycWizard({
     const result = await onSubmitCheck(method, value);
     setSubmitting(false);
     applyResult(result, false);
-  }
-
-  async function onApplyMismatch() {
-    if (!mismatch || !onApplyName || submitting) return;
-    setSubmitting(true);
-    const applyMethod = ownerPhase ? 'owner' : method;
-    if (!applyMethod) {
-      setSubmitting(false);
-      return;
-    }
-    const result = await onApplyName(
-      applyMethod,
-      value,
-      mismatch.registeredName,
-      mismatch.applyField,
-    );
-    setSubmitting(false);
-    applyResult(result, ownerPhase);
   }
 
   return (
@@ -350,7 +340,45 @@ export function BusinessKycWizard({
 
               {step === 1 ? (
                 <div className="mt-5 lg:mt-10">
-                  {!isOwnerOk ? (
+                  {!hasEntityType ? (
+                    <>
+                      <p className="m-0 font-sans text-base leading-snug text-[#1a1a1a]">
+                        Select business type
+                      </p>
+                      <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
+                        Choose how this business is registered. This decides the next verification
+                        steps. You cannot change this later from here — pick carefully.
+                      </p>
+                      <div className="mt-5 space-y-2">
+                        {BUSINESS_ENTITY_TYPES.map((type) => {
+                          const selectedType = pickedEntityType === type.id;
+                          return (
+                            <button
+                              key={type.id}
+                              type="button"
+                              onClick={() => setPickedEntityType(type.id)}
+                              className={`flex w-full flex-col items-start rounded-xl border px-3 py-2.5 text-left transition ${
+                                selectedType
+                                  ? 'border-[#215481] bg-[#215481]/8'
+                                  : 'border-[#e5e5e5] bg-white hover:border-[#999]'
+                              }`}
+                            >
+                              <span className="font-sans text-sm text-[#1a1a1a]">{type.label}</span>
+                              <span className="mt-0.5 font-sans text-xs text-[#666]">{type.hint}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={submitting || !canSubmit || !pickedEntityType}
+                        onClick={() => void onSaveEntityType()}
+                        className="mt-5 w-full border-0 bg-[#215481] px-4 py-3.5 font-sans text-base text-white transition hover:bg-[#1a4367] disabled:opacity-40 lg:mt-8"
+                      >
+                        {submitting ? 'Saving…' : 'Continue'}
+                      </button>
+                    </>
+                  ) : !isOwnerOk ? (
                     <>
                       <p className="m-0 font-sans text-base leading-snug text-[#1a1a1a]">
                         Step 1 — Verify the owner
@@ -358,6 +386,20 @@ export function BusinessKycWizard({
                       <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
                         Confirm the owner’s identity to continue.
                       </p>
+                      <div className="mt-5 space-y-2.5 lg:mt-8">
+                        <button
+                          type="button"
+                          disabled={submitting || !canSubmit}
+                          onClick={() => void onStartOwner()}
+                          className="w-full border-0 bg-[#215481] px-4 py-3.5 font-sans text-base text-white transition hover:bg-[#1a4367] disabled:opacity-40"
+                        >
+                          {submitting
+                            ? autoCompleteOwner
+                              ? 'Confirming DigiLocker…'
+                              : 'Opening DigiLocker…'
+                            : 'Continue with DigiLocker'}
+                        </button>
+                      </div>
                     </>
                   ) : (
                     <>
@@ -367,48 +409,30 @@ export function BusinessKycWizard({
                       <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
                         {businessVerifyPathHint(record?.entityType)}
                       </p>
+                      <div className="mt-5 space-y-2.5 lg:mt-8 lg:space-y-3">
+                        {path === 'manual_only' ? (
+                          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-sans text-sm leading-relaxed text-amber-950">
+                            This business type needs a FinderB review for the public tick. Owner
+                            verification is complete — contact support, or an admin can mark the
+                            business verified after a check. You may still save a GSTIN below.
+                          </p>
+                        ) : null}
+                        {checks.map((id) => {
+                          const check = CHECK_META[id];
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => goMethod(id)}
+                              className="flex w-full items-center justify-between rounded-xl border border-[#e5e5e5] bg-white px-4 py-3.5 text-left font-sans text-base text-[#1a1a1a] hover:border-[#999] lg:rounded-none lg:border-[#ddd] lg:py-4"
+                            >
+                              <span>{check.label}</span>
+                              <span className="text-[#999]">→</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </>
-                  )}
-
-                  {!isOwnerOk ? (
-                    <div className="mt-5 space-y-2.5 lg:mt-8">
-                      <button
-                        type="button"
-                        disabled={submitting || !canSubmit}
-                        onClick={() => void onStartOwner()}
-                        className="w-full border-0 bg-[#215481] px-4 py-3.5 font-sans text-base text-white transition hover:bg-[#1a4367] disabled:opacity-40"
-                      >
-                        {submitting
-                          ? autoCompleteOwner
-                            ? 'Confirming DigiLocker…'
-                            : 'Opening DigiLocker…'
-                          : 'Continue with DigiLocker'}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="mt-5 space-y-2.5 lg:mt-8 lg:space-y-3">
-                      {path === 'manual_only' ? (
-                        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-sans text-sm leading-relaxed text-amber-950">
-                          This business type needs a FinderB review for the public tick. Owner
-                          verification is complete — contact support, or an admin can mark the
-                          business verified after a check. You may still save a GSTIN below.
-                        </p>
-                      ) : null}
-                      {checks.map((id) => {
-                        const check = CHECK_META[id];
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => goMethod(id)}
-                            className="flex w-full items-center justify-between rounded-xl border border-[#e5e5e5] bg-white px-4 py-3.5 text-left font-sans text-base text-[#1a1a1a] hover:border-[#999] lg:rounded-none lg:border-[#ddd] lg:py-4"
-                          >
-                            <span>{check.label}</span>
-                            <span className="text-[#999]">→</span>
-                          </button>
-                        );
-                      })}
-                    </div>
                   )}
                   {error && step === 1 ? (
                     <p className="mt-4 font-sans text-sm text-[#b42318]">{error}</p>
@@ -453,7 +477,13 @@ export function BusinessKycWizard({
               {step === 3 ? (
                 <div className="mt-5 lg:mt-10" aria-live="polite">
                   <p className="m-0 font-sans text-base text-[#1a1a1a]">
-                    {resultOk ? 'Done' : mismatch ? 'Name mismatch' : 'Could not verify'}
+                    {resultIsVerified
+                      ? 'Verified'
+                      : resultIsHold
+                        ? 'Under review'
+                        : resultOk
+                          ? 'Saved'
+                          : 'Could not verify'}
                   </p>
                   <p
                     className={`mt-3 font-sans text-sm leading-relaxed ${
@@ -462,15 +492,6 @@ export function BusinessKycWizard({
                   >
                     {resultOk ? message || 'Verification saved.' : error || 'Please try again.'}
                   </p>
-
-                  {mismatch ? (
-                    <div className="mt-5 rounded-xl border border-[#f0d5c8] bg-[#fff8f5] px-4 py-4">
-                      <p className="m-0 font-sans text-sm text-[#666]">Name on record</p>
-                      <p className="mt-1 font-sans text-base text-[#1a1a1a]">
-                        {mismatch.registeredName}
-                      </p>
-                    </div>
-                  ) : null}
 
                   {resultOk && record ? (
                     <div className="mt-8 space-y-3 border-t border-[#eee] pt-6">
@@ -525,55 +546,30 @@ export function BusinessKycWizard({
                   ) : null}
 
                   <div className="mt-8 space-y-3">
-                    {mismatch && onApplyName ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => void onApplyMismatch()}
-                          className="w-full border-0 bg-[#1a1a1a] px-4 py-3.5 font-sans text-base text-white disabled:opacity-40"
-                        >
-                          {submitting ? 'Applying…' : mismatch.applyLabel}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => {
-                            setStep(ownerPhase ? 1 : 2);
-                            clearOutcome();
-                          }}
-                          className="w-full border border-[#ddd] bg-white px-4 py-3.5 font-sans text-base text-[#1a1a1a]"
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : null}
-                    {!resultOk && !mismatch ? (
+                    {!resultOk ? (
                       <button
                         type="button"
                         onClick={() => {
                           setStep(ownerPhase || !method ? 1 : 2);
                           clearOutcome();
                         }}
-                        className="w-full border-0 bg-[#1a1a1a] px-4 py-3.5 font-sans text-base text-white"
+                        className="w-full border-0 bg-[#215481] px-4 py-3.5 font-sans text-base text-white transition hover:bg-[#1a4367]"
                       >
                         Try again
                       </button>
                     ) : null}
-                    {!mismatch ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStep(1);
-                          setMethod(null);
-                          setValue('');
-                          clearOutcome();
-                        }}
-                        className="w-full border border-[#ddd] bg-white px-4 py-3.5 font-sans text-base text-[#1a1a1a]"
-                      >
-                        Back to verification
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep(1);
+                        setMethod(null);
+                        setValue('');
+                        clearOutcome();
+                      }}
+                      className="w-full border border-[#ddd] bg-white px-4 py-3.5 font-sans text-base text-[#1a1a1a]"
+                    >
+                      Back to verification
+                    </button>
                     <Link
                       href={dashboardHref}
                       className="block w-full border-0 bg-transparent py-2 text-center font-sans text-sm text-[#666] hover:text-[#1a1a1a]"

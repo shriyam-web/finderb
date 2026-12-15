@@ -33,6 +33,23 @@ const PUBLIC_KEY = loadPublicKey();
 const ALLOWED_POST = new Set(['/pan', '/udyam', '/gstin', '/cin', '/digilocker']);
 const ALLOWED_GET = new Set(['/digilocker', '/digilocker/document/AADHAAR', '/digilocker/document/PAN']);
 
+/** Simple in-memory rate limit: 120 Cashfree forwards / IP / hour. */
+const RATE_LIMIT = 120;
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const rateBuckets = new Map();
+
+function rateLimited(ip) {
+  const key = String(ip || 'unknown');
+  const now = Date.now();
+  let bucket = rateBuckets.get(key);
+  if (!bucket || now - bucket.start >= RATE_WINDOW_MS) {
+    bucket = { start: now, count: 0 };
+    rateBuckets.set(key, bucket);
+  }
+  bucket.count += 1;
+  return bucket.count > RATE_LIMIT;
+}
+
 function baseUrl() {
   return ENV === 'production'
     ? 'https://api.cashfree.com/verification'
@@ -113,6 +130,17 @@ const server = http.createServer(async (req, res) => {
 
     if (!authOk(req.headers['x-finderb-proxy-secret'])) {
       send(res, 401, { code: 'unauthorized', message: 'Unauthorized' });
+      return;
+    }
+
+    const clientIp =
+      String(req.headers['x-forwarded-for'] || '')
+        .split(',')[0]
+        .trim() ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    if (rateLimited(clientIp)) {
+      send(res, 429, { code: 'rate_limit', message: 'Too many verification calls from this IP.' });
       return;
     }
 
