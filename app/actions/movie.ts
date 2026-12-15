@@ -1,5 +1,6 @@
 'use server';
 
+import { toPublicError } from '@/lib/errors/publicError';
 import { createDataClient } from '@/utils/supabase/server';
 
 export async function getMovies() {
