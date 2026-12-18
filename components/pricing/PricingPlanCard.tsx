@@ -26,7 +26,7 @@ function LockedFeatureList({ features }: { features: readonly string[] }) {
     <div className="pricing-upgrade-block mt-5 overflow-hidden rounded-xl border border-[#e8dfd4] bg-[#faf8f5]/90">
       <div className="flex items-center gap-2 border-b border-[#e8dfd4] px-3.5 py-2.5">
         <Lock size={13} strokeWidth={2.25} className="shrink-0 text-[#153551]/70" />
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#153551]/80">
+        <p className="text-[11px] font-bold uppercase text-[#153551]/80">
           Upgrade to unlock
         </p>
       </div>
@@ -58,7 +58,7 @@ function FeatureIcon({ tone }: { tone: PlanTone }) {
 
 export function CurrentPlanBadge() {
   return (
-    <span className="pricing-current-plan-badge inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#047857]">
+    <span className="pricing-current-plan-badge inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold uppercase text-[#047857]">
       <span className="pricing-live-dot" aria-hidden />
       Current Plan
     </span>
@@ -195,7 +195,7 @@ export function PricingCtaButton({
 export function DiscountChip({ children, dark }: { children: ReactNode; dark?: boolean }) {
   return (
     <span
-      className={`inline-block rounded-md px-2.5 py-1 text-xs font-extrabold tracking-wide ${
+      className={`inline-block rounded-md px-2.5 py-1 text-xs font-extrabold ${
         dark ? 'bg-[#f9b864] text-[#153551]' : 'pricing-deal-chip'
       }`}
     >
@@ -216,7 +216,7 @@ export function DiscountOffBadge({ percent }: { percent: number }) {
 
 export function EarlyBirdAppliedBadge() {
   return (
-    <span className="pricing-early-bird-badge inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.06em] text-[#153551]">
+    <span className="pricing-early-bird-badge inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-bold uppercase text-[#153551]">
       <span className="pricing-live-dot pricing-live-dot-gold" aria-hidden />
       {EARLY_BIRD_BADGE_LABEL}
     </span>

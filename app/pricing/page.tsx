@@ -66,7 +66,7 @@ function PricingPageContent() {
       {/* Closing CTA */}
       <section className="pricing-close-cta py-6 sm:py-7">
         <MerchantAuthMain className="text-center">
-          <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.02em] text-white sm:text-4xl">
+          <h2 className="pricing-section-title text-2xl font-bold text-white sm:text-4xl">
             Ready to unlock leads?
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-sm text-white/75 sm:text-base">

@@ -671,11 +671,14 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   box-shadow: none;
 }
 
-/* pricing-font-v2: one simple Inter face everywhere on pricing */
+/* pricing-font-v2: one simple Inter face + normal letter-spacing everywhere */
 .pricing-font-root,
 .pricing-font-root *,
-.pricing-font-root :is(h1, h2, h3, h4, h5, h6, p, span, a, button, label, li, td, th, input, textarea, select, small, strong, em) {
+.pricing-font-root :is(h1, h2, h3, h4, h5, h6, p, span, a, button, label, li, td, th, input, textarea, select, small, strong, em),
+.pricing-page,
+.pricing-page * {
   font-family: var(--font-inter), Inter, system-ui, -apple-system, sans-serif !important;
+  letter-spacing: normal !important;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -719,7 +722,7 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
 .pricing-plan-title {
   font-size: 1.35rem;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: normal;
   color: #0a1520;
 }
 
@@ -730,7 +733,7 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.08em;
+  letter-spacing: normal;
   text-transform: uppercase;
   color: #153551;
   background: #f9b864;
@@ -751,7 +754,7 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   padding: 0.22rem 0.65rem;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: normal;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -771,7 +774,7 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   color: #5c4a3d;
   background: #f5f0ea;
   border: 1px solid #e8dfd4;
-  letter-spacing: 0.1em;
+  letter-spacing: normal;
 }
 
 .pricing-tier-badge-dark {
@@ -834,7 +837,7 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
 .pricing-billing-label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: normal;
   text-transform: uppercase;
   color: #7a6a5c;
 }
@@ -979,7 +982,7 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   padding: 0.15rem 0.45rem;
   font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: normal;
   text-transform: uppercase;
   color: #153551;
 }
@@ -1113,7 +1116,7 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   padding: 0.45rem 1rem;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: normal;
   text-transform: uppercase;
   color: #153551;
   box-shadow: 0 6px 24px -10px rgba(249, 184, 100, 0.55);

@@ -42,7 +42,7 @@ export default function PricingHero() {
       <MerchantAuthMain className="relative z-10 pb-5">
         <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
           <div className="max-w-xl lg:max-w-none">
-            <h1 className="pricing-hero-title text-[2.35rem] font-bold leading-[1.1] tracking-[-0.03em] text-[#0a1520] sm:text-5xl lg:text-[3.4rem]">
+            <h1 className="pricing-hero-title text-[2.35rem] font-bold leading-[1.1] text-[#0a1520] sm:text-5xl lg:text-[3.4rem]">
               Clear pricing. Pick a plan, then{' '}
               <span className="register-hero-headline-accent">Choose Monthly or Annual</span>
             </h1>
@@ -94,7 +94,7 @@ export default function PricingHero() {
           <div className="pricing-hero-card mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
             <div className="mb-4 flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-[#0a1520]">At a glance</p>
-              <span className="rounded-full bg-[#fff4e6] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#c1621a]">
+              <span className="rounded-full bg-[#fff4e6] px-2.5 py-1 text-[10px] font-bold uppercase text-[#c1621a]">
                 Early bird
               </span>
             </div>
@@ -137,10 +137,10 @@ export default function PricingHero() {
         <div className="pricing-hero-stats mt-5 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#e8dfd4] bg-[#e8dfd4] sm:grid-cols-3">
           {heroStats.map(({ value, label }) => (
             <div key={label} className="bg-white/95 px-4 py-3 text-center">
-              <p className="text-2xl font-bold tabular-nums tracking-tight text-[#153551] sm:text-[1.65rem]">
+              <p className="text-2xl font-bold tabular-nums text-[#153551] sm:text-[1.65rem]">
                 {value}
               </p>
-              <p className="mt-1 text-xs font-medium uppercase tracking-wide text-[#64748b]">
+              <p className="mt-1 text-xs font-medium uppercase text-[#64748b]">
                 {label}
               </p>
             </div>

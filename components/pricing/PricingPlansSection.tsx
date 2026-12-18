@@ -64,7 +64,7 @@ function PaidBillingBlock({
           {monthlyOff > 0 ? <span className="pricing-save-pill-soft">{monthlyOff}% off</span> : null}
         </div>
         <div className="mt-2 flex items-baseline gap-1.5">
-          <p className="pricing-price pricing-billing-amount text-[1.9rem] font-extrabold leading-none tracking-tight tabular-nums">
+          <p className="pricing-price pricing-billing-amount text-[1.9rem] font-extrabold leading-none tabular-nums">
             {formatInr(plan.monthly.offerInr)}
           </p>
           <span className="pricing-billing-unit text-sm font-semibold">/mo</span>
@@ -95,7 +95,7 @@ function PaidBillingBlock({
           {annualOff > 0 ? <span className="pricing-save-pill">{annualOff}% off</span> : null}
         </div>
         <div className="mt-2 flex items-baseline gap-1.5">
-          <p className="pricing-price pricing-billing-amount text-[1.9rem] font-extrabold leading-none tracking-tight tabular-nums">
+          <p className="pricing-price pricing-billing-amount text-[1.9rem] font-extrabold leading-none tabular-nums">
             {formatInr(effectiveMo)}
           </p>
           <span className="pricing-billing-unit text-sm font-semibold">/mo</span>
@@ -165,7 +165,7 @@ export default function PricingPlansSection({
           <div className={`${headerMb} space-y-4`}>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl">
-                <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.03em] text-[#0a1520] sm:text-[1.85rem]">
+                <h2 className="pricing-section-title text-2xl font-bold text-[#0a1520] sm:text-[1.85rem]">
                   {isRegister ? 'Choose how you want to grow' : 'Pick your plan'}
                 </h2>
                 <p className="mt-1.5 text-sm font-medium leading-relaxed text-[#6b5b4e]">
@@ -174,7 +174,7 @@ export default function PricingPlansSection({
                   <strong className="font-semibold text-[#0a1520]">Choose Annual</strong>.
                 </p>
               </div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a89888]">
+              <p className="text-[11px] font-semibold uppercase text-[#a89888]">
                 INR · GST extra
               </p>
             </div>
@@ -206,7 +206,7 @@ export default function PricingPlansSection({
                 name={PRICING_PLANS.free.name}
                 tagline={PRICING_PLANS.free.tagline}
                 price={
-                  <p className="pricing-price text-[2.5rem] font-extrabold leading-none tracking-tight text-[#0a1520] tabular-nums">
+                  <p className="pricing-price text-[2.5rem] font-extrabold leading-none text-[#0a1520] tabular-nums">
                     {formatInr(0)}
                   </p>
                 }
@@ -271,7 +271,7 @@ export default function PricingPlansSection({
 
       <section className={`border-t border-[#e8dfd4]/80 bg-white ${comparePad}`}>
         <MerchantAuthMain>
-          <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.03em] text-[#0a1520]">
+          <h2 className="pricing-section-title text-2xl font-bold text-[#0a1520]">
             Compare what&apos;s included
           </h2>
           <p className="mt-1.5 text-sm font-medium text-[#6b5b4e]">
@@ -284,7 +284,7 @@ export default function PricingPlansSection({
             <table className="w-full min-w-[520px] border-collapse text-left">
               <thead>
                 <tr className="pricing-compare-head">
-                  <th className="px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-white/75">
+                  <th className="px-4 py-3.5 text-left text-[11px] font-bold uppercase text-white/75">
                     Feature
                   </th>
                   {showStarter ? (
