@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  Zap,
 } from 'lucide-react';
 import { MerchantAuthMain } from '@/components/business/MerchantAuthShell';
 import {
@@ -287,11 +286,7 @@ export default function MerchantPaymentCheckout({
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
             <div>
-              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.28em] text-[#c1621a]">
-                <Zap size={13} strokeWidth={2.5} />
-                Secure checkout
-              </p>
-              <h1 className="pricing-hero-title mt-4 text-[2rem] font-bold leading-[1.12] tracking-[-0.03em] text-[#0a1520] sm:text-4xl lg:text-[2.75rem]">
+              <h1 className="pricing-hero-title text-[2rem] font-bold leading-[1.12] tracking-[-0.03em] text-[#0a1520] sm:text-4xl lg:text-[2.75rem]">
                 Activate{' '}
                 <span className="checkout-plan-accent bg-gradient-to-r from-[#153551] to-[#c1621a] bg-clip-text text-transparent">
                   {planLabel}
@@ -440,7 +435,7 @@ export default function MerchantPaymentCheckout({
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">
                   Order summary
                 </p>
-                <h3 className="mt-2 text-2xl font-bold">{plan.name}</h3>
+                <h3 className="mt-2 text-2xl font-bold !text-white">{catalogPlan?.name || planLabel}</h3>
                 <p className="mt-1 text-sm text-white/70">{plan.description}</p>
 
                 <div className="mt-6 border-t border-white/10 pt-6">
