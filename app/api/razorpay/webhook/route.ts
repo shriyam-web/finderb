@@ -6,6 +6,7 @@ import {
   finalizeSubscriptionAuthorization,
   finalizeSubscriptionRenewal,
 } from '@/lib/razorpay/finalizeMerchantSubscription';
+import { revokeMerchantPaymentAccess } from '@/lib/razorpay/revokeMerchantPayment';
 import {
   ensureRazorpayPaymentCaptured,
   getRazorpayWebhookSecret,
@@ -18,15 +19,25 @@ import { createServiceClient } from '@/lib/supabase/service';
 
 export const dynamic = 'force-dynamic';
 
+type RazorpayRefundEntity = {
+  id?: string;
+  payment_id?: string;
+  amount?: number;
+  status?: string;
+};
+
 type RazorpayWebhookPayload = {
   event?: string;
   payload?: {
     payment?: { entity?: RazorpayPaymentEntity };
     subscription?: { entity?: RazorpaySubscriptionEntity };
+    refund?: { entity?: RazorpayRefundEntity };
   };
 };
 
 const PAYMENT_EVENTS = new Set(['payment.captured', 'payment.authorized']);
+const REFUND_EVENTS = new Set(['payment.refunded', 'refund.processed']);
+const DISPUTE_EVENTS = new Set(['payment.dispute.created', 'payment.dispute.lost']);
 const SUBSCRIPTION_EVENTS = new Set([
   'subscription.authenticated',
   'subscription.activated',
@@ -288,6 +299,41 @@ async function handleSubscriptionEvent(event: string, body: RazorpayWebhookPaylo
   return NextResponse.json({ ok: true, ignored: true });
 }
 
+async function handleRefundOrDispute(
+  event: string,
+  body: RazorpayWebhookPayload,
+  reason: 'refund' | 'dispute',
+) {
+  const paymentId =
+    body.payload?.refund?.entity?.payment_id?.trim() ||
+    body.payload?.payment?.entity?.id?.trim() ||
+    '';
+
+  if (!paymentId) {
+    return NextResponse.json({ error: 'Missing payment id for revocation' }, { status: 400 });
+  }
+
+  // Skip promotion payments — they are not merchant plan entitlements.
+  const payment = body.payload?.payment?.entity;
+  if (payment?.notes?.purpose === 'promotion') {
+    return NextResponse.json({ ok: true, ignored: 'promotion_refund' });
+  }
+
+  const result = await revokeMerchantPaymentAccess({ paymentId, reason });
+  if (!result.success) {
+    console.error('[razorpay webhook] revoke failed:', result.error, { event, paymentId });
+    return NextResponse.json({ error: result.error }, { status: 422 });
+  }
+
+  return NextResponse.json({
+    ok: true,
+    event,
+    revoked: true,
+    alreadyRevoked: result.alreadyRevoked ?? false,
+    businessId: result.businessId ?? null,
+  });
+}
+
 export async function POST(request: Request) {
   if (!getRazorpayWebhookSecret()) {
     console.error('[razorpay webhook] RAZORPAY_WEBHOOK_SECRET is not configured');
@@ -324,6 +370,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing payment entity' }, { status: 400 });
     }
     return handleOneTimePayment(event, payment);
+  }
+
+  if (REFUND_EVENTS.has(event)) {
+    return handleRefundOrDispute(event, body, 'refund');
+  }
+
+  if (DISPUTE_EVENTS.has(event)) {
+    return handleRefundOrDispute(event, body, 'dispute');
   }
 
   return NextResponse.json({ ok: true, ignored: true });

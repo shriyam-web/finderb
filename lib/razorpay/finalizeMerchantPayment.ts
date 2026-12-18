@@ -17,6 +17,7 @@ import {
 } from '@/lib/razorpay/server';
 import { computeRenewalDates } from '@/lib/subscription/merchantSubscription';
 import { upsertMerchantPaymentTrail } from '@/lib/razorpay/merchantPaymentTrail';
+import { applyBusinessPaymentOnce } from '@/lib/razorpay/applyBusinessPaymentOnce';
 
 export type FinalizeMerchantPaymentInput = {
   businessId: string;
@@ -153,8 +154,8 @@ export async function finalizeMerchantPayment(
     .eq('payment_id', paymentId)
     .maybeSingle();
 
-  if (existingPayment?.status === 'completed' && existingPayment.business_id === businessId) {
-    return { success: true, alreadyCompleted: true };
+  if (existingPayment?.status === 'refunded') {
+    return { success: false, error: 'This payment was refunded' };
   }
 
   const { data: duplicatePayment } = await supabase
@@ -170,7 +171,7 @@ export async function finalizeMerchantPayment(
 
   const { data: current, error: currentError } = await supabase
     .from('Business')
-    .select('id, paymentStatus, paymentId, orderId, planExpiresAt')
+    .select('id, paymentStatus, paymentId, orderId, planStartedAt, planExpiresAt')
     .eq('id', businessId)
     .single();
 
@@ -178,39 +179,49 @@ export async function finalizeMerchantPayment(
     return { success: false, error: 'Business not found' };
   }
 
-  if (current.paymentId === paymentId && current.paymentStatus === 'completed') {
+  const alreadyOnBusiness = current.paymentId === paymentId;
+  const trailAlreadyDone =
+    existingPayment?.status === 'completed' && existingPayment.business_id === businessId;
+
+  if (alreadyOnBusiness && current.paymentStatus === 'completed' && trailAlreadyDone) {
     return { success: true, alreadyCompleted: true };
   }
 
   const currentExpiresAt = current.planExpiresAt ? new Date(current.planExpiresAt) : null;
-  const { planStartedAt, planExpiresAt } = computeRenewalDates({
-    currentExpiresAt,
-    billingCycle: authoritativeCycle as BillingCycle,
-  });
-
   const nowIso = new Date().toISOString();
-  const subscriptionStartIso =
-    currentExpiresAt && currentExpiresAt > new Date() ? currentExpiresAt.toISOString() : nowIso;
 
-  const { error: businessUpdateError } = await supabase
-    .from('Business')
-    .update({
-      paymentStatus: 'completed',
-      paymentId,
-      orderId,
-      selectedPlan: authoritativePlan,
-      billingCycle: authoritativeCycle,
-      planStartedAt: subscriptionStartIso,
-      planExpiresAt: planExpiresAt.toISOString(),
-      updatedAt: nowIso,
-    })
-    .eq('id', businessId);
+  // Repair path: payment already linked — do not re-stack the paid window.
+  const { planStartedAt, planExpiresAt, subscriptionStartIso } = alreadyOnBusiness
+    ? {
+        planStartedAt: current.planStartedAt
+          ? new Date(String(current.planStartedAt))
+          : new Date(),
+        planExpiresAt:
+          currentExpiresAt && currentExpiresAt > new Date()
+            ? currentExpiresAt
+            : computeRenewalDates({
+                currentExpiresAt: null,
+                billingCycle: authoritativeCycle as BillingCycle,
+              }).planExpiresAt,
+        subscriptionStartIso: current.planStartedAt
+          ? String(current.planStartedAt)
+          : nowIso,
+      }
+    : (() => {
+        const dates = computeRenewalDates({
+          currentExpiresAt,
+          billingCycle: authoritativeCycle as BillingCycle,
+        });
+        return {
+          ...dates,
+          subscriptionStartIso:
+            currentExpiresAt && currentExpiresAt > new Date()
+              ? currentExpiresAt.toISOString()
+              : nowIso,
+        };
+      })();
 
-  if (businessUpdateError) {
-    console.error('[razorpay] finalize payment failed:', businessUpdateError);
-    return { success: false, error: 'Failed to activate subscription' };
-  }
-
+  // Trail first — unique payment_id is the commit point before entitlement.
   const trail = await upsertMerchantPaymentTrail({
     businessId,
     plan: authoritativePlan,
@@ -226,8 +237,29 @@ export async function finalizeMerchantPayment(
   });
   if (!trail.ok) {
     console.error('[razorpay] payment trail write failed:', trail.error);
+    return { success: false, error: trail.error || 'Failed to record payment' };
+  }
+
+  const applied = await applyBusinessPaymentOnce({
+    supabase,
+    businessId,
+    paymentId,
+    patch: {
+      paymentStatus: 'completed',
+      paymentId,
+      orderId,
+      selectedPlan: authoritativePlan,
+      billingCycle: authoritativeCycle,
+      planStartedAt: subscriptionStartIso,
+      planExpiresAt: planExpiresAt.toISOString(),
+      updatedAt: nowIso,
+    },
+  });
+
+  if (!applied.ok) {
+    return { success: false, error: applied.error };
   }
 
   await revalidateMerchantPaymentPaths(businessId);
-  return { success: true };
+  return { success: true, alreadyCompleted: applied.alreadyApplied };
 }

@@ -103,9 +103,9 @@ function buildLegacyPaymentFromBusiness(
   if (isValidMerchantPlan(plan) && isValidBillingCycle(billingCycle)) {
     amountPaise = MERCHANT_PLANS[plan].prices[billingCycle].amountInPaise;
   } else if (billingCycle === 'annual') {
-    amountPaise = 358800;
+    amountPaise = MERCHANT_PLANS.growth.prices.annual.amountInPaise;
   } else {
-    amountPaise = 49900;
+    amountPaise = MERCHANT_PLANS.growth.prices.monthly.amountInPaise;
   }
 
   const createdAt = String(business.updatedAt || business.createdAt || new Date().toISOString());

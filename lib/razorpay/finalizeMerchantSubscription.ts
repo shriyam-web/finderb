@@ -12,7 +12,6 @@ import {
 import { getPlanAmountInPaise } from '@/lib/razorpay/planAmount';
 import type { RazorpaySubscriptionEntity } from '@/lib/razorpay/subscriptions';
 import {
-  ACTIVE_RAZORPAY_SUBSCRIPTION_STATUSES,
   getRazorpaySubscription,
   subscriptionPeriodFromEntity,
   verifyRazorpaySubscriptionSignature,
@@ -23,6 +22,7 @@ import {
   syncSubscriptionInvoiceTrails,
   upsertMerchantPaymentTrail,
 } from '@/lib/razorpay/merchantPaymentTrail';
+import { applyBusinessPaymentOnce } from '@/lib/razorpay/applyBusinessPaymentOnce';
 
 export type FinalizeSubscriptionAuthInput = {
   businessId: string;
@@ -72,6 +72,10 @@ async function assertPaymentNotReused(
     .eq('payment_id', paymentId)
     .maybeSingle();
 
+  if (existingPayment?.status === 'refunded') {
+    return { success: false, error: 'This payment was refunded' };
+  }
+
   if (existingPayment?.status === 'completed' && existingPayment.business_id === businessId) {
     return { success: true, alreadyCompleted: true };
   }
@@ -112,25 +116,19 @@ async function completePendingAuthPaymentRecord(
     .eq('status', 'pending');
 }
 
-const CHECKOUT_SUBSCRIPTION_STATUSES = new Set([
-  ...ACTIVE_RAZORPAY_SUBSCRIPTION_STATUSES,
-  'created',
-]);
+/** Entitlement requires a real mandate — never activate on `created` alone. */
+const ENTITLEMENT_SUBSCRIPTION_STATUSES = new Set(['authenticated', 'active']);
 
 async function getRazorpaySubscriptionForCheckout(
   subscriptionId: string,
 ): Promise<RazorpaySubscriptionEntity | null> {
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     const subscription = await getRazorpaySubscription(subscriptionId);
-    if (
-      subscription &&
-      (ACTIVE_RAZORPAY_SUBSCRIPTION_STATUSES.has(subscription.status) ||
-        subscription.status === 'created')
-    ) {
+    if (subscription && ENTITLEMENT_SUBSCRIPTION_STATUSES.has(subscription.status)) {
       return subscription;
     }
-    if (attempt < 4) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+    if (attempt < 7) {
+      await new Promise((resolve) => setTimeout(resolve, 700));
     }
   }
 
@@ -197,15 +195,13 @@ export async function finalizeSubscriptionAuthorization(
     return { success: false, error: 'Unable to verify auto-debit setup. Please contact support if amount was deducted.' };
   }
 
-  const subscriptionStatusOk =
-    source === 'checkout'
-      ? CHECKOUT_SUBSCRIPTION_STATUSES.has(remoteSubscription.status)
-      : ACTIVE_RAZORPAY_SUBSCRIPTION_STATUSES.has(remoteSubscription.status);
-
-  if (!subscriptionStatusOk) {
+  if (!ENTITLEMENT_SUBSCRIPTION_STATUSES.has(remoteSubscription.status)) {
     return {
       success: false,
-      error: `Subscription is not active (status: ${remoteSubscription.status})`,
+      error:
+        remoteSubscription.status === 'created' || remoteSubscription.status === 'pending'
+          ? 'Mandate is still confirming. Wait a moment and refresh your dashboard if money was deducted.'
+          : `Subscription is not active (status: ${remoteSubscription.status})`,
     };
   }
 
@@ -256,11 +252,11 @@ export async function finalizeSubscriptionAuthorization(
 
   const reuse = await assertPaymentNotReused(supabase, paymentId, businessId);
   if (reuse && !reuse.success) return reuse;
-  const alreadyCompleted = Boolean(reuse?.alreadyCompleted);
+  const trailAlreadyDone = Boolean(reuse?.alreadyCompleted);
 
   const { data: business, error: businessError } = await supabase
     .from('Business')
-    .select('id, razorpaySubscriptionId, planExpiresAt')
+    .select('id, razorpaySubscriptionId, paymentId, paymentStatus, planStartedAt, planExpiresAt')
     .eq('id', businessId)
     .single();
 
@@ -275,44 +271,42 @@ export async function finalizeSubscriptionAuthorization(
     return { success: false, error: 'Subscription does not match merchant account' };
   }
 
+  const alreadyOnBusiness = business.paymentId === paymentId;
+  if (
+    alreadyOnBusiness &&
+    business.paymentStatus === 'completed' &&
+    trailAlreadyDone
+  ) {
+    return { success: true, alreadyCompleted: true };
+  }
+
   const currentExpiresAt = business.planExpiresAt ? new Date(String(business.planExpiresAt)) : null;
   const stillPaid = Boolean(currentExpiresAt && currentExpiresAt > new Date());
-  const purchasedWindow = stillPaid
-    ? computeRenewalDates({
-        currentExpiresAt,
-        billingCycle: authoritativeCycle as BillingCycle,
-      })
-    : subscriptionPeriodFromEntity(remoteSubscription, authoritativeCycle as BillingCycle);
+  // Repair path must not re-stack the paid window for the same paymentId.
+  const purchasedWindow = alreadyOnBusiness
+    ? {
+        planStartedAt: business.planStartedAt
+          ? new Date(String(business.planStartedAt))
+          : new Date(),
+        planExpiresAt:
+          currentExpiresAt && currentExpiresAt > new Date()
+            ? currentExpiresAt
+            : subscriptionPeriodFromEntity(
+                remoteSubscription,
+                authoritativeCycle as BillingCycle,
+              ).planExpiresAt,
+      }
+    : stillPaid
+      ? computeRenewalDates({
+          currentExpiresAt,
+          billingCycle: authoritativeCycle as BillingCycle,
+        })
+      : subscriptionPeriodFromEntity(remoteSubscription, authoritativeCycle as BillingCycle);
   const planStartedAt = purchasedWindow.planStartedAt;
   const planExpiresAt = purchasedWindow.planExpiresAt;
   const nowIso = new Date().toISOString();
 
-  if (!alreadyCompleted) {
-    const { error: businessUpdateError } = await supabase
-      .from('Business')
-      .update({
-        paymentStatus: 'completed',
-        paymentId,
-        orderId: orderIdFromPayment,
-        selectedPlan: authoritativePlan,
-        billingCycle: authoritativeCycle,
-        planStartedAt: planStartedAt.toISOString(),
-        planExpiresAt: planExpiresAt.toISOString(),
-        razorpaySubscriptionId: subscriptionId,
-        subscriptionStatus: remoteSubscription.status,
-        autoRenewEnabled: true,
-        mandateStatus: 'active',
-        subscriptionCancelledAt: null,
-        updatedAt: nowIso,
-      })
-      .eq('id', businessId);
-
-    if (businessUpdateError) {
-      console.error('[razorpay] subscription auth finalize failed:', businessUpdateError);
-      return { success: false, error: 'Failed to activate subscription' };
-    }
-  }
-
+  // Trail first — unique payment_id is the commit point before entitlement.
   const trail = await upsertMerchantPaymentTrail({
     businessId,
     plan: authoritativePlan,
@@ -351,6 +345,33 @@ export async function finalizeSubscriptionAuthorization(
       },
     });
   }
+
+  // Repair path: trail may already be completed while Business was never activated.
+  const applied = await applyBusinessPaymentOnce({
+    supabase,
+    businessId,
+    paymentId,
+    patch: {
+      paymentStatus: 'completed',
+      paymentId,
+      orderId: orderIdFromPayment,
+      selectedPlan: authoritativePlan,
+      billingCycle: authoritativeCycle,
+      planStartedAt: planStartedAt.toISOString(),
+      planExpiresAt: planExpiresAt.toISOString(),
+      razorpaySubscriptionId: subscriptionId,
+      subscriptionStatus: remoteSubscription.status,
+      autoRenewEnabled: true,
+      mandateStatus: 'active',
+      subscriptionCancelledAt: null,
+      updatedAt: nowIso,
+    },
+  });
+
+  if (!applied.ok) {
+    return { success: false, error: applied.error };
+  }
+
   await syncSubscriptionInvoiceTrails({
     businessId,
     subscriptionId,
@@ -359,7 +380,7 @@ export async function finalizeSubscriptionAuthorization(
   });
 
   await revalidateMerchantPaths(businessId);
-  return { success: true, alreadyCompleted };
+  return { success: true, alreadyCompleted: applied.alreadyApplied || trailAlreadyDone };
 }
 
 export async function finalizeSubscriptionRenewal(
@@ -382,11 +403,14 @@ export async function finalizeSubscriptionRenewal(
   }
 
   const reuse = await assertPaymentNotReused(supabase, paymentId, businessId);
-  if (reuse) return reuse;
+  if (reuse && !reuse.success) return reuse;
+  const trailAlreadyDone = Boolean(reuse?.alreadyCompleted);
 
   const { data: business, error: businessError } = await supabase
     .from('Business')
-    .select('id, planExpiresAt, razorpaySubscriptionId, autoRenewEnabled, selectedPlan, billingCycle')
+    .select(
+      'id, planStartedAt, planExpiresAt, razorpaySubscriptionId, autoRenewEnabled, selectedPlan, billingCycle, paymentId, paymentStatus',
+    )
     .eq('id', businessId)
     .single();
 
@@ -396,6 +420,15 @@ export async function finalizeSubscriptionRenewal(
 
   if (business.razorpaySubscriptionId && business.razorpaySubscriptionId !== subscriptionId) {
     return { success: false, error: 'Subscription mismatch for renewal' };
+  }
+
+  const alreadyOnBusiness = business.paymentId === paymentId;
+  if (
+    alreadyOnBusiness &&
+    business.paymentStatus === 'completed' &&
+    trailAlreadyDone
+  ) {
+    return { success: true, alreadyCompleted: true };
   }
 
   const remoteSubscription = await getRazorpaySubscription(subscriptionId);
@@ -433,41 +466,33 @@ export async function finalizeSubscriptionRenewal(
 
   const currentExpiresAt = business.planExpiresAt ? new Date(business.planExpiresAt) : null;
   const stillPaid = Boolean(currentExpiresAt && currentExpiresAt > new Date());
-  const stacked = stillPaid
-    ? computeRenewalDates({
-        currentExpiresAt,
+  const stacked =
+    !alreadyOnBusiness && stillPaid
+      ? computeRenewalDates({
+          currentExpiresAt,
+          billingCycle: authoritativeCycle as BillingCycle,
+        })
+      : null;
+  const planStartedAt = alreadyOnBusiness
+    ? business.planStartedAt
+      ? new Date(String(business.planStartedAt))
+      : new Date()
+    : stacked?.planStartedAt ?? period?.planStartedAt ?? new Date();
+  const planExpiresAt = alreadyOnBusiness
+    ? currentExpiresAt && currentExpiresAt > new Date()
+      ? currentExpiresAt
+      : computeRenewalDates({
+          currentExpiresAt: null,
+          billingCycle: authoritativeCycle as BillingCycle,
+        }).planExpiresAt
+    : stacked?.planExpiresAt ??
+      period?.planExpiresAt ??
+      computeRenewalDates({
+        currentExpiresAt: null,
         billingCycle: authoritativeCycle as BillingCycle,
-      })
-    : null;
-  const planStartedAt = stacked?.planStartedAt ?? period?.planStartedAt ?? new Date();
-  const planExpiresAt = stacked?.planExpiresAt ?? period?.planExpiresAt ?? computeRenewalDates({
-    currentExpiresAt: null,
-    billingCycle: authoritativeCycle as BillingCycle,
-  }).planExpiresAt;
+      }).planExpiresAt;
 
   const nowIso = new Date().toISOString();
-
-  const { error: businessUpdateError } = await supabase
-    .from('Business')
-    .update({
-      paymentStatus: 'completed',
-      paymentId,
-      selectedPlan: authoritativePlan,
-      billingCycle: authoritativeCycle,
-      planStartedAt: planStartedAt.toISOString(),
-      planExpiresAt: planExpiresAt.toISOString(),
-      razorpaySubscriptionId: subscriptionId,
-      subscriptionStatus: remoteSubscription?.status ?? 'active',
-      autoRenewEnabled: business.autoRenewEnabled !== false,
-      mandateStatus: 'active',
-      updatedAt: nowIso,
-    })
-    .eq('id', businessId);
-
-  if (businessUpdateError) {
-    console.error('[razorpay] subscription renewal finalize failed:', businessUpdateError);
-    return { success: false, error: 'Failed to record renewal' };
-  }
 
   const trail = await upsertMerchantPaymentTrail({
     businessId,
@@ -485,7 +510,32 @@ export async function finalizeSubscriptionRenewal(
   });
   if (!trail.ok) {
     console.error('[razorpay] subscription renewal trail write failed:', trail.error);
+    return { success: false, error: trail.error || 'Failed to record renewal' };
   }
+
+  const applied = await applyBusinessPaymentOnce({
+    supabase,
+    businessId,
+    paymentId,
+    patch: {
+      paymentStatus: 'completed',
+      paymentId,
+      selectedPlan: authoritativePlan,
+      billingCycle: authoritativeCycle,
+      planStartedAt: planStartedAt.toISOString(),
+      planExpiresAt: planExpiresAt.toISOString(),
+      razorpaySubscriptionId: subscriptionId,
+      subscriptionStatus: remoteSubscription?.status ?? 'active',
+      autoRenewEnabled: business.autoRenewEnabled !== false,
+      mandateStatus: 'active',
+      updatedAt: nowIso,
+    },
+  });
+
+  if (!applied.ok) {
+    return { success: false, error: applied.error };
+  }
+
   await syncSubscriptionInvoiceTrails({
     businessId,
     subscriptionId,
@@ -494,7 +544,7 @@ export async function finalizeSubscriptionRenewal(
   });
 
   await revalidateMerchantPaths(businessId);
-  return { success: true };
+  return { success: true, alreadyCompleted: applied.alreadyApplied || trailAlreadyDone };
 }
 
 export async function applySubscriptionCancellation(params: {
@@ -545,6 +595,7 @@ export async function applySubscriptionHalted(params: {
     .update({
       subscriptionStatus: params.status,
       mandateStatus: 'failed',
+      autoRenewEnabled: false,
       updatedAt: new Date().toISOString(),
     })
     .eq('id', params.businessId)

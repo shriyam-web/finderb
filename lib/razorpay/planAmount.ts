@@ -15,7 +15,10 @@ export async function getPlanAmountInPaise(
   }
   const rupees = planOfferInr(catalogPlan, billingCycle);
   const fallback = MERCHANT_PLANS[plan].prices[billingCycle].amountInPaise;
-  if (!Number.isFinite(rupees) || rupees < 1) return fallback;
+  const catalogDefaultInr = Math.round(fallback / 100);
+  const minOfferInr = Math.max(100, Math.floor(catalogDefaultInr * 0.5));
+  // Refuse near-zero misconfig — charge catalog default instead of undercharging.
+  if (!Number.isFinite(rupees) || rupees < minOfferInr) return fallback;
   return Math.round(rupees) * 100;
 }
 

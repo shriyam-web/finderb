@@ -255,87 +255,122 @@ function DashboardContent() {
   }, [businessId]);
 
   useEffect(() => {
+    let cancelled = false;
+    let hardNavigate = false;
+
+    const withTimeout = async <T,>(promise: Promise<T>, ms: number): Promise<T | null> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), ms);
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+
     const fetchBusiness = async () => {
-      const sessionRes = await getBusinessSession();
-      if (sessionRes?.success && sessionRes.business) {
-        const resBusiness = sessionRes.business;
-        setSupportSession(Boolean(sessionRes.supportSession));
-        setContactGate(
-          !sessionRes.supportSession &&
-            !(resBusiness.emailVerified && resBusiness.mobileVerified) &&
-            !isContactGateSkipped(resBusiness.id),
-        );
-        setSupportIdleDeadline(
-          typeof sessionRes.supportIdleDeadline === 'number'
-            ? sessionRes.supportIdleDeadline
-            : null,
-        );
-        setIsOwner(sessionRes.isOwner !== false);
-        if (sessionRes.teamAccess) setTeamAccess(sessionRes.teamAccess);
-        const cover = resBusiness.profilePictureUrl || null;
-        const syncedImages = syncBusinessImagesWithCover(resBusiness.images, cover);
-        setBusiness(resBusiness);
-        setImages(syncedImages);
-        setprofilePictureUrl(cover);
-        setProfileData({
-          rating: resBusiness.rating || 0,
-          yearsInBusiness: resBusiness.yearsInBusiness || 0,
-          displayName: resBusiness.displayName || '',
-          businessName: resBusiness.businessName || '',
-          ownerName: resBusiness.ownerName || '',
-          ownerMobile: resBusiness.ownerMobile || '',
-          category: resBusiness.category || '',
-          publicPhone: resBusiness.publicPhone || '',
-          businessAddress: resBusiness.businessAddress || '',
-          city: resBusiness.city || '',
-          state: resBusiness.state || '',
-          country: resBusiness.country || '',
-          isFinderBVerified: hasPublicTrustBadge(resBusiness),
-          review: resBusiness.review || {},
-          reviewReply: resBusiness.reviewReply || {},
-          latitude: resBusiness.latitude || 0,
-          longitude: resBusiness.longitude || 0,
-          googleMapsUrl:
-            resBusiness.latitude && resBusiness.longitude
-              ? buildGoogleMapsUrl(resBusiness.latitude, resBusiness.longitude)
-              : '',
-          website: resBusiness.website || '',
-          instagramUrl: resBusiness.instagramUrl || '',
-          facebookUrl: resBusiness.facebookUrl || '',
-          whatsappNumber: resBusiness.whatsappNumber || '',
-          youtubeUrl: resBusiness.youtubeUrl || '',
-          about: resBusiness.about || '',
-          keywords: resBusiness.keywords || [],
-          email: resBusiness.email || '',
-          timings: resBusiness.timings || {},
-          discountRange:
-            !resBusiness.discountRange || resBusiness.discountRange === 'Seasonal Offer'
-              ? 'No Discount'
-              : resBusiness.discountRange,
-          serviceCategory: resBusiness.serviceCategory || '',
-          paymentModes: resBusiness.paymentModes || [],
-          profileQrLink: resBusiness.profileQrLink || '',
-        });
-      } else {
-        const opened = await openCurrentUserMerchantPortal();
-        if (opened.success) {
+      try {
+        // Cap wait so a hung session call cannot leave the workspace loader at 96% forever.
+        const sessionRes = await withTimeout(getBusinessSession(), 15000);
+        if (cancelled) return;
+
+        if (sessionRes?.success && sessionRes.business) {
+          const resBusiness = sessionRes.business;
+          setSupportSession(Boolean(sessionRes.supportSession));
+          setContactGate(
+            !sessionRes.supportSession &&
+              !(resBusiness.emailVerified && resBusiness.mobileVerified) &&
+              !isContactGateSkipped(resBusiness.id),
+          );
+          setSupportIdleDeadline(
+            typeof sessionRes.supportIdleDeadline === 'number'
+              ? sessionRes.supportIdleDeadline
+              : null,
+          );
+          setIsOwner(sessionRes.isOwner !== false);
+          if (sessionRes.teamAccess) setTeamAccess(sessionRes.teamAccess);
+          const cover = resBusiness.profilePictureUrl || null;
+          const syncedImages = syncBusinessImagesWithCover(resBusiness.images, cover);
+          setBusiness(resBusiness);
+          setImages(syncedImages);
+          setprofilePictureUrl(cover);
+          setProfileData({
+            rating: resBusiness.rating || 0,
+            yearsInBusiness: resBusiness.yearsInBusiness || 0,
+            displayName: resBusiness.displayName || '',
+            businessName: resBusiness.businessName || '',
+            ownerName: resBusiness.ownerName || '',
+            ownerMobile: resBusiness.ownerMobile || '',
+            category: resBusiness.category || '',
+            publicPhone: resBusiness.publicPhone || '',
+            businessAddress: resBusiness.businessAddress || '',
+            city: resBusiness.city || '',
+            state: resBusiness.state || '',
+            country: resBusiness.country || '',
+            isFinderBVerified: hasPublicTrustBadge(resBusiness),
+            review: resBusiness.review || {},
+            reviewReply: resBusiness.reviewReply || {},
+            latitude: resBusiness.latitude || 0,
+            longitude: resBusiness.longitude || 0,
+            googleMapsUrl:
+              resBusiness.latitude && resBusiness.longitude
+                ? buildGoogleMapsUrl(resBusiness.latitude, resBusiness.longitude)
+                : '',
+            website: resBusiness.website || '',
+            instagramUrl: resBusiness.instagramUrl || '',
+            facebookUrl: resBusiness.facebookUrl || '',
+            whatsappNumber: resBusiness.whatsappNumber || '',
+            youtubeUrl: resBusiness.youtubeUrl || '',
+            about: resBusiness.about || '',
+            keywords: resBusiness.keywords || [],
+            email: resBusiness.email || '',
+            timings: resBusiness.timings || {},
+            discountRange:
+              !resBusiness.discountRange || resBusiness.discountRange === 'Seasonal Offer'
+                ? 'No Discount'
+                : resBusiness.discountRange,
+            serviceCategory: resBusiness.serviceCategory || '',
+            paymentModes: resBusiness.paymentModes || [],
+            profileQrLink: resBusiness.profileQrLink || '',
+          });
+          return;
+        }
+
+        const opened = await withTimeout(openCurrentUserMerchantPortal(), 12000);
+        if (cancelled) return;
+
+        if (opened?.success) {
           if (searchParams.get('portal') === '1') {
             router.push('/business/login');
             return;
           }
+          hardNavigate = true;
           window.location.assign(`/business/dashboard?id=${opened.businessId}&portal=1`);
           return;
         }
-        if (opened.twoFactor && opened.ticket) {
+        if (opened?.twoFactor && opened.ticket) {
           const params = new URLSearchParams({ ticket: opened.ticket, email: opened.email || '' });
           router.push(`/business/login?${params.toString()}`);
           return;
         }
         router.push('/business/login');
+      } catch (error) {
+        console.error('Business panel bootstrap failed:', error);
+        if (!cancelled) router.push('/business/login');
+      } finally {
+        // Keep the loader only for a full document navigation; every other exit must clear it.
+        if (!cancelled && !hardNavigate) setLoading(false);
       }
-      setLoading(false);
     };
+
     fetchBusiness();
+    return () => {
+      cancelled = true;
+    };
   }, [router, searchParams]);
 
   // Reset idle timer on real activity; poll only to detect expiry.

@@ -25,6 +25,7 @@ const WORKSPACE_MESSAGES = [
 export default function BusinessWorkspaceLoader() {
   const [messageIndex, setMessageIndex] = useState(0);
   const [progress, setProgress] = useState(6);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     const msgTimer = setInterval(() => {
@@ -34,7 +35,9 @@ export default function BusinessWorkspaceLoader() {
     const started = Date.now();
     const progressTimer = setInterval(() => {
       const elapsed = Date.now() - started;
+      // Ease toward 96% quickly, then hold until the panel finishes bootstrap.
       setProgress(Math.min(96, 6 + Math.round((elapsed / 3000) * 90)));
+      if (elapsed >= 10000) setSlow(true);
     }, 40);
 
     return () => {
@@ -115,11 +118,23 @@ export default function BusinessWorkspaceLoader() {
           <SplashDots variant="business" />
 
           <p
-            key={messageIndex}
+            key={slow ? 'slow' : messageIndex}
             className="mt-4 min-h-[1.5rem] text-sm font-medium text-white/85 animate-app-splash-fade-up"
           >
-            {WORKSPACE_MESSAGES[messageIndex]}
+            {slow
+              ? 'Taking longer than usual — checking your session…'
+              : WORKSPACE_MESSAGES[messageIndex]}
           </p>
+
+          {slow ? (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-5 rounded-full border border-white/25 bg-white/10 px-5 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+            >
+              Retry
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

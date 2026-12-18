@@ -495,9 +495,9 @@ export default function MerchantPaymentCheckout({
 
                 {!isAnnual && (
                   <p className="mt-3 text-center text-[11px] leading-relaxed text-white/60">
-                    By continuing you authorize ₹499/month until you cancel from My Subscription.
-                    Mandate consent is limited to {MANDATE_VALIDITY_YEARS} years (RBI norms); you can stop
-                    auto-debit anytime.
+                    By continuing you authorize {formatInr(offer)}/month until you cancel from My
+                    Subscription. Mandate consent is limited to {MANDATE_VALIDITY_YEARS} years (RBI
+                    norms); you can stop auto-debit anytime.
                   </p>
                 )}
 

@@ -18,11 +18,10 @@ FinderB uses **Razorpay** for Growth Pro billing:
 
 Monthly auto-debit requires a Razorpay **Plan**:
 
-1. Dashboard → **Subscriptions** → **Plans** → **Create Plan**
-2. Name: `Growth Pro Monthly`
-3. Amount: **₹499** (49900 paise)
-4. Billing frequency: **Every 1 month**
-5. Copy the **Plan Id** (`plan_…`) → `RAZORPAY_PLAN_ID_PRO_MONTHLY`
+1. Dashboard → **Subscriptions** → **Plans** → **Create Plan** (one per paid tier)
+2. Examples: `FinderB Growth` ₹999/mo, `FinderB Pro` ₹1499/mo, `FinderB Priority Plus` ₹2999/mo
+3. Billing frequency: **Every 1 month**
+4. Copy each **Plan Id** (`plan_…`) into the matching env var below (no cross-tier reuse)
 
 Annual billing does **not** need a plan ID — it uses standard one-time orders.
 
@@ -32,7 +31,9 @@ Annual billing does **not** need a plan ID — it uses standard one-time orders.
 NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
 RAZORPAY_KEY_SECRET=your_secret_here
 RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
-RAZORPAY_PLAN_ID_PRO_MONTHLY=plan_xxxxxxxxxxxx
+RAZORPAY_PLAN_ID_GROWTH_MONTHLY=plan_xxxxxxxxxxxx
+RAZORPAY_PLAN_ID_PRO_TIER_MONTHLY=plan_xxxxxxxxxxxx
+RAZORPAY_PLAN_ID_PRIORITY_PLUS_MONTHLY=plan_xxxxxxxxxxxx
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ```
 
@@ -54,7 +55,9 @@ Restart the dev server after changing env vars.
 - `subscription.authenticated`, `subscription.activated` — monthly mandate setup
 - `subscription.charged` — monthly auto-debit renewals
 - `subscription.cancelled` — merchant cancelled auto-debit
-- `subscription.halted` — failed renewal (notify merchant to update payment method)
+- `subscription.halted` — failed renewal (auto-renew off; access until `planExpiresAt`)
+- `payment.refunded`, `refund.processed` — revoke paid access immediately
+- `payment.dispute.created`, `payment.dispute.lost` — revoke paid access on dispute
 
 Webhooks verify HMAC signatures, confirm payment status with Razorpay API, and idempotently update the database (same logic as checkout success).
 

@@ -13,7 +13,7 @@ export type MerchantPaymentTrailInput = {
   plan: string;
   billingCycle: string;
   amountPaise: number;
-  status: 'completed' | 'pending' | 'failed';
+  status: 'completed' | 'pending' | 'failed' | 'cancelled' | 'refunded';
   paymentType: 'one_time' | 'subscription_auth' | 'subscription_renewal';
   orderId?: string | null;
   paymentId?: string | null;

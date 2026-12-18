@@ -110,9 +110,7 @@ export function getRazorpayPlanId(
   if (fromConfig) return fromConfig;
 
   if (plan === 'growth') {
-    const envGrowth =
-      process.env.RAZORPAY_PLAN_ID_GROWTH_MONTHLY?.trim() ||
-      process.env.RAZORPAY_PLAN_ID_PRO_MONTHLY?.trim();
+    const envGrowth = process.env.RAZORPAY_PLAN_ID_GROWTH_MONTHLY?.trim();
     if (envGrowth) return envGrowth;
   }
   if (plan === 'pro') {

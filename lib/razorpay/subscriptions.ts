@@ -104,14 +104,11 @@ async function ensureMonthlyPlan(plan: MerchantPlan, expectedPaise: number): Pro
   const { getSiteConfig, saveMonthlyPlanId } = await import('@/lib/siteConfig');
   const config = await getSiteConfig();
   const planName = MERCHANT_PLANS[plan]?.name || plan;
+  // Never cross-map plan env vars (e.g. Growth must not fall back to PRO_MONTHLY).
   const candidates = [
     config.billing.razorpayPlanIds?.[plan]?.monthly,
     plan === 'growth' ? config.billing.razorpayMonthlyPlanId : null,
-    plan === 'growth'
-      ? process.env.RAZORPAY_PLAN_ID_GROWTH_MONTHLY?.trim() ||
-        process.env.RAZORPAY_PLAN_ID_PRO_MONTHLY?.trim() ||
-        ''
-      : '',
+    plan === 'growth' ? process.env.RAZORPAY_PLAN_ID_GROWTH_MONTHLY?.trim() || '' : '',
     plan === 'pro' ? process.env.RAZORPAY_PLAN_ID_PRO_TIER_MONTHLY?.trim() || '' : '',
     plan === 'priority_plus'
       ? process.env.RAZORPAY_PLAN_ID_PRIORITY_PLUS_MONTHLY?.trim() || ''
@@ -297,10 +294,10 @@ export async function listRazorpaySubscriptionInvoices(
   return result.data.items ?? [];
 }
 
+/** Mandate is real only after authenticated/active — never treat `created`/`pending` as paid. */
 export const ACTIVE_RAZORPAY_SUBSCRIPTION_STATUSES = new Set([
   'authenticated',
   'active',
-  'pending',
 ]);
 
 export const TERMINAL_RAZORPAY_SUBSCRIPTION_STATUSES = new Set(['cancelled', 'completed', 'expired']);

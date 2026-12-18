@@ -64,12 +64,17 @@ export type SiteConfig = {
   billing: SiteBilling;
 };
 
-function money(value: unknown, fallback: number): number {
+function money(value: unknown, fallback: number, minRupees = 1): number {
   const amount = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(amount)) return fallback;
   const rupees = Math.round(amount);
-  if (rupees < 1 || rupees > 10_000_000) return fallback;
+  if (rupees < minRupees || rupees > 10_000_000) return fallback;
   return rupees;
+}
+
+/** Offer prices cannot drop below ₹100 or 50% of the catalog default (whichever is higher). */
+function minOfferFloor(catalogDefaultOffer: number): number {
+  return Math.max(100, Math.floor(catalogDefaultOffer * 0.5));
 }
 
 function text(value: unknown, fallback: string, max = 180): string {
@@ -105,8 +110,13 @@ function pricePoint(
   fallback: { offerInr: number; retailInr: number },
 ): { offerInr: number; retailInr: number } {
   const row = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const offerInr = money(row.offerInr ?? row.offer, fallback.offerInr);
-  const retailInr = money(row.retailInr ?? row.retail, Math.max(fallback.retailInr, offerInr));
+  const offerFloor = minOfferFloor(fallback.offerInr);
+  const offerInr = money(row.offerInr ?? row.offer, fallback.offerInr, offerFloor);
+  const retailInr = money(
+    row.retailInr ?? row.retail,
+    Math.max(fallback.retailInr, offerInr),
+    offerInr,
+  );
   return { offerInr, retailInr: Math.max(retailInr, offerInr) };
 }
 
@@ -249,10 +259,26 @@ export function parseSiteConfig(raw: unknown): SiteConfig {
   const base = DEFAULT_SITE_CONFIG;
 
   const legacy = {
-    growthMonthly: money(pricing.growthMonthly, base.pricing.growthMonthly),
-    growthMonthlyRetail: money(pricing.growthMonthlyRetail, base.pricing.growthMonthlyRetail),
-    proAnnual: money(pricing.proAnnual, base.pricing.proAnnual),
-    proAnnualRetail: money(pricing.proAnnualRetail, base.pricing.proAnnualRetail),
+    growthMonthly: money(
+      pricing.growthMonthly,
+      base.pricing.growthMonthly,
+      minOfferFloor(base.pricing.growthMonthly),
+    ),
+    growthMonthlyRetail: money(
+      pricing.growthMonthlyRetail,
+      base.pricing.growthMonthlyRetail,
+      minOfferFloor(base.pricing.growthMonthly),
+    ),
+    proAnnual: money(
+      pricing.proAnnual,
+      base.pricing.proAnnual,
+      minOfferFloor(base.pricing.proAnnual),
+    ),
+    proAnnualRetail: money(
+      pricing.proAnnualRetail,
+      base.pricing.proAnnualRetail,
+      minOfferFloor(base.pricing.proAnnual),
+    ),
   };
   const plans = parsePlans(pricing.plans, legacy);
   const mirrors = mirrorLegacyFields(plans);
