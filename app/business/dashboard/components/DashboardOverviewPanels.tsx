@@ -57,7 +57,7 @@ export default function DashboardStatsGrid({ stats, completionPercent, leadCount
                 {stat.change}
               </span>
             </div>
-            <p className={`relative mt-4 text-3xl font-bold tracking-tight ${stat.theme.value}`}>{stat.value}</p>
+            <p className={`relative mt-4 text-3xl font-bold tracking-normal ${stat.theme.value}`}>{stat.value}</p>
             <p className={`relative mt-0.5 text-sm font-semibold ${stat.theme.label}`}>{stat.label}</p>
             <p className={`relative mt-2 text-xs ${stat.theme.sub}`}>{stat.sub}</p>
           </div>
@@ -68,7 +68,7 @@ export default function DashboardStatsGrid({ stats, completionPercent, leadCount
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-3 md:p-6">
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-[#3F3F46]">Health check</p>
+              <p className="text-xs font-medium tracking-normal text-[#3F3F46]">Health check</p>
               <h3 className="text-base font-bold text-slate-900">Performance metrics</h3>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#3F3F46] to-[#71717A] text-white">
@@ -133,7 +133,7 @@ export function ProfileCompletionCard({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl space-y-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-violet-700">Profile boost</p>
+              <p className="text-xs font-medium tracking-normal text-violet-700">Profile boost</p>
               <h3 className="text-lg font-bold text-slate-900">
                 You&apos;re at {completionPercent}% — almost there
               </h3>
@@ -237,7 +237,7 @@ export function MerchantInfoPanel({
         className="flex w-full items-center justify-between gap-4 bg-gradient-to-r from-[#f0f7ff] via-white to-[#fff9f0] px-5 py-4 text-left hover:brightness-[0.99] md:px-6"
       >
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-[#3F3F46]">Your account</p>
+          <p className="text-xs font-medium tracking-normal text-[#3F3F46]">Your account</p>
           <h3 className="text-base font-bold text-slate-900">Merchant credentials</h3>
         </div>
         <div className="flex items-center gap-3">

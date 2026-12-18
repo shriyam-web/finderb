@@ -51,8 +51,8 @@ export default function DashboardActionCenter({
       <div className="bg-gradient-to-r from-amber-500 via-[#f9b864] to-orange-400 px-5 py-3.5 md:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#27272A]/70">Action needed</p>
-            <h2 className="text-base font-bold text-[#27272A]">Unlock your full partner access</h2>
+            <p className="text-xs font-medium tracking-normal text-[#27272A]/70">Action needed</p>
+            <h2 className="text-base font-semibold tracking-normal text-[#27272A]">Unlock your full partner access</h2>
           </div>
           <div className="flex flex-wrap gap-2">
             {isPaymentDue && (

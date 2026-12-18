@@ -14,7 +14,7 @@ export default function BusinessDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="merchant-dashboard merchant-dashboard-canvas min-h-screen font-sans antialiased">
+    <div className="merchant-dashboard merchant-dashboard-canvas min-h-screen font-sans text-zinc-900 antialiased tracking-normal">
       {children}
     </div>
   );

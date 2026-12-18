@@ -2,7 +2,6 @@
 
 import {
   HiOutlineArrowTrendingUp,
-  HiOutlineArrowUpRight,
   HiOutlineEye,
   HiOutlineUsers,
 } from 'react-icons/hi2';
@@ -26,12 +25,6 @@ export type DashboardRatingStats = {
   reviewCount: number;
 };
 
-const kpiAccent: Record<string, string> = {
-  views: 'from-[#27272A] to-[#3F3F46]',
-  leads: 'from-[#c1621a] to-[#f9b864]',
-  rating: 'from-violet-700 to-indigo-600',
-};
-
 function formatCount(value: number): string {
   return value.toLocaleString('en-IN');
 }
@@ -39,31 +32,27 @@ function formatCount(value: number): string {
 /** Performance metrics only — shown once on Overview. */
 export default function DashboardKpiRow({ kpis }: DashboardKpiRowProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {kpis.map((kpi) => {
-        const gradient = kpiAccent[kpi.id] || kpiAccent.views;
-
-        return (
-          <div
-            key={kpi.id}
-            className={`relative overflow-hidden rounded-xl bg-gradient-to-br p-5 text-white shadow-lg ${gradient}`}
-          >
-            <div className="pointer-events-none absolute -right-4 -top-4 h-20 w-20 rounded-full bg-white/10 blur-2xl" />
-            <div className="relative flex items-start justify-between">
-              <div className="rounded-lg bg-white/15 p-2 backdrop-blur-sm">
-                <kpi.icon size={18} />
-              </div>
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm">
-                {kpi.deltaUp && <HiOutlineArrowUpRight size={11} />}
-                {kpi.delta}
-              </span>
-            </div>
-            <p className="relative mt-4 text-3xl font-bold tabular-nums tracking-tight">{kpi.value}</p>
-            <p className="relative mt-0.5 text-sm font-semibold text-white/95">{kpi.label}</p>
-            <p className="relative mt-1 text-xs text-white/70">{kpi.context}</p>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+      {kpis.map((kpi) => (
+        <div
+          key={kpi.id}
+          className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium tracking-normal text-zinc-500">{kpi.label}</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600">
+              <kpi.icon size={16} />
+            </span>
           </div>
-        );
-      })}
+          <p className="mt-3 text-3xl font-semibold tabular-nums tracking-normal text-zinc-900">
+            {kpi.value}
+          </p>
+          <p className="mt-1 text-sm tracking-normal text-zinc-500">{kpi.context}</p>
+          {kpi.delta && kpi.delta !== '—' ? (
+            <p className="mt-2 text-xs tracking-normal text-zinc-400">{kpi.delta}</p>
+          ) : null}
+        </div>
+      ))}
     </div>
   );
 }
@@ -84,7 +73,9 @@ export function buildDefaultKpis(
       delta: profileViews > 0 ? viewPeriod : '—',
       deltaUp: profileViews > 0,
       context:
-        profileViews > 0 ? 'Visits to your public listing' : `No profile views for ${viewPeriod.toLowerCase()}`,
+        profileViews > 0
+          ? 'Visits to your public listing'
+          : `No profile views for ${viewPeriod.toLowerCase()}`,
       icon: HiOutlineEye,
     },
     {
@@ -103,7 +94,9 @@ export function buildDefaultKpis(
       delta: hasReviews ? 'of 5.0' : 'No rating yet',
       deltaUp: hasReviews,
       context: hasReviews
-        ? `${formatCount(ratingStats.reviewCount)} customer review${ratingStats.reviewCount === 1 ? '' : 's'}`
+        ? `${formatCount(ratingStats.reviewCount)} customer review${
+            ratingStats.reviewCount === 1 ? '' : 's'
+          }`
         : 'No customer reviews yet',
       icon: HiOutlineArrowTrendingUp,
     },

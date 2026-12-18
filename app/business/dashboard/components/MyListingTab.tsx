@@ -287,7 +287,7 @@ export default function MyListingTab({
       <div className="flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3F3F46]">Public listing preview</p>
+            <p className="text-xs font-medium tracking-normal text-[#3F3F46]">Public listing preview</p>
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
               Matches live page
             </span>

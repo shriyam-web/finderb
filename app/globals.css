@@ -411,10 +411,15 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.03em;
 }
 
-/* Merchant dashboard: single font stack everywhere (matches Total Views stat cards) */
+/* Merchant dashboard: one Inter face + normal letter-spacing (no tight/wide tracking) */
 .merchant-dashboard,
 .merchant-dashboard :is(h1, h2, h3, h4, h5, h6, p, span, a, button, label, li, td, th, input, textarea, select) {
   font-family: var(--font-inter), Inter, system-ui, -apple-system, sans-serif !important;
+  letter-spacing: normal !important;
+}
+
+.merchant-dashboard .dashboard-notice {
+  letter-spacing: normal;
 }
 
 /* Public info pages that should not mix heading and body fonts. */

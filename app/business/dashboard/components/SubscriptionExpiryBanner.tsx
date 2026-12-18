@@ -5,6 +5,10 @@ import { HiOutlineClock, HiOutlineCreditCard, HiOutlineExclamationTriangle } fro
 import MerchantRechargeButton from '@/components/business/MerchantRechargeButton';
 import { formatIstLongDate } from '@/lib/formatDateTime';
 import type { MerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
+import DashboardNoticeCard, {
+  noticePrimaryBtn,
+  noticeSecondaryBtn,
+} from './DashboardNoticeCard';
 
 type SubscriptionExpiryBannerProps = {
   businessId: string;
@@ -39,27 +43,22 @@ export default function SubscriptionExpiryBanner({
     ? 'Renew your plan to see who enquired and get lead alerts again.'
     : `Renew before ${formatIstLongDate(subscription.expiresAt)} to avoid interruption.`;
 
-  const tone = isExpired
-    ? 'border-rose-200 bg-rose-50 text-rose-950'
-    : isUrgent
-      ? 'border-orange-200 bg-orange-50 text-orange-950'
-      : 'border-amber-200 bg-amber-50 text-amber-950';
+  const tone = isExpired ? 'rose' : isUrgent ? 'orange' : 'amber';
 
   return (
-    <div className={`h-full overflow-hidden rounded-xl border shadow-sm ${tone}`}>
-      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          {isExpired ? (
-            <HiOutlineExclamationTriangle size={20} className="mt-0.5 shrink-0" />
-          ) : (
-            <HiOutlineClock size={20} className="mt-0.5 shrink-0" />
-          )}
-          <div className="min-w-0">
-            <p className="text-sm font-bold">{title}</p>
-            <p className="mt-0.5 text-xs opacity-90">{description}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+    <DashboardNoticeCard
+      tone={tone}
+      icon={
+        isExpired ? (
+          <HiOutlineExclamationTriangle size={18} />
+        ) : (
+          <HiOutlineClock size={18} />
+        )
+      }
+      title={title}
+      description={description}
+      action={
+        <>
           <MerchantRechargeButton
             businessId={businessId}
             businessName={businessName}
@@ -67,17 +66,14 @@ export default function SubscriptionExpiryBanner({
             email={email}
             mobile={mobile}
             label="Renew plan"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700"
+            className={noticePrimaryBtn}
           />
-          <Link
-            href="/pricing"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-current/20 px-4 py-2 text-sm font-semibold hover:bg-white/60"
-          >
+          <Link href="/pricing" className={noticeSecondaryBtn}>
             <HiOutlineCreditCard size={16} />
             Compare plans
           </Link>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

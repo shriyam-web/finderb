@@ -20,9 +20,8 @@ export default function DashboardBannerCarousel({ banners }: { banners: Dashboar
   }, [count, paused]);
 
   if (count === 0) return null;
-  if (count === 1) return <div className="mb-6">{banners[0].node}</div>;
 
-  const go = (next: number) => setIndex((next + count) % count);
+  const go = (next: number) => setIndex(((next % count) + count) % count);
 
   return (
     <section
@@ -34,52 +33,66 @@ export default function DashboardBannerCarousel({ banners }: { banners: Dashboar
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      <div>
-        {banners.map((banner, i) =>
-          i === active ? (
+      {/* Stack every slide in one grid cell so height stays uniform across rotates. */}
+      <div className="grid">
+        {banners.map((banner, i) => {
+          const isActive = i === active;
+          return (
             <div
               key={banner.id}
               role="group"
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${count}: ${banner.label}`}
+              aria-hidden={!isActive}
+              className={`col-start-1 row-start-1 ${
+                isActive ? 'relative z-10' : 'invisible pointer-events-none z-0'
+              }`}
             >
               {banner.node}
             </div>
-          ) : null,
-        )}
+          );
+        })}
       </div>
-      <div className="mt-2 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => go(active - 1)}
-          aria-label="Previous alert"
-          className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
-        >
-          <HiOutlineChevronLeft size={16} />
-        </button>
-        <div className="flex items-center gap-1.5">
-          {banners.map((banner, i) => (
+
+      {count > 1 ? (
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <p className="text-xs tracking-normal text-zinc-500">
+            Alert {active + 1} of {count}
+          </p>
+          <div className="flex items-center gap-2">
             <button
-              key={banner.id}
               type="button"
-              onClick={() => go(i)}
-              aria-label={`Show alert ${i + 1}: ${banner.label}`}
-              aria-current={i === active ? 'true' : undefined}
-              className={`h-1.5 rounded-full transition-all ${
-                i === active ? 'w-5 bg-zinc-800' : 'w-1.5 bg-zinc-300 hover:bg-zinc-400'
-              }`}
-            />
-          ))}
+              onClick={() => go(active - 1)}
+              aria-label="Previous alert"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+            >
+              <HiOutlineChevronLeft size={16} />
+            </button>
+            <div className="flex items-center gap-1.5 px-1">
+              {banners.map((banner, i) => (
+                <button
+                  key={banner.id}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-label={`Show alert ${i + 1}: ${banner.label}`}
+                  aria-current={i === active ? 'true' : undefined}
+                  className={`h-1.5 rounded-full transition-all ${
+                    i === active ? 'w-5 bg-zinc-800' : 'w-1.5 bg-zinc-300 hover:bg-zinc-400'
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => go(active + 1)}
+              aria-label="Next alert"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+            >
+              <HiOutlineChevronRight size={16} />
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => go(active + 1)}
-          aria-label="Next alert"
-          className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
-        >
-          <HiOutlineChevronRight size={16} />
-        </button>
-      </div>
+      ) : null}
     </section>
   );
 }
