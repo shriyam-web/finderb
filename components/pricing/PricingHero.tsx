@@ -4,6 +4,11 @@ import Link from 'next/link';
 import { ArrowRight, ChevronDown, Shield, TrendingUp, Users } from 'lucide-react';
 import { MerchantAuthMain } from '@/components/business/MerchantAuthShell';
 import { formatInr, PRICING_PLANS } from '@/lib/pricing/growthPro';
+import {
+  annualEffectiveMonthly,
+  discountPercent,
+  enabledPlansSorted,
+} from '@/lib/pricing/catalog';
 import { useSitePricing } from '@/components/SiteConfigProvider';
 
 const HERO_POINTS = [
@@ -13,6 +18,12 @@ const HERO_POINTS = [
 
 export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnStarter?: boolean }) {
   const live = useSitePricing();
+  const paidPlans = enabledPlansSorted(live.plans || []);
+  const paidNames = paidPlans.map((plan) => plan.name);
+  const paidNamesLabel =
+    paidNames.length <= 1
+      ? paidNames[0] || 'a paid plan'
+      : `${paidNames.slice(0, -1).join(', ')}, or ${paidNames[paidNames.length - 1]}`;
   const heroStats = [
     { value: '500+', label: 'Local listings' },
     { value: '1K+', label: 'Monthly searches' },
@@ -44,8 +55,8 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
             </h1>
             <p className="mt-3 max-w-lg text-base leading-relaxed text-[#4a5568] sm:text-[1.05rem]">
               You&apos;re on <strong className="font-semibold text-[#0a1520]">Starter</strong>{' '}
-              by default. Move to Growth or Pro when you need leads, a verified badge, and priority
-              placement in search.
+              by default. Move to {paidNamesLabel} when you need leads, a verified badge, and
+              priority placement in search.
             </p>
 
             <ul className="mt-4 flex flex-wrap gap-2">
@@ -98,7 +109,7 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
             </div>
           </div>
 
-          {/* Snapshot card */}
+          {/* Snapshot card — Starter + every enabled paid tier from site_config */}
           <div className="pricing-hero-card mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
             <div className="mb-5 flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-[#0a1520]">Plan snapshot</p>
@@ -116,37 +127,34 @@ export default function PricingHero({ alreadyOnStarter = false }: { alreadyOnSta
                 <p className="text-lg font-bold tabular-nums text-[#0a1520]">{formatInr(0)}</p>
               </div>
 
-              <div className="flex items-center justify-between gap-4 py-3">
-                <div>
-                  <p className="font-semibold text-[#0a1520]">{PRICING_PLANS.monthly.name}</p>
-                  <p className="mt-0.5 text-xs font-medium text-[#c1621a]">
-                    {live.monthlyDiscount}% off MRP
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-[#94a3b8] line-through tabular-nums">
-                    {formatInr(live.growthMonthlyRetail)}
-                  </p>
-                  <p className="text-lg font-bold tabular-nums text-[#153551]">
-                    {formatInr(live.growthMonthly)}
-                    <span className="text-sm font-medium text-[#64748b]">/mo</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-4 py-3">
-                <div>
-                  <p className="font-semibold text-[#0a1520]">{PRICING_PLANS.annual.name}</p>
-                  <p className="mt-0.5 text-xs text-[#64748b]">Lowest effective monthly rate</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-lg font-bold tabular-nums text-[#153551]">
-                    {formatInr(live.annualPerMonth)}
-                    <span className="text-sm font-medium text-[#64748b]">/mo</span>
-                  </p>
-                  <p className="mt-0.5 text-[10px] font-medium text-[#94a3b8]">annual package only</p>
-                </div>
-              </div>
+              {paidPlans.map((plan) => {
+                const monthlyOff = discountPercent(plan.monthly.retailInr, plan.monthly.offerInr);
+                const annualMo = annualEffectiveMonthly(plan.annual.offerInr);
+                return (
+                  <div key={plan.id} className="flex items-center justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#0a1520]">{plan.name}</p>
+                      <p className="mt-0.5 text-xs font-medium text-[#c1621a]">
+                        {monthlyOff > 0 ? `${monthlyOff}% off MRP` : plan.badge}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-medium text-[#94a3b8]">
+                        from {formatInr(annualMo)}/mo billed annually
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      {monthlyOff > 0 ? (
+                        <p className="text-xs text-[#94a3b8] line-through tabular-nums">
+                          {formatInr(plan.monthly.retailInr)}
+                        </p>
+                      ) : null}
+                      <p className="text-lg font-bold tabular-nums text-[#153551]">
+                        {formatInr(plan.monthly.offerInr)}
+                        <span className="text-sm font-medium text-[#64748b]">/mo</span>
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             <p className="mt-5 border-t border-[#eef2f6] pt-4 text-xs leading-relaxed text-[#64748b]">
