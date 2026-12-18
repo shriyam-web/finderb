@@ -86,11 +86,10 @@ export function normalizePaidPlanId(
     return 'priority_plus';
   }
   if (plan === 'growth') return 'growth';
-  if (plan === 'pro') {
-    // Legacy: monthly `pro` meant Growth marketing tier.
-    if (cycle === 'monthly') return 'growth';
-    return 'pro';
-  }
+  // Pro monthly is a real catalog tier now. Legacy monthly-`pro`→growth rows were
+  // migrated to selectedPlan=`growth` in supabase/pricing_plans_three_tier.sql.
+  if (plan === 'pro') return 'pro';
+  void cycle;
   return null;
 }
 

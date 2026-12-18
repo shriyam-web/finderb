@@ -175,11 +175,11 @@ export async function createMerchantPaymentOrder(params: {
     const supabase = db.supabase;
     const nowIso = new Date().toISOString();
 
+    // Do not write selectedPlan/billingCycle until payment finalizes — otherwise an
+    // already-paid merchant can spoof a higher tier by starting (and abandoning) checkout.
     const { error: businessUpdateError } = await supabase
       .from('Business')
       .update({
-        selectedPlan: plan,
-        billingCycle,
         razorpaySubscriptionId: subscriptionResult.subscription.id,
         subscriptionStatus: subscriptionResult.subscription.status,
         mandateStatus: 'pending',
@@ -241,12 +241,11 @@ export async function createMerchantPaymentOrder(params: {
     return { success: false as const, error: db.error };
   }
   const supabase = db.supabase;
+  // Intent plan lives on merchant_payments + Razorpay order notes only until capture.
   const { error: pendingOrderError } = await supabase
     .from('Business')
     .update({
       orderId: orderResult.order.id,
-      selectedPlan: plan,
-      billingCycle,
       updatedAt: new Date().toISOString(),
     })
     .eq('id', businessId);

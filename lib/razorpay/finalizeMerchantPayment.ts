@@ -10,7 +10,11 @@ import {
   isValidMerchantPlan,
 } from '@/lib/razorpay/plans';
 import { getPlanAmountInPaise } from '@/lib/razorpay/planAmount';
-import { getRazorpayPayment, verifyRazorpayPaymentSignature } from '@/lib/razorpay/server';
+import {
+  getRazorpayOrder,
+  getRazorpayPayment,
+  verifyRazorpayPaymentSignature,
+} from '@/lib/razorpay/server';
 import { computeRenewalDates } from '@/lib/subscription/merchantSubscription';
 import { upsertMerchantPaymentTrail } from '@/lib/razorpay/merchantPaymentTrail';
 
@@ -93,32 +97,44 @@ export async function finalizeMerchantPayment(
   if (remotePayment.order_id !== orderId) {
     return { success: false, error: 'Payment order mismatch' };
   }
-  const remoteBusinessId = remotePayment.notes?.businessId?.trim();
-  if (remoteBusinessId && remoteBusinessId !== businessId) {
-    return { success: false, error: 'Payment business mismatch' };
+
+  const remoteOrder = await getRazorpayOrder(orderId);
+  if (!remoteOrder) {
+    return {
+      success: false,
+      error: 'Unable to verify payment order. Please contact support if amount was deducted.',
+    };
   }
 
-  const notesPlan = remotePayment.notes?.plan?.trim();
-  const notesCycle = remotePayment.notes?.billingCycle?.trim();
-  const authoritativePlan =
-    notesPlan && isValidMerchantPlan(notesPlan) ? notesPlan : plan;
-  const authoritativeCycle =
-    notesCycle && isValidBillingCycle(notesCycle) ? notesCycle : billingCycle;
-
-  if (
-    (notesPlan && notesPlan !== plan) ||
-    (notesCycle && notesCycle !== billingCycle)
-  ) {
+  // Order notes + amount are the source of truth (set server-side at create).
+  const orderBusinessId = remoteOrder.notes?.businessId?.trim();
+  const orderPlan = remoteOrder.notes?.plan?.trim();
+  const orderCycle = remoteOrder.notes?.billingCycle?.trim();
+  if (!orderBusinessId || !orderPlan || !orderCycle) {
+    return { success: false, error: 'Payment order is missing plan metadata' };
+  }
+  if (orderBusinessId !== businessId) {
+    return { success: false, error: 'Payment business mismatch' };
+  }
+  if (!isValidMerchantPlan(orderPlan) || !isValidBillingCycle(orderCycle)) {
+    return { success: false, error: 'Payment order has invalid plan metadata' };
+  }
+  if (orderPlan !== plan || orderCycle !== billingCycle) {
     return {
       success: false,
       error: 'Payment plan does not match the completed Razorpay order',
     };
   }
 
+  const authoritativePlan = orderPlan;
+  const authoritativeCycle = orderCycle;
   const expectedAmount = await getPlanAmountInPaise(
     authoritativePlan as MerchantPlan,
     authoritativeCycle as BillingCycle,
   );
+  if (remoteOrder.amount !== expectedAmount) {
+    return { success: false, error: 'Order amount mismatch' };
+  }
   if (remotePayment.amount !== expectedAmount) {
     return { success: false, error: 'Remote payment amount mismatch' };
   }

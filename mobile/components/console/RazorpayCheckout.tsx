@@ -46,7 +46,7 @@ function checkoutPage(start: CheckoutStart, description: string): string {
       email: start.business.email || undefined,
       contact: start.business.mobile || undefined,
     },
-    notes: { plan: 'pro', source: 'app' },
+    // Do not override Razorpay order/subscription notes (businessId, plan, billingCycle).
     theme: { color: '#102C42' },
     webview_intent: true,
     retry: { enabled: true, max_count: 3 },

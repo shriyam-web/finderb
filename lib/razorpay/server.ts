@@ -207,6 +207,14 @@ export async function listRazorpayPaymentsPage(
   return data.items ?? [];
 }
 
+export type RazorpayOrderEntity = {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  notes?: Record<string, string>;
+};
+
 export async function getRazorpayPayment(
   paymentId: string
 ): Promise<RazorpayPaymentEntity | null> {
@@ -224,6 +232,23 @@ export async function getRazorpayPayment(
   }
 
   return (await response.json()) as RazorpayPaymentEntity;
+}
+
+export async function getRazorpayOrder(orderId: string): Promise<RazorpayOrderEntity | null> {
+  const auth = getRazorpayBasicAuth();
+  if (!auth) return null;
+
+  const response = await fetch(`https://api.razorpay.com/v1/orders/${orderId}`, {
+    headers: { Authorization: `Basic ${auth}` },
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    console.error('[razorpay] fetch order failed:', orderId, response.status);
+    return null;
+  }
+
+  return (await response.json()) as RazorpayOrderEntity;
 }
 
 export async function captureRazorpayPayment(
