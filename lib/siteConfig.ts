@@ -104,11 +104,24 @@ export async function saveSiteConfig(config: SiteConfig): Promise<{ ok: true } |
   return { ok: true };
 }
 
-export async function saveMonthlyPlanId(planId: string): Promise<void> {
+export async function saveMonthlyPlanId(
+  planId: string,
+  merchantPlan: 'growth' | 'pro' | 'priority_plus' = 'growth',
+): Promise<void> {
   const current = await getSiteConfig();
   await saveSiteConfig({
     ...current,
-    billing: { razorpayMonthlyPlanId: planId },
+    billing: {
+      razorpayMonthlyPlanId:
+        merchantPlan === 'growth' ? planId : current.billing.razorpayMonthlyPlanId,
+      razorpayPlanIds: {
+        ...current.billing.razorpayPlanIds,
+        [merchantPlan]: {
+          ...(current.billing.razorpayPlanIds?.[merchantPlan] || {}),
+          monthly: planId,
+        },
+      },
+    },
   });
 }
 

@@ -12,6 +12,8 @@ type DashboardHeaderProps = {
   activeTab: string;
   businessName: string;
   paymentStatus?: string;
+  planActive?: boolean;
+  daysRemaining?: number | null;
   kycStatus?: string;
   listingStatus?: string;
   hasTrustBadge?: boolean;
@@ -49,6 +51,8 @@ export default function DashboardHeader({
   activeTab,
   businessName,
   paymentStatus,
+  planActive,
+  daysRemaining,
   kycStatus,
   listingStatus,
   hasTrustBadge,
@@ -148,7 +152,12 @@ export default function DashboardHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-amber-100/80 bg-gradient-to-r from-[#fff9f0] via-white to-[#f0f7ff] px-5 py-3 md:px-7">
-        <PaymentStatusBadge status={paymentStatus} size="sm" />
+        <PaymentStatusBadge
+          status={paymentStatus}
+          planActive={planActive}
+          daysRemaining={daysRemaining}
+          size="sm"
+        />
         <ListingStatusBadge status={listingStatus} size="sm" />
         <KycStatusBadge status={kycStatus} size="sm" />
         {hasTrustBadge && <VerifiedBadge size="sm" />}

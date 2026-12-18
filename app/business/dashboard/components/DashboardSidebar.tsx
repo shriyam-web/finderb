@@ -10,6 +10,7 @@ import { categoryDisplayTags } from '@/lib/alsoServes';
 import {
   HiOutlineArrowLeftOnRectangle,
   HiOutlineArrowTopRightOnSquare,
+  HiOutlineCheckBadge,
   HiOutlineXMark,
 } from 'react-icons/hi2';
 
@@ -31,6 +32,8 @@ type DashboardSidebarProps = {
   onToggle: () => void;
   onClose: () => void;
   businessName: string;
+  /** Identity KYC verified (not the paid public trust badge). */
+  identityVerified?: boolean;
   businessCategory?: string;
   businessId?: string;
   businessProfilePath?: string;
@@ -59,6 +62,7 @@ function businessInitials(name: string) {
 
 function resolvePlanTone(planName: string): 'free' | 'monthly' | 'annual' {
   const normalized = planName.trim().toLowerCase();
+  if (normalized.includes('priority')) return 'annual';
   if (normalized.includes('pro')) return 'annual';
   if (normalized.includes('growth')) return 'monthly';
   return 'free';
@@ -71,6 +75,7 @@ export default function DashboardSidebar({
   isOpen,
   onClose,
   businessName,
+  identityVerified = false,
   businessCategory,
   businessId,
   businessProfilePath,
@@ -155,10 +160,17 @@ export default function DashboardSidebar({
         <button
           type="button"
           onClick={() => handleNavSelect('overview')}
-          className="truncate text-left text-sm font-semibold text-zinc-900 hover:text-[#3F3F46]"
+          className="inline-flex max-w-full items-center gap-1 truncate text-left text-sm font-semibold text-zinc-900 hover:text-[#3F3F46]"
           title="Open dashboard overview"
         >
-          {businessName}
+          <span className="truncate">{businessName}</span>
+          {identityVerified ? (
+            <HiOutlineCheckBadge
+              size={16}
+              className="shrink-0 text-emerald-600"
+              aria-label="Business verified"
+            />
+          ) : null}
         </button>
         {registrationNumber ? (
           <div className="mt-0.5 flex items-center gap-1.5">
@@ -284,10 +296,17 @@ export default function DashboardSidebar({
           <button
             type="button"
             onClick={() => handleNavSelect('overview')}
-            className="truncate text-sm font-semibold text-zinc-900 hover:text-[#3F3F46]"
+            className="inline-flex max-w-[11rem] items-center gap-1 truncate text-sm font-semibold text-zinc-900 hover:text-[#3F3F46]"
             title="Open dashboard overview"
           >
-            {businessName}
+            <span className="truncate">{businessName}</span>
+            {identityVerified ? (
+              <HiOutlineCheckBadge
+                size={15}
+                className="shrink-0 text-emerald-600"
+                aria-label="Business verified"
+              />
+            ) : null}
           </button>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#caa24c] bg-gradient-to-r from-[#fff7df] via-[#fef2cc] to-[#fff7df] px-2.5 py-0.5 text-[10px] font-semibold text-[#6c4a08]">
             <span className="inline-flex h-3.5 w-3.5 items-center justify-center [&>svg]:h-3 [&>svg]:w-3">

@@ -66,7 +66,7 @@ export default async function RootLayout({
   const siteConfig = await getSiteConfig();
   const publicConfig = {
     ...publicSiteConfig(siteConfig),
-    billing: { razorpayMonthlyPlanId: null },
+    billing: { razorpayMonthlyPlanId: null, razorpayPlanIds: {} },
   } satisfies SiteConfig;
   const jsonLd = siteJsonLd(siteConfig);
   const mode = effectiveSiteMode(runtime);

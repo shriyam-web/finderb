@@ -123,11 +123,12 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   );
   const selected = method ? CHECK_META[method] : null;
   const isVerified = verified(record.kycStatus);
+  const isInReview = /^(pending_review|submitted|owner_verified)$/i.test(record.kycStatus || '');
   const isOwnerVerified = ownerOk(record.ownerKycStatus);
   const hasEntityType = Boolean(normalizeBusinessEntityType(record.entityType));
 
   useEffect(() => {
-    setRecord({
+    const next = {
       kycStatus: o.business.kycStatus,
       kycMethod: o.business.kycMethod || null,
       kycLegalName: o.business.kycLegalName || null,
@@ -139,9 +140,28 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
       entityType: o.business.entityType || null,
       ownerKycStatus: o.business.ownerKycStatus || null,
       ownerKycName: o.business.ownerKycName || null,
-    });
+    };
+    setRecord(next);
     if (o.kycMessage) setMessage(o.kycMessage);
     setPickedEntityType(normalizeBusinessEntityType(o.business.entityType));
+
+    // Restore terminal states from the server so reopening never looks incomplete.
+    if (verified(next.kycStatus) || /^(pending_review|submitted)$/i.test(next.kycStatus || '')) {
+      setStep(3);
+      setResultOk(true);
+      setMethod(null);
+      setValue('');
+      setError('');
+      if (!o.kycMessage) {
+        setMessage(
+          verified(next.kycStatus)
+            ? next.kycLegalName
+              ? `Business verified as ${next.kycLegalName}.`
+              : 'This business is verified.'
+            : 'Verification is under review.',
+        );
+      }
+    }
   }, [
     o.business.kycStatus,
     o.business.kycMethod,
@@ -282,8 +302,9 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   };
 
   return (
-    <Panel title="Business verification" style={styles.panel}>
+    <Panel style={styles.panel}>
       <View style={styles.rowBetween}>
+        <Text style={styles.stepTitle}>Business verification</Text>
         <Tag
           label={
             isVerified
@@ -296,7 +317,7 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
                     ? 'Continue'
                     : `Step ${step}`
           }
-          tone={isVerified ? 'good' : 'warn'}
+          tone={isVerified ? 'success' : 'warning'}
         />
       </View>
 
@@ -306,7 +327,45 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
 
       {step === 1 ? (
         <View style={styles.stepBlock}>
-          {!hasEntityType ? (
+          {isVerified || isInReview ? (
+            <>
+              <Text style={styles.stepTitle}>{isVerified ? 'Verified' : 'Under review'}</Text>
+              <Text style={styles.hint}>
+                {message ||
+                  (isVerified
+                    ? 'This business is already verified on FinderB.'
+                    : 'Verification is under review. You do not need to submit again.')}
+              </Text>
+              <View style={styles.statusBox}>
+                <Text style={styles.meta}>
+                  Owner:{' '}
+                  {ownerOk(record.ownerKycStatus)
+                    ? record.ownerKycName || 'Verified'
+                    : 'Not verified'}
+                </Text>
+                <Text style={styles.meta}>
+                  Business: {isVerified ? 'Verified' : isInReview ? 'Under review' : 'Not verified'}
+                </Text>
+                {record.entityType ? (
+                  <Text style={styles.meta}>Type: {businessEntityTypeLabel(record.entityType)}</Text>
+                ) : null}
+                {record.kycLegalName ? (
+                  <Text style={styles.meta}>Registered name: {record.kycLegalName}</Text>
+                ) : null}
+                {record.panMasked ? <Text style={styles.meta}>PAN: {record.panMasked}</Text> : null}
+                {record.udyamNumber ? (
+                  <Text style={styles.meta}>Udyam: {record.udyamNumber}</Text>
+                ) : null}
+                {record.gstin ? (
+                  <Text style={styles.meta}>
+                    GSTIN: {record.gstin}
+                    {record.gstStatus ? ` · ${record.gstStatus}` : ''}
+                  </Text>
+                ) : null}
+                {record.cinNumber ? <Text style={styles.meta}>CIN: {record.cinNumber}</Text> : null}
+              </View>
+            </>
+          ) : !hasEntityType ? (
             <>
               <Text style={styles.stepTitle}>Select business type</Text>
               <Text style={styles.hint}>
@@ -563,68 +622,65 @@ export function BusinessKybCard({ o }: { o: ConsoleOverview }) {
   );
 }
 
-function useStyles() {
-  const c = useConsoleColors();
-  return createConsoleStyles({
-    panel: { gap: 12 },
-    rowBetween: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-    hint: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: c.muted, lineHeight: 18 },
-    stepBlock: { gap: 10 },
-    stepTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
-    statusBox: {
-      gap: 4,
-      padding: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-    },
-    meta: { fontFamily: fonts.regular, fontSize: 13, color: c.ink, lineHeight: 18 },
-    backLink: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginBottom: 4 },
-    infoBox: {
-      paddingVertical: 10,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.surface,
-    },
-    infoText: { fontFamily: fonts.regular, fontSize: 13, color: c.ink, lineHeight: 18 },
-    powered: {
-      marginTop: 4,
-      fontFamily: fonts.regular,
-      fontSize: 11,
-      color: c.muted,
-      textAlign: 'center',
-    },
-    gap: { gap: 8 },
-    methodRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingVertical: 14,
-      paddingHorizontal: 14,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.card,
-    },
-    entitySelected: {
-      borderColor: '#215481',
-      backgroundColor: 'rgba(33, 84, 129, 0.08)',
-    },
-    methodLabel: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
-    chevron: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
-    warn: {
-      fontFamily: fonts.regular,
-      fontSize: 13,
-      lineHeight: 18,
-      color: c.ink,
-      padding: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: '#f0d5c8',
-      backgroundColor: '#fff8f5',
-    },
-  });
-}
+const useStyles = createConsoleStyles((c) => ({
+  panel: { gap: 12 },
+  rowBetween: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  hint: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: c.muted, lineHeight: 18 },
+  stepBlock: { gap: 10 },
+  stepTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
+  statusBox: {
+    gap: 4,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: c.line,
+    backgroundColor: c.sunken,
+  },
+  meta: { fontFamily: fonts.regular, fontSize: 13, color: c.ink, lineHeight: 18 },
+  backLink: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginBottom: 4 },
+  infoBox: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: c.line,
+    backgroundColor: c.sunken,
+  },
+  infoText: { fontFamily: fonts.regular, fontSize: 13, color: c.ink, lineHeight: 18 },
+  powered: {
+    marginTop: 4,
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: c.muted,
+    textAlign: 'center',
+  },
+  gap: { gap: 8 },
+  methodRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: c.line,
+    backgroundColor: c.card,
+  },
+  entitySelected: {
+    borderColor: c.primary,
+    backgroundColor: c.primarySoft,
+  },
+  methodLabel: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
+  chevron: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
+  warn: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: c.ink,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: c.warningSoft,
+    backgroundColor: c.warningSoft,
+  },
+}));

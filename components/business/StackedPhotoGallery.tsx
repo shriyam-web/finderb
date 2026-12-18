@@ -28,25 +28,40 @@ function GalleryImage({
   sizes: string;
   className?: string;
 }) {
-  const [currentSrc, setCurrentSrc] = useState(src || BUSINESS_IMAGE_FALLBACK);
+  const realSrc =
+    src &&
+    src.trim() &&
+    src !== BUSINESS_IMAGE_FALLBACK &&
+    !src.endsWith('/fallback.jpg')
+      ? src.trim()
+      : '';
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    setCurrentSrc(src || BUSINESS_IMAGE_FALLBACK);
-  }, [src]);
+    setFailed(false);
+  }, [realSrc]);
+
+  if (!realSrc || failed) {
+    return (
+      <div
+        className={`absolute inset-0 flex items-center justify-center bg-zinc-100 ${className || ''}`}
+        role="img"
+        aria-label="Image not available"
+      >
+        <span className="px-2 text-xs font-medium text-zinc-500">Image not available</span>
+      </div>
+    );
+  }
 
   return (
     <Image
-      src={currentSrc}
+      src={realSrc}
       alt={alt}
       fill
       className={className}
       priority={priority}
       sizes={sizes}
-      onError={() => {
-        if (currentSrc !== BUSINESS_IMAGE_FALLBACK) {
-          setCurrentSrc(BUSINESS_IMAGE_FALLBACK);
-        }
-      }}
+      onError={() => setFailed(true)}
     />
   );
 }

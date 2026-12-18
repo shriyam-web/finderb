@@ -845,9 +845,9 @@ export default function BusinessRegisterWizard({
                 <p className="text-sm text-[#64748b]">
                   You can verify this business later from the dashboard.
                 </p>
-                {selectedPlan === 'pro' && registeredBusiness?.id ? (
+                {selectedPlan !== 'free' && selectedPlan !== 'starter' && registeredBusiness?.id ? (
                   <div className="mx-auto max-w-sm rounded-2xl border-2 border-[#dfe6ee] bg-[#f8fafc] px-5 py-5 text-left">
-                    <p className="text-sm font-semibold text-[#153551]">Activate Pro</p>
+                    <p className="text-sm font-semibold text-[#153551]">Activate your plan</p>
                     <p className="mt-1 text-xs leading-relaxed text-[#64748b]">
                       Pay now to unlock leads, verified badge, and premium visibility on FinderB.
                     </p>
@@ -857,6 +857,7 @@ export default function BusinessRegisterWizard({
                       fullName={contactName || registeredBusiness.fullName || formData.fullName}
                       email={contactEmail || registeredBusiness.email || formData.email}
                       mobile={registeredBusiness.mobile || mobile}
+                      plan={selectedPlan}
                       billingCycle={billingCycle}
                       directCheckout
                       label="Pay now"

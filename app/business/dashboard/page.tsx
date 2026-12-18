@@ -46,7 +46,12 @@ import {
 } from '@/lib/businessOnboarding';
 import { getAccountHealth } from '@/lib/dashboard/accountHealth';
 import { getProfileCompletion, getAccountMissingFields } from '@/lib/dashboard/profileCompletion';
-import { hasPublicTrustBadge, isListingLive, KYC_OUTSOURCED_MESSAGE } from '@/lib/businessVerification';
+import {
+  hasPublicTrustBadge,
+  isKycVerified,
+  isListingLive,
+  KYC_OUTSOURCED_MESSAGE,
+} from '@/lib/businessVerification';
 import { getJobsByBusiness } from '@/app/actions/job';
 import { getBusinessProfileViewStats } from '@/app/actions/analytics';
 import { getBusinessPublicRatingStats, parseBusinessReviews, visibleMerchantReviews } from '@/lib/businessReviews';
@@ -81,6 +86,7 @@ import MerchantContactVerifyGate, {
   type VerifiedContact,
 } from './components/MerchantContactVerifyGate';
 import ContactVerificationBanner from './components/ContactVerificationBanner';
+import BusinessVerificationBanner from './components/BusinessVerificationBanner';
 import DashboardBannerCarousel, { type DashboardBanner } from './components/DashboardBannerCarousel';
 import ReviewsVisibilityBanner from './components/ReviewsVisibilityBanner';
 import FinderBQrStudio from '@/components/business/FinderBQrStudio';
@@ -808,6 +814,7 @@ function DashboardContent() {
   const isPlanActive = subscriptionStatus.isActive;
   const isPaymentPending = !isPlanActive;
   const hasTrustBadge = hasPublicTrustBadge(business || {});
+  const identityVerified = isKycVerified(business?.kycStatus);
   const listingStatus = String(business?.status || 'Pending');
   const isListingLiveOnPlatform = isListingLive(listingStatus);
   const hasPublicPhotos = businessHasPublicPhoto({
@@ -849,6 +856,19 @@ function DashboardContent() {
   };
 
   const dashboardBanners: DashboardBanner[] = [];
+  if (businessId && !identityVerified) {
+    dashboardBanners.push({
+      id: 'business-verification',
+      label: 'Verify your business',
+      node: (
+        <BusinessVerificationBanner
+          onVerify={() => {
+            router.push(`/business/kyc/${businessId}`);
+          }}
+        />
+      ),
+    });
+  }
   if (!supportSession && !(business?.emailVerified && business?.mobileVerified)) {
     dashboardBanners.push({
       id: 'contact-verification',
@@ -962,6 +982,7 @@ function DashboardContent() {
         onToggle={() => setIsSidebarOpen((open) => !open)}
         onClose={() => setIsSidebarOpen(false)}
         businessName={businessName}
+        identityVerified={identityVerified}
         businessCategory={business?.category || profileData.category}
         businessId={businessId}
         businessProfilePath={businessProfilePath}

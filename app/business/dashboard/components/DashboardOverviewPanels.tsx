@@ -263,7 +263,16 @@ export function MerchantInfoPanel({
       {open && (
         <div className="border-t border-slate-100 px-5 pb-6 pt-4 md:px-6">
           <div className="mb-4 flex flex-wrap gap-2">
-            <PaymentStatusBadge status={business?.paymentStatus as string} size="sm" />
+            <PaymentStatusBadge
+              status={business?.paymentStatus as string}
+              planActive={Boolean(business?.subscriptionIsActive)}
+              daysRemaining={
+                typeof business?.subscriptionDaysRemaining === 'number'
+                  ? business.subscriptionDaysRemaining
+                  : null
+              }
+              size="sm"
+            />
             <KycStatusBadge status={business?.kycStatus as string} size="sm" />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

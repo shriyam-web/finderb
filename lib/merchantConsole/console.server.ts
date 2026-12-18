@@ -856,9 +856,31 @@ async function removeJob(businessId: string, jobId: unknown) {
 
 async function pricing() {
   const config = await getSiteConfig();
+  const plans = (config.pricing.plans || []).filter((plan) => plan.enabled);
   return {
     offerName: GROWTH_PRO_OFFER_NAME,
-    monthly: { name: 'Growth', price: config.pricing.growthMonthly, retail: config.pricing.growthMonthlyRetail },
+    plans: plans.map((plan) => ({
+      id: plan.id,
+      name: plan.name,
+      badge: plan.badge,
+      tagline: plan.tagline,
+      cta: plan.cta,
+      features: plan.features,
+      monthly: {
+        price: plan.monthly.offerInr,
+        retail: plan.monthly.retailInr,
+      },
+      annual: {
+        price: plan.annual.offerInr,
+        retail: plan.annual.retailInr,
+        perMonth: Math.max(1, Math.round(plan.annual.offerInr / 12)),
+      },
+    })),
+    monthly: {
+      name: 'Growth',
+      price: config.pricing.growthMonthly,
+      retail: config.pricing.growthMonthlyRetail,
+    },
     annual: {
       name: 'Pro',
       price: config.pricing.proAnnual,
@@ -878,10 +900,10 @@ async function subscription(businessId: string) {
   return { success: true as const, subscription: result.subscription, history: result.history, pricing: await pricing() };
 }
 
-async function startCheckout(businessId: string, billingCycle: unknown) {
+async function startCheckout(businessId: string, billingCycle: unknown, plan?: unknown) {
   const result = await createMerchantPaymentOrder({
     businessId,
-    plan: 'pro',
+    plan: String(plan || 'growth'),
     billingCycle: String(billingCycle || ''),
   });
   if (!result.success) return fail(result.error);
@@ -891,7 +913,7 @@ async function startCheckout(businessId: string, billingCycle: unknown) {
 async function completeCheckout(businessId: string, input: Record<string, unknown>) {
   const result = await completeMerchantPayment({
     businessId,
-    plan: 'pro',
+    plan: String(input.plan || 'growth'),
     billingCycle: String(input.billingCycle || ''),
     razorpayOrderId: text(input.razorpayOrderId) || undefined,
     razorpaySubscriptionId: text(input.razorpaySubscriptionId) || undefined,
@@ -1173,7 +1195,7 @@ export async function runConsoleAction(userId: string, businessId: string, body:
     case 'subscription':
       return subscription(businessId);
     case 'startCheckout':
-      return startCheckout(businessId, body.billingCycle);
+      return startCheckout(businessId, body.billingCycle, body.plan);
     case 'completeCheckout':
       return completeCheckout(businessId, body);
     case 'abandonCheckout':

@@ -303,7 +303,7 @@ function ShopCard({ o, go, onQr }: { o: ConsoleOverview; go: Go; onQr: () => voi
         <View style={styles.flex}>
           <Text style={styles.shopName} numberOfLines={2} ellipsizeMode="tail">
             {business.name}
-            {business.verifiedBadge ? (
+            {/^(verified|approved)$/i.test(business.kycStatus || '') ? (
               <Text>
                 {' '}
                 <Ionicons name="checkmark-circle" size={15} color={c.success} />
@@ -1273,6 +1273,24 @@ function HomeBody({ o }: { o: ConsoleOverview }) {
           </Text>
         </View>
       ) : null}
+      {!/^(verified|approved)$/i.test(o.business.kycStatus || '') ? (
+        <Pressable
+          onPress={() =>
+            go({ pathname: '/business-console/account', params: { focus: 'kyc' } } as Href)
+          }
+          style={({ pressed }) => [styles.verifyBanner, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Verify your business"
+        >
+          <View style={styles.flex}>
+            <Text style={styles.verifyBannerTitle}>Verify your business</Text>
+            <Text style={styles.verifyBannerBody}>
+              Verify your business to build trust and start getting more visibility on FinderB.
+            </Text>
+          </View>
+          <Text style={styles.verifyBannerCta}>Verify Now</Text>
+        </Pressable>
+      ) : null}
       <ShopHero>
         <ShopCard o={o} go={go} onQr={() => setQrOpen(true)} />
       </ShopHero>
@@ -1599,6 +1617,27 @@ const useStyles = createConsoleStyles((c) => ({
   },
   lockTitle: { fontFamily: fonts.semiBold, fontSize: 13, color: c.ink },
   lockBody: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 18, color: c.body },
+  verifyBanner: {
+    marginTop: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: c.line,
+    backgroundColor: c.card,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  verifyBannerTitle: { fontFamily: fonts.semiBold, fontSize: 13.5, color: c.ink },
+  verifyBannerBody: {
+    marginTop: 2,
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: c.body,
+  },
+  verifyBannerCta: { fontFamily: fonts.semiBold, fontSize: 13, color: c.accent },
   insight: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17 },
   insightShell: {
     marginTop: 12,

@@ -9,9 +9,9 @@ import {
   getPaymentPageData,
   recordMerchantCheckoutFailure,
 } from '@/app/actions/payment';
-import { MERCHANT_PLANS } from '@/lib/razorpay/plans';
+import { isValidMerchantPlan, MERCHANT_PLANS, type MerchantPlan } from '@/lib/razorpay/plans';
 import { openRazorpayCheckout, openRazorpaySubscriptionCheckout } from '@/lib/razorpay/client';
-import { getMerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
+import { getMerchantSubscriptionStatus, getPlanDisplayName } from '@/lib/subscription/merchantSubscription';
 import MerchantPaymentCheckout, {
   MerchantPaymentError,
   MerchantPaymentLoading,
@@ -25,6 +25,7 @@ function PaymentPageContent({ id }: { id: string }) {
   const searchParams = useSearchParams();
   const checkoutRequested = searchParams.get('checkout') === '1';
   const billingFromUrl = searchParams.get('billing');
+  const planFromUrl = searchParams.get('plan');
   const checkoutStartedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
@@ -34,8 +35,11 @@ function PaymentPageContent({ id }: { id: string }) {
   const [razorpayConfigured, setRazorpayConfigured] = useState(false);
   const [subscriptionsConfigured, setSubscriptionsConfigured] = useState(false);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
+  const [selectedPlan, setSelectedPlan] = useState<MerchantPlan>(
+    isValidMerchantPlan(String(planFromUrl || '')) ? (planFromUrl as MerchantPlan) : 'growth',
+  );
 
-  const plan = MERCHANT_PLANS.pro;
+  const plan = MERCHANT_PLANS[selectedPlan] || MERCHANT_PLANS.growth;
 
   const loadPage = useCallback(async () => {
     setLoading(true);
@@ -56,8 +60,11 @@ function PaymentPageContent({ id }: { id: string }) {
     } else if (savedBilling === 'monthly' || savedBilling === 'annual') {
       setBillingCycle(savedBilling);
     }
+    if (isValidMerchantPlan(String(planFromUrl || ''))) {
+      setSelectedPlan(planFromUrl as MerchantPlan);
+    }
     setLoading(false);
-  }, [billingFromUrl, id]);
+  }, [billingFromUrl, id, planFromUrl]);
 
   useEffect(() => {
     loadPage();
@@ -109,7 +116,7 @@ function PaymentPageContent({ id }: { id: string }) {
       try {
         const orderResult = await createMerchantPaymentOrder({
           businessId: id,
-          plan: 'pro',
+          plan: selectedPlan,
           billingCycle: cycle,
         });
 
@@ -124,8 +131,9 @@ function PaymentPageContent({ id }: { id: string }) {
           email: orderResult.business.email || undefined,
           contact: orderResult.business.mobile || undefined,
         };
-        const notes = { businessId: id, plan: 'pro', billingCycle: cycle };
+        const notes = { businessId: id, plan: selectedPlan, billingCycle: cycle };
         const theme = { color: '#215481' };
+        const planLabel = getPlanDisplayName(selectedPlan, cycle);
 
         if (orderResult.checkoutMode === 'subscription') {
           await openRazorpaySubscriptionCheckout(
@@ -133,7 +141,7 @@ function PaymentPageContent({ id }: { id: string }) {
               key: orderResult.keyId,
               subscription_id: orderResult.subscription.id,
               name: 'FinderB Business',
-              description: `${plan.name} — Monthly mandate & auto-debit`,
+              description: `${planLabel} — Monthly mandate & auto-debit`,
               prefill,
               notes,
               theme,
@@ -141,7 +149,7 @@ function PaymentPageContent({ id }: { id: string }) {
                 try {
                   const verifyResult = await completeMerchantPayment({
                     businessId: id,
-                    plan: 'pro',
+                    plan: selectedPlan,
                     billingCycle: cycle,
                     razorpaySubscriptionId: response.razorpay_subscription_id,
                     razorpayPaymentId: response.razorpay_payment_id,
@@ -187,7 +195,7 @@ function PaymentPageContent({ id }: { id: string }) {
             amount: orderResult.order.amount,
             currency: orderResult.order.currency,
             name: 'FinderB Business',
-            description: `${plan.name} — Annual (one-time)`,
+            description: `${planLabel} — Annual (one-time)`,
             order_id: orderResult.order.id,
             prefill,
             notes,
@@ -196,7 +204,7 @@ function PaymentPageContent({ id }: { id: string }) {
               try {
                 const verifyResult = await completeMerchantPayment({
                   businessId: id,
-                  plan: 'pro',
+                  plan: selectedPlan,
                   billingCycle: cycle,
                   razorpayOrderId: response.razorpay_order_id,
                   razorpayPaymentId: response.razorpay_payment_id,
@@ -239,7 +247,7 @@ function PaymentPageContent({ id }: { id: string }) {
         setPaying(false);
       }
     },
-    [billingCycle, business, checkoutRequested, id, isAuthorized, plan.name, razorpayConfigured, router, subscriptionsConfigured]
+    [billingCycle, business, checkoutRequested, id, isAuthorized, plan.name, razorpayConfigured, router, selectedPlan, subscriptionsConfigured]
   );
 
   useEffect(() => {
@@ -328,8 +336,10 @@ function PaymentPageContent({ id }: { id: string }) {
   return (
     <MerchantPaymentCheckout
       business={business}
+      plan={selectedPlan}
       billingCycle={billingCycle}
       onBillingChange={setBillingCycle}
+      onPlanChange={setSelectedPlan}
       paying={paying}
       error={error}
       isAuthorized={isAuthorized}

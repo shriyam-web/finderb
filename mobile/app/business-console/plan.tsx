@@ -143,6 +143,32 @@ export function PlanBody({ docked = false }: { docked?: boolean }) {
       ) : (
         <>
           <CurrentPlan sub={sub} />
+          {details.pricing?.plans?.length ? (
+            <Section title="Available plans">
+              <Panel flush>
+                {details.pricing.plans.map((plan, index) => (
+                  <View
+                    key={plan.id}
+                    style={[styles.bill, index > 0 && styles.billLine]}
+                  >
+                    <View style={styles.flex}>
+                      <Text style={styles.billName}>
+                        {plan.name}
+                        {plan.badge ? ` · ${plan.badge}` : ''}
+                      </Text>
+                      <Text style={styles.billMeta}>
+                        ₹{plan.monthly.price.toLocaleString('en-IN')}/mo · ₹
+                        {plan.annual.perMonth.toLocaleString('en-IN')}/mo billed yearly
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </Panel>
+              <Text style={[styles.muted, { marginTop: 8 }]}>
+                To upgrade or renew, open Pricing on the FinderB website from your dashboard.
+              </Text>
+            </Section>
+          ) : null}
           {overview ? (
             <Section title="Listing performance">
               <Panel>

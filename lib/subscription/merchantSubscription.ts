@@ -1,6 +1,7 @@
 import type { BillingCycle } from '@/lib/razorpay/plans';
 import { formatDayMonthYearIst } from '@/lib/formatDateTime';
 import { formatInr, PRICING_PLANS } from '@/lib/pricing/growthPro';
+import { DEFAULT_PRICING_PLANS, normalizePaidPlanId } from '@/lib/pricing/catalog';
 
 export const EXPIRY_WARNING_DAYS = 7;
 export const EXPIRY_URGENT_DAYS = 3;
@@ -101,29 +102,22 @@ export function getPlanDisplayName(
   billingCycle?: string | null,
 ): string {
   const normalized = String(planId || 'free').toLowerCase();
-  const cycle = billingCycle?.toLowerCase();
 
   if (normalized === 'free' || normalized === 'starter') {
     return PRICING_PLANS.free.name;
   }
 
-  if (normalized === 'growth') {
-    return PRICING_PLANS.monthly.name;
+  const paidId = normalizePaidPlanId(planId, billingCycle);
+  if (paidId) {
+    const fromCatalog = DEFAULT_PRICING_PLANS.find((plan) => plan.id === paidId);
+    if (fromCatalog) return fromCatalog.name;
   }
-
-  if (normalized === 'pro') {
-    if (cycle === 'monthly') return PRICING_PLANS.monthly.name;
-    return PRICING_PLANS.annual.name;
-  }
-
-  if (cycle === 'monthly') return PRICING_PLANS.monthly.name;
-  if (cycle === 'annual') return PRICING_PLANS.annual.name;
 
   return PRICING_PLANS.free.name;
 }
 
 export function getPaidPlansLabel(): string {
-  return `${PRICING_PLANS.monthly.name} or ${PRICING_PLANS.annual.name}`;
+  return DEFAULT_PRICING_PLANS.map((plan) => plan.name).join(', ');
 }
 
 export function getMerchantSubscriptionStatus(
@@ -208,14 +202,14 @@ export function getMerchantSubscriptionStatus(
   };
 }
 
-export type EffectivePlanKey = 'free' | 'growth' | 'pro';
+export type EffectivePlanKey = 'free' | 'growth' | 'pro' | 'priority_plus';
 
 /** Plan the merchant is entitled to right now; lapsed or unpaid plans fall back to Starter ('free'). */
 export function getEffectivePlanKey(input: MerchantSubscriptionInput, now = new Date()): EffectivePlanKey {
   const status = getMerchantSubscriptionStatus(input, now);
   if (!status.isActive) return 'free';
-  if (status.planName === PRICING_PLANS.annual.name) return 'pro';
-  if (status.planName === PRICING_PLANS.monthly.name) return 'growth';
+  const paidId = normalizePaidPlanId(status.planId, status.billingCycle);
+  if (paidId) return paidId;
   return 'free';
 }
 

@@ -805,7 +805,7 @@ function HomeClientView({
                 )}
 
                 <div className="mb-6 flex justify-center">
-                  <Link href="/?tab=ai" className="block w-full max-w-3xl">
+                  <Link href="/business/register" className="block w-full max-w-3xl">
                     <Image
                       src="/business-register.png"
                       alt="Register your business on FinderB"

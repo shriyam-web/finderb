@@ -1,7 +1,7 @@
+import { useState } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { getBusinessOpenStatus } from '../lib/businessHours';
 import { getDiscountOfferDisplay } from '../lib/discountOffer';
 import { getRatingDisplay, UNRATED_LABEL } from '../lib/ratingDisplay';
@@ -44,6 +44,8 @@ export function CategoryMerchantRow({
   const open = getBusinessOpenStatus(merchant.timings);
   const offerDisplay = getDiscountOfferDisplay(merchant.discountRange, merchant.name);
   const about = (merchant.about || '').replace(/\*\*|__|\*/g, '').replace(/\s+/g, ' ').trim();
+  const [imageFailed, setImageFailed] = useState(false);
+  const showPhoto = Boolean(merchant.image) && !imageFailed;
 
   return (
     <Pressable
@@ -51,7 +53,7 @@ export function CategoryMerchantRow({
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.thumbWrap}>
-        {merchant.image ? (
+        {showPhoto ? (
           <Image
             source={{ uri: listingThumbUrl(merchant.image) || merchant.image }}
             style={styles.thumb}
@@ -60,14 +62,12 @@ export function CategoryMerchantRow({
             priority="high"
             recyclingKey={merchant.id}
             transition={0}
+            onError={() => setImageFailed(true)}
           />
         ) : (
-          <LinearGradient
-            colors={[colors.primary400, colors.primary600]}
-            style={styles.thumb}
-          >
-            <Text style={styles.initial}>{merchant.name.slice(0, 1)}</Text>
-          </LinearGradient>
+          <View style={[styles.thumb, styles.thumbPlaceholder]}>
+            <Text style={styles.placeholderText}>Image not available</Text>
+          </View>
         )}
         {merchant.sponsored ? (
           <View style={styles.sponsoredTag}>
@@ -185,10 +185,13 @@ const useStyles = createThemedStyles((colors) => ({
   },
   sponsoredTag: { position: 'absolute', left: 4, top: 4 },
   thumb: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
-  initial: {
-    fontFamily: fonts.semiBold,
-    fontSize: 26,
-    color: colors.onDark,
+  thumbPlaceholder: { backgroundColor: colors.surfaceSoft, paddingHorizontal: 6 },
+  placeholderText: {
+    fontFamily: fonts.medium,
+    fontSize: 10,
+    lineHeight: 13,
+    textAlign: 'center',
+    color: colors.textMuted,
   },
   body: { flex: 1, gap: 2, minWidth: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },

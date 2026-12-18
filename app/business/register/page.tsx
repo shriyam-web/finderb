@@ -99,8 +99,8 @@ function RegisterFormContent() {
 
     const plan = searchParams.get('plan');
     const billing = searchParams.get('billing');
-    if (plan === 'pro') {
-      setSelectedPlan('pro');
+    if (plan === 'growth' || plan === 'pro' || plan === 'priority_plus') {
+      setSelectedPlan(plan);
     }
     if (billing === 'monthly' || billing === 'annual') {
       setBillingCycle(billing);
@@ -782,14 +782,17 @@ function RegisterFormContent() {
     }, 400);
   };
 
-  const handlePlanSelect = (plan: 'free' | 'pro', billing?: 'monthly' | 'annual') => {
-    if (plan === 'pro') {
-      setSelectedPlan('pro');
-      if (billing === 'monthly' || billing === 'annual') {
-        setBillingCycle(billing);
-      }
-    } else {
+  const handlePlanSelect = (
+    plan: 'free' | 'growth' | 'pro' | 'priority_plus',
+    billing?: 'monthly' | 'annual',
+  ) => {
+    if (plan === 'free') {
       setSelectedPlan('free');
+      return;
+    }
+    setSelectedPlan(plan);
+    if (billing === 'monthly' || billing === 'annual') {
+      setBillingCycle(billing);
     }
     scrollToRegisterHero();
   };

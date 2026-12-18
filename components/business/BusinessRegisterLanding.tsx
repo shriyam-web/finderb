@@ -83,7 +83,10 @@ type BusinessRegisterLandingProps = {
   onMobileChange: (value: string) => void;
   mobileError?: string;
   onStart: () => void;
-  onPlanSelect: (plan: 'free' | 'pro', billing?: 'monthly' | 'annual') => void;
+  onPlanSelect: (
+    plan: 'free' | 'growth' | 'pro' | 'priority_plus',
+    billing?: 'monthly' | 'annual',
+  ) => void;
   stats: Stat[];
   successStories: Story[];
   steps: Step[];
@@ -122,7 +125,7 @@ export default function BusinessRegisterLanding({
             mode="register"
             sectionId="register-pricing"
             onChooseFree={() => onPlanSelect('free')}
-            onChoosePro={(billing) => onPlanSelect('pro', billing)}
+            onChoosePlan={(plan, billing) => onPlanSelect(plan, billing)}
           />
         </div>
       </PricingFontRoot>

@@ -116,7 +116,7 @@ type BusinessKybRow = {
 };
 
 const KYB_COLUMNS =
-  'id, fullName, owner_name, businessName, displayName, entityType, city, state, kycStatus, panMasked, panHash, udyamNumber, gstin, gstLegalName, gstStatus, gstCity, gstState, cinNumber, kycMethod, kycLegalName, kycHoldReason, ownerKycStatus, ownerKycName, ownerKycDob, ownerKycVerificationId, ownerKycReferenceId, kycDirectorDin';
+  'id, fullName, owner_name, businessName, displayName, entityType, city, state, kycStatus, isFinderBVerified, panMasked, panHash, udyamNumber, gstin, gstLegalName, gstStatus, gstCity, gstState, cinNumber, kycMethod, kycLegalName, kycHoldReason, ownerKycStatus, ownerKycName, ownerKycDob, ownerKycVerificationId, ownerKycReferenceId, kycDirectorDin';
 
 function verifiedStatus(status: string | null | undefined): boolean {
   const value = (status || '').toLowerCase();

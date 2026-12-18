@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480" role="img" aria-label="Image not available">
+  <rect width="640" height="480" fill="#F4F4F5"/>
+  <rect x="0.5" y="0.5" width="639" height="479" fill="none" stroke="#E4E4E7"/>
+  <g fill="none" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="268" y="168" width="104" height="80" rx="8"/>
+    <circle cx="296" cy="196" r="8"/>
+    <path d="M276 232l24-20 18 14 22-28 24 34"/>
+  </g>
+  <text x="320" y="292" text-anchor="middle" fill="#71717A" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="500">Image not available</text>
+</svg>

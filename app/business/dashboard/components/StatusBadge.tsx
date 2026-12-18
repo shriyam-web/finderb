@@ -90,25 +90,35 @@ export function StatusBadge({
 export function PaymentStatusBadge({
   status,
   daysRemaining,
+  planActive,
   size = 'md',
   className = '',
 }: {
   status?: string;
   daysRemaining?: number | null;
+  /** Prefer this over guessing from paymentStatus alone. */
+  planActive?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }) {
-  const isActive = status === 'completed' && (daysRemaining === undefined || daysRemaining === null || daysRemaining > 0);
-  const isExpired = status === 'completed' && daysRemaining !== undefined && daysRemaining !== null && daysRemaining <= 0;
+  const completed = status === 'completed';
+  const knownDays = daysRemaining !== undefined && daysRemaining !== null;
+  // Never treat bare paymentStatus=completed as active — expired plans stay completed in DB.
+  const isActive =
+    typeof planActive === 'boolean'
+      ? planActive
+      : completed && knownDays && daysRemaining > 0;
+  const isExpired =
+    typeof planActive === 'boolean'
+      ? completed && !planActive
+      : completed && knownDays && daysRemaining <= 0;
 
   let label = 'Payment due';
   let tone: BadgeTone = 'warning';
 
   if (isActive) {
-    label = daysRemaining !== undefined && daysRemaining !== null && daysRemaining <= 7
-      ? `${daysRemaining}d left`
-      : 'Plan active';
-    tone = daysRemaining !== undefined && daysRemaining !== null && daysRemaining <= 7 ? 'warning' : 'success';
+    label = knownDays && daysRemaining <= 7 ? `${daysRemaining}d left` : 'Plan active';
+    tone = knownDays && daysRemaining <= 7 ? 'warning' : 'success';
   } else if (isExpired) {
     label = 'Plan expired';
     tone = 'danger';

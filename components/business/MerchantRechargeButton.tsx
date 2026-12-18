@@ -14,7 +14,8 @@ import {
   openRazorpayCheckout,
   openRazorpaySubscriptionCheckout,
 } from '@/lib/razorpay/client';
-import type { BillingCycle } from '@/lib/razorpay/plans';
+import type { BillingCycle, MerchantPlan } from '@/lib/razorpay/plans';
+import { isValidMerchantPlan } from '@/lib/razorpay/plans';
 import { getPlanDisplayName } from '@/lib/subscription/merchantSubscription';
 
 type MerchantRechargeButtonProps = {
@@ -23,6 +24,7 @@ type MerchantRechargeButtonProps = {
   fullName?: string;
   email?: string;
   mobile?: string;
+  plan?: MerchantPlan | string;
   billingCycle?: BillingCycle;
   /** When true, opens Razorpay directly (e.g. register flow with plan already chosen). */
   directCheckout?: boolean;
@@ -39,6 +41,7 @@ export default function MerchantRechargeButton({
   fullName = '',
   email = '',
   mobile = '',
+  plan: planProp = 'growth',
   billingCycle = 'monthly',
   directCheckout = false,
   disabled = false,
@@ -63,6 +66,9 @@ export default function MerchantRechargeButton({
 
   const handleRecharge = useCallback(async () => {
     if (!businessId || paying) return;
+    const plan: MerchantPlan = isValidMerchantPlan(String(planProp))
+      ? (planProp as MerchantPlan)
+      : 'growth';
 
     if (!directCheckout) {
       router.push(`/pricing?businessId=${encodeURIComponent(businessId)}`);
@@ -83,7 +89,7 @@ export default function MerchantRechargeButton({
     try {
       const checkoutResult = await createMerchantPaymentOrder({
         businessId,
-        plan: 'pro',
+        plan,
         billingCycle,
       });
 
@@ -101,7 +107,7 @@ export default function MerchantRechargeButton({
 
       const notes = {
         businessId,
-        plan: 'pro',
+        plan,
         billingCycle,
       };
 
@@ -113,7 +119,7 @@ export default function MerchantRechargeButton({
             key: checkoutResult.keyId,
             subscription_id: checkoutResult.subscription.id,
             name: 'FinderB Business',
-            description: `${getPlanDisplayName('pro', billingCycle)} — Monthly auto-debit mandate`,
+            description: `${getPlanDisplayName(plan, billingCycle)} — Monthly auto-debit mandate`,
             prefill,
             notes,
             theme,
@@ -121,7 +127,7 @@ export default function MerchantRechargeButton({
               try {
                 const verifyResult = await completeMerchantPayment({
                   businessId,
-                  plan: 'pro',
+                  plan,
                   billingCycle,
                   razorpaySubscriptionId: response.razorpay_subscription_id,
                   razorpayPaymentId: response.razorpay_payment_id,
@@ -168,7 +174,7 @@ export default function MerchantRechargeButton({
           amount: checkoutResult.order.amount,
           currency: checkoutResult.order.currency,
           name: 'FinderB Business',
-          description: `${getPlanDisplayName('pro', billingCycle)} — Annual (one-time)`,
+          description: `${getPlanDisplayName(plan, billingCycle)} — Annual (one-time)`,
           order_id: checkoutResult.order.id,
           prefill,
           notes,
@@ -177,7 +183,7 @@ export default function MerchantRechargeButton({
             try {
               const verifyResult = await completeMerchantPayment({
                 businessId,
-                plan: 'pro',
+                plan,
                 billingCycle,
                 razorpayOrderId: response.razorpay_order_id,
                 razorpayPaymentId: response.razorpay_payment_id,
@@ -232,6 +238,7 @@ export default function MerchantRechargeButton({
     onError,
     onSuccess,
     paying,
+    planProp,
     router,
   ]);
 

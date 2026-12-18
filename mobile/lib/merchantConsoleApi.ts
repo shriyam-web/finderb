@@ -254,6 +254,16 @@ export type PaymentHistoryItem = {
 
 export type Pricing = {
   offerName: string;
+  plans?: Array<{
+    id: string;
+    name: string;
+    badge: string;
+    tagline: string;
+    cta: string;
+    features: string[];
+    monthly: { price: number; retail: number };
+    annual: { price: number; retail: number; perMonth: number };
+  }>;
   monthly: { name: string; price: number; retail: number };
   annual: { name: string; price: number; retail: number; perMonth: number };
   features: string[];

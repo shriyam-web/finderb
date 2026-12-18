@@ -163,10 +163,24 @@ export function BusinessKycWizard({
           initialRecord.verifyPath ?? businessVerifyPath(initialRecord.entityType),
       };
       if (!prev) return withPath;
-      // Prefer live wizard state after DigiLocker/submit; only backfill gaps from page load.
+      const serverTerminal =
+        verified(withPath.kycStatus) ||
+        /^(pending_review|submitted)$/i.test(withPath.kycStatus || '');
+      // Prefer live wizard state after DigiLocker/submit, but never hide a verified server status.
       return {
         ...withPath,
         ...prev,
+        kycStatus: serverTerminal ? withPath.kycStatus : prev.kycStatus || withPath.kycStatus,
+        kycMethod: serverTerminal ? withPath.kycMethod : prev.kycMethod ?? withPath.kycMethod,
+        kycLegalName: serverTerminal
+          ? withPath.kycLegalName
+          : prev.kycLegalName ?? withPath.kycLegalName,
+        panMasked: serverTerminal ? withPath.panMasked : prev.panMasked ?? withPath.panMasked,
+        udyamNumber: serverTerminal
+          ? withPath.udyamNumber
+          : prev.udyamNumber ?? withPath.udyamNumber,
+        gstin: serverTerminal ? withPath.gstin : prev.gstin ?? withPath.gstin,
+        cinNumber: serverTerminal ? withPath.cinNumber : prev.cinNumber ?? withPath.cinNumber,
         entityType: prev.entityType ?? withPath.entityType,
         verifyPath:
           prev.verifyPath ??
@@ -177,6 +191,23 @@ export function BusinessKycWizard({
       };
     });
     setPickedEntityType((prev) => prev || normalizeBusinessEntityType(initialRecord.entityType));
+    if (
+      verified(initialRecord.kycStatus) ||
+      /^(pending_review|submitted)$/i.test(initialRecord.kycStatus || '')
+    ) {
+      setStep(3);
+      setResultOk(true);
+      setMethod(null);
+      setValue('');
+      setError('');
+      setMessage(
+        verified(initialRecord.kycStatus)
+          ? initialRecord.kycLegalName
+            ? `Business verified as ${initialRecord.kycLegalName}.`
+            : 'This business is verified.'
+          : 'Verification is under review.',
+      );
+    }
   }, [initialRecord]);
 
   const path: BusinessVerifyPath =
@@ -186,6 +217,8 @@ export function BusinessKycWizard({
     [path, record?.entityType],
   );
   const selected = method ? CHECK_META[method] : null;
+  const isVerified = verified(record?.kycStatus);
+  const isInReview = /^(pending_review|submitted|owner_verified)$/i.test(record?.kycStatus || '');
   const isOwnerOk = ownerVerified(record?.ownerKycStatus);
   const hasEntityType = Boolean(normalizeBusinessEntityType(record?.entityType));
   const entityTypeLabel = businessEntityTypeLabel(record?.entityType);
@@ -381,7 +414,61 @@ export function BusinessKycWizard({
 
               {step === 1 ? (
                 <div className="mt-5 lg:mt-10">
-                  {!hasEntityType ? (
+                  {isVerified || isInReview ? (
+                    <>
+                      <p className="m-0 font-sans text-base leading-snug text-[#1a1a1a]">
+                        {isVerified ? 'Verified' : 'Under review'}
+                      </p>
+                      <p className="mt-1.5 font-sans text-sm leading-relaxed text-[#666]">
+                        {message ||
+                          (isVerified
+                            ? 'This business is already verified on FinderB.'
+                            : 'Verification is under review. You do not need to submit again.')}
+                      </p>
+                      {record ? (
+                        <div className="mt-8 space-y-3 border-t border-[#eee] pt-6">
+                          <div className="flex justify-between gap-4 font-sans text-sm">
+                            <span className="text-[#666]">Owner</span>
+                            <span className="text-right text-[#1a1a1a]">
+                              {ownerVerified(record.ownerKycStatus)
+                                ? record.ownerKycName || 'Verified'
+                                : 'Not verified'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between gap-4 font-sans text-sm">
+                            <span className="text-[#666]">Business</span>
+                            <span className="text-[#1a1a1a]">
+                              {isVerified ? 'Verified' : 'Under review'}
+                            </span>
+                          </div>
+                          {record.kycLegalName ? (
+                            <div className="flex justify-between gap-4 font-sans text-sm">
+                              <span className="text-[#666]">Registered name</span>
+                              <span className="text-right text-[#1a1a1a]">{record.kycLegalName}</span>
+                            </div>
+                          ) : null}
+                          {record.panMasked ? (
+                            <div className="flex justify-between gap-4 font-sans text-sm">
+                              <span className="text-[#666]">PAN</span>
+                              <span className="text-[#1a1a1a]">{record.panMasked}</span>
+                            </div>
+                          ) : null}
+                          {record.udyamNumber ? (
+                            <div className="flex justify-between gap-4 font-sans text-sm">
+                              <span className="text-[#666]">Udyam</span>
+                              <span className="text-[#1a1a1a]">{record.udyamNumber}</span>
+                            </div>
+                          ) : null}
+                          {record.gstin ? (
+                            <div className="flex justify-between gap-4 font-sans text-sm">
+                              <span className="text-[#666]">GSTIN</span>
+                              <span className="text-right text-[#1a1a1a]">{record.gstin}</span>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </>
+                  ) : !hasEntityType ? (
                     <>
                       <p className="m-0 font-sans text-base leading-snug text-[#1a1a1a]">
                         Select business type

@@ -12,8 +12,12 @@ import { useSitePricing } from '@/components/SiteConfigProvider';
 import { getBusinessSession } from '@/app/actions/business';
 import { getMerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
 
-function merchantPaymentUrl(businessId: string, billing: 'monthly' | 'annual') {
-  return `/business/payment/${encodeURIComponent(businessId)}?billing=${billing}&checkout=1`;
+function merchantPaymentUrl(
+  businessId: string,
+  billing: 'monthly' | 'annual',
+  plan: string,
+) {
+  return `/business/payment/${encodeURIComponent(businessId)}?plan=${encodeURIComponent(plan)}&billing=${billing}&checkout=1`;
 }
 
 function PricingPageContent() {
@@ -21,7 +25,7 @@ function PricingPageContent() {
   const searchParams = useSearchParams();
   const businessId = searchParams.get('businessId');
   const isRechargeFlow = Boolean(businessId);
-  const [loadingPlan, setLoadingPlan] = useState<'monthly' | 'annual' | null>(null);
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [hideStarter, setHideStarter] = useState(false);
 
   useEffect(() => {
@@ -49,15 +53,15 @@ function PricingPageContent() {
     };
   }, []);
 
-  const handlePayment = (plan: 'monthly' | 'annual') => {
-    setLoadingPlan(plan);
+  const handlePayment = (plan: string, billing: 'monthly' | 'annual') => {
+    setLoadingPlan(`${plan}:${billing}`);
     setTimeout(() => {
       setLoadingPlan(null);
       if (businessId) {
-        window.location.href = merchantPaymentUrl(businessId, plan);
+        window.location.href = merchantPaymentUrl(businessId, billing, plan);
         return;
       }
-      window.location.href = `/business/register?plan=pro&billing=${plan}`;
+      window.location.href = `/business/register?plan=${encodeURIComponent(plan)}&billing=${billing}`;
     }, 1000);
   };
 
@@ -84,7 +88,7 @@ function PricingPageContent() {
       <PricingPlansSection
         mode="pricing"
         loadingPlan={loadingPlan}
-        onChoosePro={handlePayment}
+        onChoosePlan={handlePayment}
         hideStarter={hideStarter}
       />
 
@@ -105,7 +109,7 @@ function PricingPageContent() {
           <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <button
               type="button"
-              onClick={() => handlePayment('annual')}
+              onClick={() => handlePayment('pro', 'annual')}
               disabled={loadingPlan !== null}
               className="register-hero-cta-btn inline-flex items-center gap-2 px-8 py-4 text-sm font-bold text-[#153551] disabled:opacity-60"
             >
@@ -115,7 +119,7 @@ function PricingPageContent() {
             {hideStarter ? (
               <button
                 type="button"
-                onClick={() => handlePayment('monthly')}
+                onClick={() => handlePayment('growth', 'monthly')}
                 disabled={loadingPlan !== null}
                 className="inline-flex items-center justify-center rounded-xl border-2 border-white/25 px-8 py-4 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60"
               >

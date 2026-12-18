@@ -16,8 +16,12 @@ function parseBusinessServicesFromRecord(business: {
   return parseBusinessServices(business.serviceCategory);
 }
 
-/** Used when a listing image is missing or fails to load. */
-export const BUSINESS_IMAGE_FALLBACK = '/fallback.jpg';
+/**
+ * Used only as a last-resort static asset path for legacy callers.
+ * Listing UI must prefer the “Image not available” placeholder component —
+ * never a stock photograph that can look like a real business photo.
+ */
+export const BUSINESS_IMAGE_FALLBACK = '/image-not-available.svg';
 
 function firstNonEmptyUrl(...candidates: unknown[]): string | undefined {
   for (const candidate of candidates) {

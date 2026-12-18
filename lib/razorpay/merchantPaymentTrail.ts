@@ -48,8 +48,13 @@ function isUniqueViolation(message: string) {
 }
 
 function planFromAmount(amountPaise: number): { plan: string; billingCycle: string } {
-  if (amountPaise >= 200000) return { plan: 'pro', billingCycle: 'annual' };
-  return { plan: 'pro', billingCycle: 'monthly' };
+  // Heuristic fallback only when notes lack plan metadata (amounts in paise).
+  if (amountPaise >= 1_800_000) return { plan: 'priority_plus', billingCycle: 'annual' };
+  if (amountPaise >= 1_000_000) return { plan: 'pro', billingCycle: 'annual' };
+  if (amountPaise >= 500_000) return { plan: 'growth', billingCycle: 'annual' };
+  if (amountPaise >= 220_000) return { plan: 'priority_plus', billingCycle: 'monthly' };
+  if (amountPaise >= 120_000) return { plan: 'pro', billingCycle: 'monthly' };
+  return { plan: 'growth', billingCycle: 'monthly' };
 }
 
 export async function upsertMerchantPaymentTrail(

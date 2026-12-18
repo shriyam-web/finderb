@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import {
   type BillingCycle,
   type MerchantPlan,
-  getRazorpayPlanId,
+  MERCHANT_PLANS,
   isMonthlyMandateBilling,
   MANDATE_TOTAL_MONTHLY_CYCLES,
 } from '@/lib/razorpay/plans';
@@ -42,13 +42,7 @@ function getRazorpayBasicAuth(): string | null {
 
 export function isRazorpaySubscriptionsConfigured(): boolean {
   const auth = getRazorpayBasicAuth();
-  if (!auth) return false;
-  try {
-    getRazorpayPlanId('pro', 'monthly');
-    return true;
-  } catch {
-    return false;
-  }
+  return Boolean(auth);
 }
 
 export function verifyRazorpaySubscriptionSignature(params: {
@@ -106,12 +100,22 @@ async function razorpayRequest<T>(
   return { ok: true, data: data as T };
 }
 
-async function ensureMonthlyPlan(expectedPaise: number): Promise<string> {
+async function ensureMonthlyPlan(plan: MerchantPlan, expectedPaise: number): Promise<string> {
   const { getSiteConfig, saveMonthlyPlanId } = await import('@/lib/siteConfig');
   const config = await getSiteConfig();
+  const planName = MERCHANT_PLANS[plan]?.name || plan;
   const candidates = [
-    config.billing.razorpayMonthlyPlanId,
-    process.env.RAZORPAY_PLAN_ID_PRO_MONTHLY?.trim() || '',
+    config.billing.razorpayPlanIds?.[plan]?.monthly,
+    plan === 'growth' ? config.billing.razorpayMonthlyPlanId : null,
+    plan === 'growth'
+      ? process.env.RAZORPAY_PLAN_ID_GROWTH_MONTHLY?.trim() ||
+        process.env.RAZORPAY_PLAN_ID_PRO_MONTHLY?.trim() ||
+        ''
+      : '',
+    plan === 'pro' ? process.env.RAZORPAY_PLAN_ID_PRO_TIER_MONTHLY?.trim() || '' : '',
+    plan === 'priority_plus'
+      ? process.env.RAZORPAY_PLAN_ID_PRIORITY_PLUS_MONTHLY?.trim() || ''
+      : '',
   ].filter((id): id is string => Boolean(id));
 
   for (const id of candidates) {
@@ -125,17 +129,17 @@ async function ensureMonthlyPlan(expectedPaise: number): Promise<string> {
       period: 'monthly',
       interval: 1,
       item: {
-        name: 'FinderB Growth',
+        name: `FinderB ${planName}`,
         amount: expectedPaise,
         currency: 'INR',
-        description: 'FinderB Growth monthly plan',
+        description: `FinderB ${planName} monthly plan`,
       },
     }),
   });
   if (!created.ok || !created.data.id) {
     throw new Error(created.ok ? 'Could not create the monthly billing plan.' : created.error);
   }
-  await saveMonthlyPlanId(created.data.id);
+  await saveMonthlyPlanId(created.data.id, plan);
   return created.data.id;
 }
 
@@ -164,7 +168,7 @@ export async function createRazorpaySubscription(params: {
   const expectedAmount = await getPlanAmountInPaise(params.plan, params.billingCycle);
   let planId: string;
   try {
-    planId = await ensureMonthlyPlan(expectedAmount);
+    planId = await ensureMonthlyPlan(params.plan, expectedAmount);
   } catch (error) {
     console.error('[razorpay] ensureMonthlyPlan failed:', error);
     return { success: false, error: 'Monthly billing is not available right now.' };

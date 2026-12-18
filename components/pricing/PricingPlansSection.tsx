@@ -13,39 +13,63 @@ import {
   formatInr,
   FREE_LISTING_INCLUDED,
   FREE_LISTING_LOCKED,
-  GROWTH_PRO_FEATURES,
   PLAN_COMPARE_ROWS,
   PRICING_PLANS,
 } from '@/lib/pricing/growthPro';
+import {
+  annualEffectiveMonthly,
+  annualSavingsVsMonthly,
+  discountPercent,
+  enabledPlansSorted,
+  type BillingCycle,
+  type PaidPlanId,
+} from '@/lib/pricing/catalog';
 import { useSitePricing } from '@/components/SiteConfigProvider';
 
 export type PricingPlansSectionProps = {
   mode?: 'pricing' | 'register';
-  loadingPlan?: 'monthly' | 'annual' | null;
-  onChoosePro?: (billing: 'monthly' | 'annual') => void;
+  loadingPlan?: string | null;
+  onChoosePlan?: (plan: PaidPlanId, billing: BillingCycle) => void;
+  /** @deprecated Use onChoosePlan */
+  onChoosePro?: (billing: BillingCycle) => void;
   onChooseFree?: () => void;
   sectionId?: string;
   hideStarter?: boolean;
 };
 
+function toneForAccent(accent: string): 'free' | 'monthly' | 'annual' {
+  if (accent === 'purple' || accent === 'green') return 'annual';
+  return 'monthly';
+}
+
 export default function PricingPlansSection({
   mode = 'pricing',
   loadingPlan = null,
+  onChoosePlan,
   onChoosePro,
   onChooseFree,
   sectionId = 'pricing-plans',
   hideStarter = false,
 }: PricingPlansSectionProps) {
   const live = useSitePricing();
+  const plans = enabledPlansSorted(live.plans || []);
   const isRegister = mode === 'register';
   const showStarter = !hideStarter;
   const sectionPad = isRegister ? 'pt-4 pb-3 sm:pt-5 sm:pb-4' : 'py-4 sm:py-5';
   const headerMb = isRegister ? 'mb-3' : 'mb-4';
   const comparePad = isRegister ? 'pt-3 pb-4 sm:pt-4 sm:pb-5' : 'py-4 sm:py-5';
-  const plansGridGap = isRegister ? 'gap-4 lg:gap-4' : 'gap-4 lg:gap-4';
+  const gridCols =
+    showStarter && plans.length >= 3
+      ? 'lg:grid-cols-4'
+      : plans.length >= 3
+        ? 'lg:grid-cols-3'
+        : showStarter
+          ? 'lg:grid-cols-3'
+          : 'lg:grid-cols-2';
 
-  const handlePro = (billing: 'monthly' | 'annual') => {
-    onChoosePro?.(billing);
+  const choose = (plan: PaidPlanId, billing: BillingCycle) => {
+    if (onChoosePlan) onChoosePlan(plan, billing);
+    else onChoosePro?.(billing);
   };
 
   return (
@@ -62,19 +86,9 @@ export default function PricingPlansSection({
                 {isRegister ? 'Choose how you want to grow' : 'Pick your plan'}
               </h2>
               <p className="mt-1.5 text-sm font-medium text-[#5c4a3d]">
-                {isRegister ? (
-                  <>
-                    Start with a listing, then upgrade anytime for leads and premium visibility — up to{' '}
-                    <span className="font-extrabold text-[#c1621a]">{live.annualDiscount}% off</span>{' '}
-                    launch pricing on Pro.
-                  </>
-                ) : (
-                  <>
-                    Up to{' '}
-                    <span className="font-extrabold text-[#c1621a]">{live.annualDiscount}% off</span>{' '}
-                    MRP · limited launch pricing
-                  </>
-                )}
+                Up to{' '}
+                <span className="font-extrabold text-[#c1621a]">{live.annualDiscount}% off</span> MRP ·
+                monthly or annual billing
               </p>
             </div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#a89888]">
@@ -82,113 +96,131 @@ export default function PricingPlansSection({
             </p>
           </div>
 
-          <div className={`pricing-plans-grid grid grid-cols-1 ${showStarter ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} lg:items-stretch ${plansGridGap}`}>
+          <div className={`pricing-plans-grid grid grid-cols-1 ${gridCols} lg:items-stretch gap-4`}>
             {showStarter ? (
-            <PricingPlanCard
-              tone="free"
-              badge={isRegister ? <EarlyBirdAppliedBadge /> : <CurrentPlanBadge />}
-              icon={<PricingPlanIcon tone="free" />}
-              name={PRICING_PLANS.free.name}
-              tagline={PRICING_PLANS.free.tagline}
-              price={
-                <p className="pricing-price text-[2.75rem] font-extrabold leading-none tracking-tight text-[#0a1520] tabular-nums sm:text-5xl">
-                  {formatInr(0)}
-                </p>
-              }
-              featuresHeading="Included on Starter:"
-              includedFeatures={FREE_LISTING_INCLUDED}
-              lockedFeatures={FREE_LISTING_LOCKED}
-              cta={
-                isRegister ? (
-                  <PricingCtaButton variant="outline" onClick={onChooseFree}>
-                    Get started
-                  </PricingCtaButton>
-                ) : undefined
-              }
-            />
-            ) : null}
-
-            <PricingPlanCard
-              tone="monthly"
-              badge={<EarlyBirdAppliedBadge />}
-              discountPercent={live.monthlyDiscount}
-              icon={<PricingPlanIcon tone="monthly" />}
-              name={PRICING_PLANS.monthly.name}
-              tagline={PRICING_PLANS.monthly.tagline}
-              price={
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/45 line-through tabular-nums">
-                    {formatInr(live.growthMonthlyRetail)}/mo
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-                    <span className="pricing-price text-[2.75rem] font-extrabold leading-none tracking-tight text-[#f9b864] tabular-nums sm:text-5xl">
-                      {formatInr(live.growthMonthly)}
-                    </span>
-                    <span className="text-sm font-bold uppercase tracking-wide text-white/60">/mo</span>
-                  </div>
-                </div>
-              }
-              featuresHeading="Everything in Starter, plus:"
-              includedFeatures={GROWTH_PRO_FEATURES}
-              cta={
-                <PricingCtaButton
-                  variant="navy"
-                  disabled={loadingPlan !== null}
-                  onClick={() => handlePro('monthly')}
-                >
-                  {loadingPlan === 'monthly'
-                    ? 'Please wait…'
-                    : hideStarter
-                      ? 'Upgrade'
-                      : PRICING_PLANS.monthly.cta}
-                </PricingCtaButton>
-              }
-            />
-
-            <div className="pricing-plan-spotlight">
               <PricingPlanCard
-                tone="annual"
-                highlighted
-                badge={<EarlyBirdAppliedBadge />}
-                discountPercent={live.annualDiscount}
-                icon={<PricingPlanIcon tone="annual" />}
-                name={PRICING_PLANS.annual.name}
-                tagline={PRICING_PLANS.annual.tagline}
+                tone="free"
+                badge={isRegister ? <EarlyBirdAppliedBadge /> : <CurrentPlanBadge />}
+                icon={<PricingPlanIcon tone="free" />}
+                name={PRICING_PLANS.free.name}
+                tagline={PRICING_PLANS.free.tagline}
                 price={
-                  <div>
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="pricing-price text-[2.85rem] font-extrabold leading-none tracking-tight text-[#f9b864] tabular-nums sm:text-[3.15rem]">
-                        {formatInr(live.annualPerMonth)}
-                      </span>
-                      <span className="text-sm font-bold uppercase tracking-wide text-white/70">/mo</span>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-baseline gap-x-2 text-sm sm:text-base">
-                      <span className="font-semibold text-white/45 line-through tabular-nums">
-                        {formatInr(live.proAnnualRetail)}/yr
-                      </span>
-                      <span className="font-extrabold tabular-nums text-white">
-                        {formatInr(live.proAnnual)}/yr
-                      </span>
-                    </div>
-                  </div>
+                  <p className="pricing-price text-[2.75rem] font-extrabold leading-none tracking-tight text-[#0a1520] tabular-nums sm:text-5xl">
+                    {formatInr(0)}
+                  </p>
                 }
-                featuresHeading="Everything in Starter, plus:"
-                includedFeatures={GROWTH_PRO_FEATURES}
+                featuresHeading="Included on Starter:"
+                includedFeatures={FREE_LISTING_INCLUDED}
+                lockedFeatures={FREE_LISTING_LOCKED}
                 cta={
-                  <PricingCtaButton
-                    variant="glow"
-                    disabled={loadingPlan !== null}
-                    onClick={() => handlePro('annual')}
-                  >
-                    {loadingPlan === 'annual'
-                      ? 'Please wait…'
-                      : hideStarter
-                        ? 'Upgrade'
-                        : PRICING_PLANS.annual.cta}
-                  </PricingCtaButton>
+                  isRegister ? (
+                    <PricingCtaButton variant="outline" onClick={onChooseFree}>
+                      Get started
+                    </PricingCtaButton>
+                  ) : undefined
                 }
               />
-            </div>
+            ) : null}
+
+            {plans.map((plan) => {
+              const monthlyOff = discountPercent(plan.monthly.retailInr, plan.monthly.offerInr);
+              const annualOff = discountPercent(plan.annual.retailInr, plan.annual.offerInr);
+              const effectiveMo = annualEffectiveMonthly(plan.annual.offerInr);
+              const saveVsMonthly = annualSavingsVsMonthly(
+                plan.monthly.offerInr,
+                plan.annual.offerInr,
+              );
+              const popular = plan.id === 'pro';
+              const loadingKeyMonthly = `${plan.id}:monthly`;
+              const loadingKeyAnnual = `${plan.id}:annual`;
+              return (
+                <div key={plan.id} className={popular ? 'pricing-plan-spotlight' : undefined}>
+                  <PricingPlanCard
+                    tone={toneForAccent(plan.accent)}
+                    highlighted={popular}
+                    badge={
+                      <span className="inline-flex items-center rounded-full bg-[#fff3e0] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#9a5b12]">
+                        {plan.badge}
+                      </span>
+                    }
+                    discountPercent={Math.max(monthlyOff, annualOff)}
+                    icon={<PricingPlanIcon tone={toneForAccent(plan.accent)} />}
+                    name={plan.name}
+                    tagline={plan.tagline}
+                    price={
+                      <div className="w-full space-y-4">
+                        <div>
+                          <div className="mb-1 flex items-center gap-2">
+                            <p className="text-xs font-bold uppercase tracking-wide text-white/70">
+                              Monthly
+                            </p>
+                            <span className="rounded bg-emerald-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              {monthlyOff}% OFF
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold text-white/45 line-through tabular-nums">
+                            {formatInr(plan.monthly.retailInr)}/mo
+                          </p>
+                          <p className="mt-1 text-3xl font-extrabold tabular-nums text-[#f9b864]">
+                            {formatInr(plan.monthly.offerInr)}
+                            <span className="ml-1 text-sm font-bold text-white/60">/mo</span>
+                          </p>
+                          <PricingCtaButton
+                            variant="navy"
+                            disabled={loadingPlan !== null}
+                            onClick={() => choose(plan.id, 'monthly')}
+                          >
+                            {loadingPlan === loadingKeyMonthly || loadingPlan === 'monthly'
+                              ? 'Please wait…'
+                              : hideStarter
+                                ? `Upgrade · Monthly`
+                                : `${plan.cta} · Monthly`}
+                          </PricingCtaButton>
+                        </div>
+                        <div className="rounded-xl border border-white/15 bg-[#153551]/35 p-3">
+                          <div className="mb-1 flex items-center gap-2">
+                            <p className="text-xs font-bold uppercase tracking-wide text-white/80">
+                              Annual
+                            </p>
+                            <span className="rounded bg-emerald-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              {annualOff}% OFF
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold text-white/45 line-through tabular-nums">
+                            {formatInr(plan.annual.retailInr)}/yr
+                          </p>
+                          <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#f9b864]">
+                            {formatInr(effectiveMo)}
+                            <span className="ml-1 text-sm font-bold text-white/60">/mo</span>
+                          </p>
+                          <p className="mt-0.5 text-xs font-medium text-white/65 tabular-nums">
+                            Billed {formatInr(plan.annual.offerInr)}/yr
+                          </p>
+                          <p className="mt-1 text-[11px] font-semibold text-emerald-300">
+                            Save {formatInr(saveVsMonthly)}/yr vs Monthly
+                          </p>
+                          <div className="mt-3">
+                            <PricingCtaButton
+                              variant="glow"
+                              disabled={loadingPlan !== null}
+                              onClick={() => choose(plan.id, 'annual')}
+                            >
+                              {loadingPlan === loadingKeyAnnual || loadingPlan === 'annual'
+                                ? 'Please wait…'
+                                : hideStarter
+                                  ? `Upgrade · Annual`
+                                  : `${plan.cta} · Annual`}
+                            </PricingCtaButton>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                    featuresHeading="Everything in Starter, plus:"
+                    includedFeatures={plan.features}
+                  />
+                </div>
+              );
+            })}
           </div>
         </MerchantAuthMain>
       </section>
@@ -198,126 +230,52 @@ export default function PricingPlansSection({
           <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.02em] text-[#0a1520]">
             Compare plans
           </h2>
-          <p className="mt-1.5 text-sm font-medium text-[#5c4a3d]">What you get at each tier</p>
+          <p className="mt-1.5 text-sm font-medium text-[#5c4a3d]">
+            Same paid entitlements on every paid plan — pick the visibility level that fits your budget.
+          </p>
 
-          <div className={`${isRegister ? 'mt-3' : 'mt-4'} block sm:hidden`}>
-            <div className="overflow-x-auto rounded-2xl border border-[#e8dfd4] bg-white shadow-[0_16px_48px_-28px_rgba(21,53,81,0.15)]">
-              <table className="w-full min-w-[360px] border-collapse text-left">
-                <thead>
-                  <tr className="pricing-compare-head">
-                    <th className="px-3 py-3 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
-                      Feature
-                    </th>
-                    {showStarter ? (
-                    <th className="px-2 py-3 text-center">
-                      <p className="text-[11px] font-extrabold text-white">{PRICING_PLANS.free.compareLabel}</p>
-                      <p className="mt-0.5 text-[10px] font-medium text-white/55">{formatInr(0)}</p>
-                    </th>
-                    ) : null}
-                    <th className="px-2 py-3 text-center">
-                      <p className="text-[11px] font-extrabold text-white">{PRICING_PLANS.monthly.compareLabel}</p>
-                      <p className="mt-0.5 text-[10px] font-medium text-white/55">
-                        {formatInr(live.growthMonthly)}/mo
-                      </p>
-                    </th>
-                    <th className="pricing-compare-annual-col px-2 py-3 text-center">
-                      <p className="pricing-compare-annual-label text-[11px] font-extrabold text-white">
-                        {PRICING_PLANS.annual.compareLabel}
-                      </p>
-                      <p className="mt-0.5 text-[10px] font-bold text-[#c1621a]">
-                        {formatInr(live.annualPerMonth)}/mo*
-                      </p>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PLAN_COMPARE_ROWS.map((row, i) => (
-                    <tr key={row.label} className={i % 2 === 0 ? 'bg-[#fffdf9]' : 'bg-white'}>
-                      <td className="px-3 py-2.5 text-[12px] font-semibold leading-5 text-[#0a1520]">
-                        {row.label}
-                      </td>
-                      {showStarter ? (
-                      <td className="px-2 py-2.5 text-center">
-                        <div className="flex justify-center">
-                          <CompareCell value={row.free} />
-                        </div>
-                      </td>
-                      ) : null}
-                      <td className="px-2 py-2.5 text-center">
-                        <div className="flex justify-center">
-                          <CompareCell value={row.monthly} />
-                        </div>
-                      </td>
-                      <td className="pricing-compare-annual-col px-2 py-2.5 text-center">
-                        <div className="flex justify-center">
-                          <CompareCell value={row.annual} highlight />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-2 text-[11px] font-medium text-[#a89888]">Swipe to compare plans</p>
-          </div>
-
-          <div className={`pricing-compare-wrap ${isRegister ? 'mt-3' : 'mt-4'} hidden overflow-x-auto rounded-2xl sm:block`}>
-            <table className="w-full min-w-[640px] border-collapse text-left">
+          <div className={`${isRegister ? 'mt-3' : 'mt-4'} overflow-x-auto rounded-2xl border border-[#e8dfd4]`}>
+            <table className="w-full min-w-[520px] border-collapse text-left">
               <thead>
                 <tr className="pricing-compare-head">
-                  <th className="px-5 py-4 text-left text-sm font-bold text-white/80">Feature</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
+                    Feature
+                  </th>
                   {showStarter ? (
-                  <th className="px-5 py-4 text-center">
-                    <p className="text-sm font-extrabold text-white">{PRICING_PLANS.free.compareLabel}</p>
-                    <p className="mt-0.5 text-xs font-medium text-white/55">{formatInr(0)}</p>
-                  </th>
+                    <th className="px-3 py-3 text-center text-[11px] font-extrabold text-white">
+                      {PRICING_PLANS.free.compareLabel}
+                    </th>
                   ) : null}
-                  <th className="px-5 py-4 text-center">
-                    <p className="text-sm font-extrabold text-white">{PRICING_PLANS.monthly.compareLabel}</p>
-                    <p className="mt-0.5 text-xs font-medium text-white/55">
-                      {formatInr(live.growthMonthly)}/mo
-                    </p>
-                  </th>
-                  <th className="pricing-compare-annual-col px-5 py-4 text-center">
-                    <p className="pricing-compare-annual-label text-sm font-extrabold text-white">
-                      {PRICING_PLANS.annual.compareLabel}
-                    </p>
-                    <p className="mt-0.5 text-xs font-bold text-[#c1621a]">
-                      {formatInr(live.annualPerMonth)}/mo*
-                    </p>
-                  </th>
+                  {plans.map((plan) => (
+                    <th key={plan.id} className="px-3 py-3 text-center text-[11px] font-extrabold text-white">
+                      {plan.name}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {PLAN_COMPARE_ROWS.map((row, i) => (
                   <tr key={row.label} className={i % 2 === 0 ? 'bg-[#fffdf9]' : 'bg-white'}>
-                    <td className="px-5 py-3.5 text-sm font-semibold text-[#0a1520]">{row.label}</td>
+                    <td className="px-4 py-2.5 text-[12px] font-semibold text-[#0a1520]">{row.label}</td>
                     {showStarter ? (
-                    <td className="px-5 py-3.5 text-center">
-                      <div className="flex justify-center">
-                        <CompareCell value={row.free} />
-                      </div>
-                    </td>
+                      <td className="px-3 py-2.5 text-center">
+                        <div className="flex justify-center">
+                          <CompareCell value={row.free} />
+                        </div>
+                      </td>
                     ) : null}
-                    <td className="px-5 py-3.5 text-center">
-                      <div className="flex justify-center">
-                        <CompareCell value={row.monthly} />
-                      </div>
-                    </td>
-                    <td className="pricing-compare-annual-col px-5 py-3.5 text-center">
-                      <div className="flex justify-center">
-                        <CompareCell value={row.annual} highlight />
-                      </div>
-                    </td>
+                    {plans.map((plan) => (
+                      <td key={plan.id} className="px-3 py-2.5 text-center">
+                        <div className="flex justify-center">
+                          <CompareCell value={row.monthly} highlight={plan.id === 'pro'} />
+                        </div>
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs font-medium text-[#a89888]">
-            *{formatInr(live.annualPerMonth)}/month when {formatInr(live.proAnnual)} is paid
-            annually.
-          </p>
         </MerchantAuthMain>
       </section>
     </>

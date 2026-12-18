@@ -16,6 +16,9 @@ type DashboardActionCenterProps = {
   email?: string;
   mobile?: string;
   paymentStatus?: string;
+  /** When false, treat as payment due even if paymentStatus is still completed (expired). */
+  planActive?: boolean;
+  daysRemaining?: number | null;
   kycStatus?: string;
   paymentError?: string | null;
   onPaymentError: (msg: string) => void;
@@ -29,12 +32,15 @@ export default function DashboardActionCenter({
   email,
   mobile,
   paymentStatus,
+  planActive,
+  daysRemaining,
   kycStatus,
   paymentError,
   onPaymentError,
   onOpenKyc,
 }: DashboardActionCenterProps) {
-  const isPaymentDue = paymentStatus !== 'completed';
+  const isPaymentDue =
+    typeof planActive === 'boolean' ? !planActive : paymentStatus !== 'completed';
   const kycNormalized = (kycStatus || 'pending').toLowerCase();
   const isKycDone = kycNormalized === 'approved' || kycNormalized === 'verified';
 
@@ -49,7 +55,14 @@ export default function DashboardActionCenter({
             <h2 className="text-base font-bold text-[#27272A]">Unlock your full partner access</h2>
           </div>
           <div className="flex flex-wrap gap-2">
-            {isPaymentDue && <PaymentStatusBadge status={paymentStatus} size="sm" />}
+            {isPaymentDue && (
+              <PaymentStatusBadge
+                status={paymentStatus}
+                planActive={planActive}
+                daysRemaining={daysRemaining}
+                size="sm"
+              />
+            )}
             {!isKycDone && <KycStatusBadge status={kycStatus} size="sm" />}
           </div>
         </div>

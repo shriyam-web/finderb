@@ -74,11 +74,23 @@ export function useSitePricing(): SitePricing & {
 } {
   const pricing = useSiteConfig().pricing;
   const percent = (retail: number, offer: number) =>
-    retail > 0 ? Number((((retail - offer) / retail) * 100).toFixed(1)) : 0;
+    retail > 0 ? Number((((retail - offer) / retail) * 100).toFixed(0)) : 0;
+  const plans = pricing.plans?.length ? pricing.plans : [];
+  const maxAnnualDiscount = plans.reduce((max, plan) => {
+    if (!plan.enabled) return max;
+    return Math.max(max, percent(plan.annual.retailInr, plan.annual.offerInr));
+  }, percent(pricing.proAnnualRetail, pricing.proAnnual));
+  const growth = plans.find((plan) => plan.id === 'growth');
   return {
     ...pricing,
-    monthlyDiscount: percent(pricing.growthMonthlyRetail, pricing.growthMonthly),
-    annualDiscount: percent(pricing.proAnnualRetail, pricing.proAnnual),
-    annualPerMonth: Math.max(1, Math.round(pricing.proAnnual / 12)),
+    monthlyDiscount: percent(
+      growth?.monthly.retailInr ?? pricing.growthMonthlyRetail,
+      growth?.monthly.offerInr ?? pricing.growthMonthly,
+    ),
+    annualDiscount: maxAnnualDiscount,
+    annualPerMonth: Math.max(
+      1,
+      Math.round((growth?.annual.offerInr ?? pricing.proAnnual) / 12),
+    ),
   };
 }

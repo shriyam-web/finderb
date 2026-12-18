@@ -17,14 +17,24 @@ import {
   Zap,
 } from 'lucide-react';
 import { MerchantAuthMain } from '@/components/business/MerchantAuthShell';
-import { MERCHANT_PLANS, type BillingCycle, MANDATE_VALIDITY_YEARS } from '@/lib/razorpay/plans';
+import {
+  MERCHANT_PLANS,
+  type BillingCycle,
+  type MerchantPlan,
+  MANDATE_VALIDITY_YEARS,
+  isValidMerchantPlan,
+} from '@/lib/razorpay/plans';
 import { getPlanDisplayName } from '@/lib/subscription/merchantSubscription';
 import {
   EARLY_BIRD_BADGE_LABEL,
   formatInr,
   GROWTH_PRO_FEATURES,
-  PRICING_PLANS,
 } from '@/lib/pricing/growthPro';
+import {
+  annualEffectiveMonthly,
+  discountPercent,
+  findPlanById,
+} from '@/lib/pricing/catalog';
 import { useSitePricing } from '@/components/SiteConfigProvider';
 
 type BusinessSummary = {
@@ -35,8 +45,10 @@ type BusinessSummary = {
 
 type MerchantPaymentCheckoutProps = {
   business: BusinessSummary;
+  plan?: MerchantPlan | string;
   billingCycle: BillingCycle;
   onBillingChange: (cycle: BillingCycle) => void;
+  onPlanChange?: (plan: MerchantPlan) => void;
   paying: boolean;
   error: string;
   isAuthorized: boolean;
@@ -201,8 +213,10 @@ export function MerchantPaymentSuccess({
 
 export default function MerchantPaymentCheckout({
   business,
+  plan: planProp = 'growth',
   billingCycle,
   onBillingChange,
+  onPlanChange,
   paying,
   error,
   isAuthorized,
@@ -212,9 +226,31 @@ export default function MerchantPaymentCheckout({
   onBack,
 }: MerchantPaymentCheckoutProps) {
   const live = useSitePricing();
-  const plan = MERCHANT_PLANS.pro;
+  const selectedPlan: MerchantPlan = isValidMerchantPlan(String(planProp))
+    ? (planProp as MerchantPlan)
+    : 'growth';
+  const catalogPlan =
+    findPlanById(live.plans || [], selectedPlan) ||
+    findPlanById(live.plans || [], 'growth');
+  const plan = MERCHANT_PLANS[selectedPlan] || MERCHANT_PLANS.growth;
   const isAnnual = billingCycle === 'annual';
-  const planLabel = getPlanDisplayName('pro', billingCycle);
+  const planLabel = getPlanDisplayName(selectedPlan, billingCycle);
+  const offer = catalogPlan
+    ? isAnnual
+      ? catalogPlan.annual.offerInr
+      : catalogPlan.monthly.offerInr
+    : isAnnual
+      ? live.proAnnual
+      : live.growthMonthly;
+  const retail = catalogPlan
+    ? isAnnual
+      ? catalogPlan.annual.retailInr
+      : catalogPlan.monthly.retailInr
+    : isAnnual
+      ? live.proAnnualRetail
+      : live.growthMonthlyRetail;
+  const off = discountPercent(retail, offer);
+  const features = catalogPlan?.features?.length ? catalogPlan.features : GROWTH_PRO_FEATURES;
 
   return (
     <div className="pricing-page min-h-screen">
@@ -308,26 +344,55 @@ export default function MerchantPaymentCheckout({
                 </p>
               </div>
 
+              {onPlanChange && (live.plans || []).filter((p) => p.enabled).length > 1 ? (
+                <div className="flex flex-wrap gap-2">
+                  {(live.plans || [])
+                    .filter((p) => p.enabled)
+                    .map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => onPlanChange(p.id)}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
+                          selectedPlan === p.id
+                            ? 'border-[#153551] bg-[#153551] text-white'
+                            : 'border-[#e8dfd4] bg-white text-[#5c4a3d] hover:border-[#153551]/40'
+                        }`}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                </div>
+              ) : null}
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <BillingOption
                   active={!isAnnual}
-                  title={PRICING_PLANS.monthly.name}
-                  subtitle={PRICING_PLANS.monthly.tagline}
-                  price={formatInr(live.growthMonthly)}
-                  retail={`${formatInr(live.growthMonthlyRetail)}/mo`}
+                  title="Monthly"
+                  subtitle={catalogPlan?.tagline || plan.description}
+                  price={formatInr(catalogPlan?.monthly.offerInr ?? live.growthMonthly)}
+                  retail={`${formatInr(catalogPlan?.monthly.retailInr ?? live.growthMonthlyRetail)}/mo`}
                   period="/mo"
-                  discount={`${live.monthlyDiscount}% off`}
+                  discount={`${discountPercent(
+                    catalogPlan?.monthly.retailInr ?? live.growthMonthlyRetail,
+                    catalogPlan?.monthly.offerInr ?? live.growthMonthly,
+                  )}% off`}
                   onSelect={() => onBillingChange('monthly')}
                 />
                 <BillingOption
                   active={isAnnual}
-                  title={PRICING_PLANS.annual.name}
-                  subtitle={PRICING_PLANS.annual.tagline}
-                  price={formatInr(live.annualPerMonth)}
-                  retail={`${formatInr(live.proAnnualRetail)}/yr`}
+                  title="Annual"
+                  subtitle="Best value — pay once a year"
+                  price={formatInr(
+                    annualEffectiveMonthly(catalogPlan?.annual.offerInr ?? live.proAnnual),
+                  )}
+                  retail={`${formatInr(catalogPlan?.annual.retailInr ?? live.proAnnualRetail)}/yr`}
                   period="/mo · billed annually"
                   badge="Best value"
-                  discount={`${live.annualDiscount}% off`}
+                  discount={`${discountPercent(
+                    catalogPlan?.annual.retailInr ?? live.proAnnualRetail,
+                    catalogPlan?.annual.offerInr ?? live.proAnnual,
+                  )}% off`}
                   onSelect={() => onBillingChange('annual')}
                 />
               </div>
@@ -336,12 +401,10 @@ export default function MerchantPaymentCheckout({
                 <p className="rounded-xl border border-[#e8dfd4] bg-white px-4 py-3 text-sm text-[#5c4a3d]">
                   Annual total:{' '}
                   <span className="font-semibold text-[#a89888] line-through tabular-nums">
-                    {formatInr(live.proAnnualRetail)}
+                    {formatInr(retail)}
                   </span>{' '}
-                  <span className="font-bold tabular-nums text-[#153551]">
-                    {formatInr(live.proAnnual)}
-                  </span>{' '}
-                  per year
+                  <span className="font-bold tabular-nums text-[#153551]">{formatInr(offer)}</span> per
+                  year
                 </p>
               )}
 
@@ -350,7 +413,7 @@ export default function MerchantPaymentCheckout({
                   Everything included
                 </h3>
                 <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
-                  {GROWTH_PRO_FEATURES.map((feature) => (
+                  {features.map((feature) => (
                     <li key={feature} className="flex items-start gap-2.5 text-sm text-[#3d342c]">
                       <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#c1621a]" strokeWidth={2.25} />
                       {feature}
@@ -384,12 +447,10 @@ export default function MerchantPaymentCheckout({
                   <div className="flex items-end justify-between gap-4">
                     <div>
                       <p className="text-xs text-white/50 line-through tabular-nums">
-                        {isAnnual
-                          ? `${formatInr(live.proAnnualRetail)}/yr`
-                          : `${formatInr(live.growthMonthlyRetail)}/mo`}
+                        {isAnnual ? `${formatInr(retail)}/yr` : `${formatInr(retail)}/mo`}
                       </p>
                       <p className="mt-1 text-4xl font-extrabold tabular-nums text-[#f9b864]">
-                        {isAnnual ? formatInr(live.proAnnual) : formatInr(live.growthMonthly)}
+                        {formatInr(offer)}
                       </p>
                       <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-white/55">
                         {isAnnual ? 'per year · GST applicable' : 'per month · GST applicable'}
@@ -397,9 +458,7 @@ export default function MerchantPaymentCheckout({
                     </div>
                     <div className="rounded-xl bg-white/10 px-3 py-2 text-right">
                       <p className="text-[10px] font-bold uppercase tracking-wide text-[#f9b864]">You save</p>
-                      <p className="text-lg font-bold tabular-nums">
-                        {isAnnual ? `${live.annualDiscount}%` : `${live.monthlyDiscount}%`}
-                      </p>
+                      <p className="text-lg font-bold tabular-nums">{off}%</p>
                     </div>
                   </div>
                 </div>

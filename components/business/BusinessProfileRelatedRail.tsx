@@ -1,9 +1,8 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import type { Business } from '@/lib/mockData';
-import { getBusinessListingImage, BUSINESS_IMAGE_FALLBACK } from '@/lib/businessMapping';
 import { getBusinessProfilePath } from '@/lib/businessSlug';
 import { formatDistanceFromUser } from '@/lib/geo';
+import BusinessListingImage from '@/components/business/BusinessListingImage';
 
 type Coords = { lat: number; lng: number } | null;
 
@@ -23,7 +22,6 @@ export default function BusinessProfileRelatedRail({
       </h2>
       <div className="mt-3 flex w-full gap-3 overflow-x-auto px-4 pb-2 scrollbar-hide lg:px-6">
         {businesses.map((item) => {
-          const cover = getBusinessListingImage(item) || BUSINESS_IMAGE_FALLBACK;
           const dist = formatDistanceFromUser(userCoords, item.latitude, item.longitude);
           return (
             <Link
@@ -32,9 +30,9 @@ export default function BusinessProfileRelatedRail({
               className="block w-[220px] max-w-[78vw] shrink-0"
               style={{ flex: '0 0 220px' }}
             >
-              <div className="relative h-[150px] overflow-hidden rounded-2xl bg-stone-200">
-                <Image
-                  src={cover}
+              <div className="relative h-[150px] overflow-hidden rounded-2xl bg-zinc-100">
+                <BusinessListingImage
+                  business={item}
                   alt={item.name}
                   fill
                   className="object-cover"
