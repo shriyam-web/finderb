@@ -85,6 +85,7 @@ export default function DashboardSidebar({
   activeTab,
   onTabChange,
   isOpen,
+  onToggle,
   onClose,
   businessName,
   identityVerified = false,
