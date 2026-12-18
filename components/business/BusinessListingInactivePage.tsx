@@ -23,6 +23,10 @@ function formatStatus(status?: string | null) {
 export default function BusinessListingInactivePage({ listing }: Props) {
   const name = listing.displayName || listing.businessName || 'This business';
   const statusLabel = formatStatus(listing.status);
+  const awaitingPhotos =
+    String(listing.status || '')
+      .trim()
+      .toLowerCase() === 'awaiting photos';
 
   return (
     <main className="listing-inactive-page mx-auto flex min-h-[65vh] max-w-md flex-col items-center justify-center px-5 py-16 text-center font-[family-name:var(--font-inter)] tracking-normal">
@@ -37,7 +41,9 @@ export default function BusinessListingInactivePage({ listing }: Props) {
         />
       </Link>
 
-      <p className="text-sm font-medium text-[#6b7280]">Listing not public yet</p>
+      <p className="text-sm font-medium text-[#6b7280]">
+        {awaitingPhotos ? 'Listing needs a photo' : 'Listing not public yet'}
+      </p>
 
       <h1 className="mt-2 text-2xl font-bold text-[#0a1520] sm:text-[1.75rem]">{name}</h1>
 
@@ -46,7 +52,9 @@ export default function BusinessListingInactivePage({ listing }: Props) {
       </p>
 
       <p className="mt-6 max-w-sm text-sm leading-relaxed text-[#4b5563]">
-        If you own this business, your profile will be activated within 24 hours after review.
+        {awaitingPhotos
+          ? 'This business is approved, but FinderB only publishes storefronts with at least one photo. If you own this listing, sign in and add a cover or gallery image.'
+          : 'If you own this business, your profile will be activated within 24 hours after review.'}
       </p>
 
       <Link

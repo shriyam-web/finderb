@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import LayoutClient from "@/components/LayoutClient";
 import MaintenanceScreen from "@/components/MaintenanceScreen";
+import ChunkLoadRecovery from "@/components/ChunkLoadRecovery";
 import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { inter, outfit } from "@/lib/fonts";
 import { effectiveSiteMode, getSiteRuntime } from "@/lib/siteRuntime";
@@ -118,7 +119,12 @@ export default async function RootLayout({
         ) : (
           <LayoutClient siteConfig={publicConfig}>{children}</LayoutClient>
         )}
-        {mode !== "maintenance" && <ServiceWorkerRegister />}
+        {mode !== "maintenance" && (
+          <>
+            <ChunkLoadRecovery />
+            <ServiceWorkerRegister />
+          </>
+        )}
       </body>
     </html>
   );

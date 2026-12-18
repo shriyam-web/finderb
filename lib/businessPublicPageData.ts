@@ -98,10 +98,23 @@ async function fetchBusinessBySlugOrId(slugOrId: string): Promise<PublicBusiness
   const signals = await loadPublicBusinessSignals(business);
   const mapped = mapBusinessRecord({ ...business, slug, ...signals });
   if (!businessHasPublicPhoto(mapped)) {
+    // Keep the listing addressable, but do not publish a photo-less storefront.
+    // Returning not_found made real Active merchants look like a site crash/404.
+    const displayName =
+      String(business.displayName || business.businessName || 'This business').trim() ||
+      'This business';
     return {
       success: false,
       error: 'Business listing is hidden until photos are added',
-      reason: 'not_found',
+      reason: 'inactive',
+      listing: {
+        id: String(business.id),
+        businessName: String(business.businessName || displayName),
+        displayName,
+        city: business.city ? String(business.city) : null,
+        status: 'Awaiting photos',
+        slug: business.slug ? String(business.slug) : slug || null,
+      },
     };
   }
 
