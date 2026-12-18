@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, ChevronDown, Shield, TrendingUp, Users } from 'lucide-react';
+import { ArrowRight, ChevronDown, Shield, Sparkles, Users } from 'lucide-react';
 import { MerchantAuthMain } from '@/components/business/MerchantAuthShell';
 import { formatInr } from '@/lib/pricing/growthPro';
 import {
@@ -11,18 +11,13 @@ import {
 import { useSitePricing } from '@/components/SiteConfigProvider';
 
 const HERO_POINTS = [
-  { icon: Shield, label: 'No hidden fees' },
-  { icon: TrendingUp, label: 'Leads, badge & priority search' },
+  { icon: Shield, label: 'Same features on every paid plan' },
+  { icon: Sparkles, label: 'Monthly or yearly — your choice' },
 ] as const;
 
 export default function PricingHero() {
   const live = useSitePricing();
   const paidPlans = enabledPlansSorted(live.plans || []);
-  const paidNames = paidPlans.map((plan) => plan.name);
-  const paidNamesLabel =
-    paidNames.length <= 1
-      ? paidNames[0] || 'a paid plan'
-      : `${paidNames.slice(0, -1).join(', ')}, or ${paidNames[paidNames.length - 1]}`;
   const heroStats = [
     { value: '500+', label: 'Local listings' },
     { value: '1K+', label: 'Monthly searches' },
@@ -46,15 +41,14 @@ export default function PricingHero() {
 
       <MerchantAuthMain className="relative z-10 pb-5">
         <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
-          {/* Copy */}
           <div className="max-w-xl lg:max-w-none">
             <h1 className="pricing-hero-title text-[2.35rem] font-bold leading-[1.1] tracking-[-0.03em] text-[#0a1520] sm:text-5xl lg:text-[3.4rem]">
-              Simple pricing for businesses that want to{' '}
-              <span className="register-hero-headline-accent">grow locally</span>
+              Clear pricing. Pick a plan, then{' '}
+              <span className="register-hero-headline-accent">Choose Monthly or Annual</span>
             </h1>
             <p className="mt-3 max-w-lg text-base leading-relaxed text-[#4a5568] sm:text-[1.05rem]">
-              Choose {paidNamesLabel} for leads, a verified badge, and priority placement in search —
-              monthly or annual billing.
+              Growth, Pro, and Priority Plus all include leads, a verified badge, and priority search.
+              The only decision is which price fits you — and whether you pay monthly or once a year.
             </p>
 
             <ul className="mt-4 flex flex-wrap gap-2">
@@ -83,7 +77,7 @@ export default function PricingHero() {
                 onClick={scrollToPlans}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4dde8] bg-white/80 px-7 py-3.5 text-sm font-semibold text-[#153551] transition-colors hover:border-[#153551]/30 hover:bg-white"
               >
-                Compare plans
+                Compare what&apos;s included
                 <ChevronDown size={16} strokeWidth={2.25} />
               </button>
             </div>
@@ -91,18 +85,17 @@ export default function PricingHero() {
             <div className="mt-5 flex items-center gap-3 text-sm text-[#64748b]">
               <Users size={16} className="shrink-0 text-[#153551]" strokeWidth={2} />
               <span>
-                Join <strong className="font-semibold text-[#0a1520]">500+</strong> local businesses
-                already using FinderB
+                Trusted by <strong className="font-semibold text-[#0a1520]">500+</strong> local
+                businesses on FinderB
               </span>
             </div>
           </div>
 
-          {/* Snapshot card — paid tiers only */}
           <div className="pricing-hero-card mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-[#0a1520]">Plan snapshot</p>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-[#0a1520]">At a glance</p>
               <span className="rounded-full bg-[#fff4e6] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#c1621a]">
-                Early bird pricing
+                Early bird
               </span>
             </div>
 
@@ -111,40 +104,36 @@ export default function PricingHero() {
                 const monthlyOff = discountPercent(plan.monthly.retailInr, plan.monthly.offerInr);
                 const annualMo = annualEffectiveMonthly(plan.annual.offerInr);
                 return (
-                  <div key={plan.id} className="flex items-center justify-between gap-4 py-3 first:pt-0">
+                  <div
+                    key={plan.id}
+                    className="flex items-center justify-between gap-4 py-3 first:pt-0"
+                  >
                     <div className="min-w-0">
                       <p className="font-semibold text-[#0a1520]">{plan.name}</p>
-                      <p className="mt-0.5 text-xs font-medium text-[#c1621a]">
-                        {monthlyOff > 0 ? `${monthlyOff}% off MRP` : plan.badge}
-                      </p>
-                      <p className="mt-0.5 text-[10px] font-medium text-[#94a3b8]">
-                        from {formatInr(annualMo)}/mo billed annually
+                      <p className="mt-0.5 text-xs text-[#64748b]">
+                        Monthly {formatInr(plan.monthly.offerInr)}
+                        {monthlyOff > 0 ? ` · ${monthlyOff}% off` : ''}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      {monthlyOff > 0 ? (
-                        <p className="text-xs text-[#94a3b8] line-through tabular-nums">
-                          {formatInr(plan.monthly.retailInr)}
-                        </p>
-                      ) : null}
                       <p className="text-lg font-bold tabular-nums text-[#153551]">
-                        {formatInr(plan.monthly.offerInr)}
+                        {formatInr(annualMo)}
                         <span className="text-sm font-medium text-[#64748b]">/mo</span>
                       </p>
+                      <p className="mt-0.5 text-[10px] font-medium text-[#94a3b8]">yearly billing</p>
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            <p className="mt-5 border-t border-[#eef2f6] pt-4 text-xs leading-relaxed text-[#64748b]">
-              All paid plans include leads, verified badge, priority search placement, and full
-              analytics. Prices in INR · GST as applicable.
+            <p className="mt-4 border-t border-[#eef2f6] pt-4 text-xs leading-relaxed text-[#64748b]">
+              Prices in INR. GST as applicable. Tap a plan below, then Choose Monthly or Choose
+              Annual.
             </p>
           </div>
         </div>
 
-        {/* Stats strip */}
         <div className="pricing-hero-stats mt-5 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#e8dfd4] bg-[#e8dfd4] sm:grid-cols-3">
           {heroStats.map(({ value, label }) => (
             <div key={label} className="bg-white/95 px-4 py-3 text-center">

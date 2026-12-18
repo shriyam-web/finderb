@@ -67,13 +67,14 @@ function PricingPageContent() {
       <section className="pricing-close-cta py-6 sm:py-7">
         <MerchantAuthMain className="text-center">
           <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.02em] text-white sm:text-4xl">
-            Ready to grow?
+            Ready to unlock leads?
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm text-white/75 sm:text-base">
-            Unlock leads from{' '}
-            <span className="font-bold text-[#f9b864]">{formatInr(live.growthMonthly)}/mo</span> or{' '}
+          <p className="mx-auto mt-3 max-w-lg text-sm text-white/75 sm:text-base">
+            Start from{' '}
+            <span className="font-bold text-[#f9b864]">{formatInr(live.growthMonthly)}/mo</span>{' '}
+            monthly, or from{' '}
             <span className="font-bold text-[#f9b864]">{formatInr(live.annualPerMonth)}/mo</span>{' '}
-            billed annually.
+            when you Choose Annual.
           </p>
           <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <button
@@ -82,7 +83,7 @@ function PricingPageContent() {
               disabled={loadingPlan !== null}
               className="register-hero-cta-btn inline-flex items-center gap-2 px-8 py-4 text-sm font-bold text-[#153551] disabled:opacity-60"
             >
-              Go Pro · Annual
+              Choose Annual · Pro
               <ArrowRight size={16} strokeWidth={2.5} />
             </button>
             <button
@@ -91,7 +92,7 @@ function PricingPageContent() {
               disabled={loadingPlan !== null}
               className="inline-flex items-center justify-center rounded-xl border-2 border-white/25 px-8 py-4 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60"
             >
-              Get Growth · Monthly
+              Choose Monthly · Growth
             </button>
           </div>
         </MerchantAuthMain>

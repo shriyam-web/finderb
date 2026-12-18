@@ -332,10 +332,11 @@ export default function MerchantPaymentCheckout({
             <div className="space-y-8">
               <div>
                 <h2 className="text-xl font-bold tracking-tight text-[#0a1520] sm:text-2xl">
-                  Confirm your plan
+                  Confirm billing
                 </h2>
                 <p className="mt-1 text-sm text-[#5c4a3d]">
-                  Choose monthly flexibility or annual savings — switch anytime before paying.
+                  You selected {planLabel}. Confirm Monthly or Annual below, then pay — you can still
+                  switch before checkout.
                 </p>
               </div>
 

@@ -780,6 +780,38 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   border-color: rgba(249, 184, 100, 0.35);
 }
 
+.pricing-flow-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e8dfd4;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.pricing-flow-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #3d4f5f;
+}
+
+.pricing-flow-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #153551;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
 .pricing-billing-stack {
   display: flex;
   flex-direction: column;

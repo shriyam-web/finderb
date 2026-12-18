@@ -41,13 +41,11 @@ export type PricingPlansSectionProps = {
 function PaidBillingBlock({
   plan,
   loadingPlan,
-  hideStarter,
   dark,
   onChoose,
 }: {
   plan: PricingPlanDefinition;
   loadingPlan: string | null;
-  hideStarter: boolean;
   dark?: boolean;
   onChoose: (plan: PaidPlanId, billing: BillingCycle) => void;
 }) {
@@ -57,27 +55,27 @@ function PaidBillingBlock({
   const saveVsMonthly = annualSavingsVsMonthly(plan.monthly.offerInr, plan.annual.offerInr);
   const loadingKeyMonthly = `${plan.id}:monthly`;
   const loadingKeyAnnual = `${plan.id}:annual`;
-  const monthlyLabel = hideStarter ? 'Monthly' : `${plan.cta} · Monthly`;
-  const annualLabel = hideStarter ? 'Annual' : `${plan.cta} · Annual`;
 
   return (
     <div className={`pricing-billing-stack ${dark ? 'pricing-billing-stack-dark' : ''}`}>
       <div className="pricing-billing-option">
         <div className="flex items-center justify-between gap-2">
-          <p className="pricing-billing-label">Monthly</p>
+          <p className="pricing-billing-label">Pay monthly</p>
           {monthlyOff > 0 ? <span className="pricing-save-pill-soft">{monthlyOff}% off</span> : null}
         </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <p className="pricing-price pricing-billing-amount text-[1.85rem] font-extrabold leading-none tracking-tight tabular-nums">
+        <div className="mt-2 flex items-baseline gap-1.5">
+          <p className="pricing-price pricing-billing-amount text-[1.9rem] font-extrabold leading-none tracking-tight tabular-nums">
             {formatInr(plan.monthly.offerInr)}
           </p>
           <span className="pricing-billing-unit text-sm font-semibold">/mo</span>
         </div>
         {monthlyOff > 0 ? (
           <p className="pricing-billing-mrp mt-1 text-xs font-medium line-through tabular-nums">
-            {formatInr(plan.monthly.retailInr)}/mo
+            MRP {formatInr(plan.monthly.retailInr)}/mo
           </p>
-        ) : null}
+        ) : (
+          <p className="pricing-billing-note mt-1 text-xs font-medium">Billed every month</p>
+        )}
         <div className="mt-3.5">
           <PricingCtaButton
             variant={dark ? 'ghost' : 'outline'}
@@ -86,28 +84,28 @@ function PaidBillingBlock({
           >
             {loadingPlan === loadingKeyMonthly || loadingPlan === 'monthly'
               ? 'Please wait…'
-              : monthlyLabel}
+              : 'Choose Monthly'}
           </PricingCtaButton>
         </div>
       </div>
 
       <div className="pricing-billing-option pricing-billing-option-annual">
         <div className="flex items-center justify-between gap-2">
-          <p className="pricing-billing-label pricing-billing-label-emphasis">Annual</p>
+          <p className="pricing-billing-label pricing-billing-label-emphasis">Pay yearly</p>
           {annualOff > 0 ? <span className="pricing-save-pill">{annualOff}% off</span> : null}
         </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <p className="pricing-price pricing-billing-amount text-[1.85rem] font-extrabold leading-none tracking-tight tabular-nums">
+        <div className="mt-2 flex items-baseline gap-1.5">
+          <p className="pricing-price pricing-billing-amount text-[1.9rem] font-extrabold leading-none tracking-tight tabular-nums">
             {formatInr(effectiveMo)}
           </p>
           <span className="pricing-billing-unit text-sm font-semibold">/mo</span>
         </div>
         <p className="pricing-billing-note mt-1 text-xs font-medium tabular-nums">
-          Billed {formatInr(plan.annual.offerInr)}/yr
+          One payment of {formatInr(plan.annual.offerInr)}/year
         </p>
         {saveVsMonthly > 0 ? (
           <p className="pricing-billing-save mt-1 text-[11px] font-semibold">
-            Save {formatInr(saveVsMonthly)}/yr vs monthly
+            Save {formatInr(saveVsMonthly)} vs paying monthly
           </p>
         ) : null}
         <div className="mt-3.5">
@@ -118,7 +116,7 @@ function PaidBillingBlock({
           >
             {loadingPlan === loadingKeyAnnual || loadingPlan === 'annual'
               ? 'Please wait…'
-              : annualLabel}
+              : 'Choose Annual'}
           </PricingCtaButton>
         </div>
       </div>
@@ -164,20 +162,39 @@ export default function PricingPlansSection({
           aria-hidden
         />
         <MerchantAuthMain className="relative z-10">
-          <div className={`${headerMb} flex flex-wrap items-end justify-between gap-4`}>
-            <div>
-              <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.03em] text-[#0a1520] sm:text-[1.85rem]">
-                {isRegister ? 'Choose how you want to grow' : 'Pick your plan'}
-              </h2>
-              <p className="mt-1.5 max-w-xl text-sm font-medium leading-relaxed text-[#6b5b4e]">
-                Up to{' '}
-                <span className="font-bold text-[#c1621a]">{live.annualDiscount}% off</span> MRP ·
-                same entitlements on every paid plan
+          <div className={`${headerMb} space-y-4`}>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-2xl">
+                <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.03em] text-[#0a1520] sm:text-[1.85rem]">
+                  {isRegister ? 'Choose how you want to grow' : 'Pick your plan'}
+                </h2>
+                <p className="mt-1.5 text-sm font-medium leading-relaxed text-[#6b5b4e]">
+                  Every paid plan unlocks the same tools — leads, verified badge, priority search, and
+                  analytics. Pick a plan, then tap <strong className="font-semibold text-[#0a1520]">Choose Monthly</strong> or{' '}
+                  <strong className="font-semibold text-[#0a1520]">Choose Annual</strong>.
+                </p>
+              </div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a89888]">
+                INR · GST extra
               </p>
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a89888]">
-              INR · GST applicable
-            </p>
+
+            {!isRegister ? (
+              <ol className="pricing-flow-steps grid gap-2 sm:grid-cols-3">
+                <li>
+                  <span className="pricing-flow-step-num">1</span>
+                  <span>Pick Growth, Pro, or Priority Plus</span>
+                </li>
+                <li>
+                  <span className="pricing-flow-step-num">2</span>
+                  <span>Choose Monthly or Choose Annual</span>
+                </li>
+                <li>
+                  <span className="pricing-flow-step-num">3</span>
+                  <span>Pay securely and go live</span>
+                </li>
+              </ol>
+            ) : null}
           </div>
 
           <div className={`pricing-plans-grid grid grid-cols-1 ${gridCols} items-stretch gap-4 lg:gap-5`}>
@@ -193,13 +210,13 @@ export default function PricingPlansSection({
                     {formatInr(0)}
                   </p>
                 }
-                featuresHeading="Included on Starter:"
+                featuresHeading="Included on Starter"
                 includedFeatures={FREE_LISTING_INCLUDED}
                 lockedFeatures={FREE_LISTING_LOCKED}
                 cta={
                   isRegister ? (
                     <PricingCtaButton variant="outline" onClick={onChooseFree}>
-                      Get started
+                      Continue free
                     </PricingCtaButton>
                   ) : undefined
                 }
@@ -207,8 +224,6 @@ export default function PricingPlansSection({
             ) : null}
 
             {plans.map((plan) => {
-              const monthlyOff = discountPercent(plan.monthly.retailInr, plan.monthly.offerInr);
-              const annualOff = discountPercent(plan.annual.retailInr, plan.annual.offerInr);
               const popular = plan.id === 'pro';
               const premiumDark = plan.id === 'priority_plus';
               const tone = premiumDark ? 'annual' : 'monthly';
@@ -218,11 +233,16 @@ export default function PricingPlansSection({
                     tone={tone}
                     highlighted={popular}
                     badge={
-                      <span className={premiumDark ? 'pricing-tier-badge pricing-tier-badge-dark' : 'pricing-tier-badge'}>
+                      <span
+                        className={
+                          premiumDark
+                            ? 'pricing-tier-badge pricing-tier-badge-dark'
+                            : 'pricing-tier-badge'
+                        }
+                      >
                         {plan.badge}
                       </span>
                     }
-                    discountPercent={Math.max(monthlyOff, annualOff)}
                     icon={<PricingPlanIcon tone={tone} planId={plan.id} />}
                     name={plan.name}
                     tagline={plan.tagline}
@@ -230,28 +250,32 @@ export default function PricingPlansSection({
                       <PaidBillingBlock
                         plan={plan}
                         loadingPlan={loadingPlan}
-                        hideStarter={hideStarter}
                         dark={premiumDark}
                         onChoose={choose}
                       />
                     }
-                    featuresHeading={hideStarter ? 'Included' : 'Everything in Starter, plus'}
+                    featuresHeading="What you get"
                     includedFeatures={plan.features}
                   />
                 </div>
               );
             })}
           </div>
+
+          <p className="mt-5 text-center text-xs leading-relaxed text-[#8a7a6c] sm:text-sm">
+            Annual is one yearly payment. Monthly renews each month — you can cancel auto-debit anytime
+            from Subscription settings.
+          </p>
         </MerchantAuthMain>
       </section>
 
       <section className={`border-t border-[#e8dfd4]/80 bg-white ${comparePad}`}>
         <MerchantAuthMain>
           <h2 className="pricing-section-title text-2xl font-bold tracking-[-0.03em] text-[#0a1520]">
-            Compare plans
+            Compare what&apos;s included
           </h2>
           <p className="mt-1.5 text-sm font-medium text-[#6b5b4e]">
-            Same paid entitlements on every paid plan — pick the visibility level that fits your budget.
+            Paid plans share the same features — the difference is price and how you prefer to pay.
           </p>
 
           <div
