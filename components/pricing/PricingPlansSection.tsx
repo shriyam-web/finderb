@@ -42,11 +42,13 @@ function PaidBillingBlock({
   plan,
   loadingPlan,
   hideStarter,
+  dark,
   onChoose,
 }: {
   plan: PricingPlanDefinition;
   loadingPlan: string | null;
   hideStarter: boolean;
+  dark?: boolean;
   onChoose: (plan: PaidPlanId, billing: BillingCycle) => void;
 }) {
   const monthlyOff = discountPercent(plan.monthly.retailInr, plan.monthly.offerInr);
@@ -59,26 +61,26 @@ function PaidBillingBlock({
   const annualLabel = hideStarter ? 'Annual' : `${plan.cta} · Annual`;
 
   return (
-    <div className="pricing-billing-stack">
+    <div className={`pricing-billing-stack ${dark ? 'pricing-billing-stack-dark' : ''}`}>
       <div className="pricing-billing-option">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#7a6a5c]">Monthly</p>
+          <p className="pricing-billing-label">Monthly</p>
           {monthlyOff > 0 ? <span className="pricing-save-pill-soft">{monthlyOff}% off</span> : null}
         </div>
         <div className="mt-2 flex items-baseline gap-2">
-          <p className="pricing-price text-[1.85rem] font-extrabold leading-none tracking-tight text-[#0a1520] tabular-nums">
+          <p className="pricing-price pricing-billing-amount text-[1.85rem] font-extrabold leading-none tracking-tight tabular-nums">
             {formatInr(plan.monthly.offerInr)}
           </p>
-          <span className="text-sm font-semibold text-[#8a7a6c]">/mo</span>
+          <span className="pricing-billing-unit text-sm font-semibold">/mo</span>
         </div>
         {monthlyOff > 0 ? (
-          <p className="mt-1 text-xs font-medium text-[#a89888] line-through tabular-nums">
+          <p className="pricing-billing-mrp mt-1 text-xs font-medium line-through tabular-nums">
             {formatInr(plan.monthly.retailInr)}/mo
           </p>
         ) : null}
         <div className="mt-3.5">
           <PricingCtaButton
-            variant="outline"
+            variant={dark ? 'ghost' : 'outline'}
             disabled={loadingPlan !== null}
             onClick={() => onChoose(plan.id, 'monthly')}
           >
@@ -91,20 +93,20 @@ function PaidBillingBlock({
 
       <div className="pricing-billing-option pricing-billing-option-annual">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#153551]">Annual</p>
+          <p className="pricing-billing-label pricing-billing-label-emphasis">Annual</p>
           {annualOff > 0 ? <span className="pricing-save-pill">{annualOff}% off</span> : null}
         </div>
         <div className="mt-2 flex items-baseline gap-2">
-          <p className="pricing-price text-[1.85rem] font-extrabold leading-none tracking-tight text-[#0a1520] tabular-nums">
+          <p className="pricing-price pricing-billing-amount text-[1.85rem] font-extrabold leading-none tracking-tight tabular-nums">
             {formatInr(effectiveMo)}
           </p>
-          <span className="text-sm font-semibold text-[#8a7a6c]">/mo</span>
+          <span className="pricing-billing-unit text-sm font-semibold">/mo</span>
         </div>
-        <p className="mt-1 text-xs font-medium text-[#5c4a3d] tabular-nums">
+        <p className="pricing-billing-note mt-1 text-xs font-medium tabular-nums">
           Billed {formatInr(plan.annual.offerInr)}/yr
         </p>
         {saveVsMonthly > 0 ? (
-          <p className="mt-1 text-[11px] font-semibold text-[#0f766e]">
+          <p className="pricing-billing-save mt-1 text-[11px] font-semibold">
             Save {formatInr(saveVsMonthly)}/yr vs monthly
           </p>
         ) : null}
@@ -208,18 +210,20 @@ export default function PricingPlansSection({
               const monthlyOff = discountPercent(plan.monthly.retailInr, plan.monthly.offerInr);
               const annualOff = discountPercent(plan.annual.retailInr, plan.annual.offerInr);
               const popular = plan.id === 'pro';
+              const premiumDark = plan.id === 'priority_plus';
+              const tone = premiumDark ? 'annual' : 'monthly';
               return (
                 <div key={plan.id} className={popular ? 'pricing-plan-spotlight' : undefined}>
                   <PricingPlanCard
-                    tone="monthly"
+                    tone={tone}
                     highlighted={popular}
                     badge={
-                      <span className="pricing-tier-badge">
+                      <span className={premiumDark ? 'pricing-tier-badge pricing-tier-badge-dark' : 'pricing-tier-badge'}>
                         {plan.badge}
                       </span>
                     }
                     discountPercent={Math.max(monthlyOff, annualOff)}
-                    icon={<PricingPlanIcon tone="monthly" planId={plan.id} />}
+                    icon={<PricingPlanIcon tone={tone} planId={plan.id} />}
                     name={plan.name}
                     tagline={plan.tagline}
                     price={
@@ -227,6 +231,7 @@ export default function PricingPlansSection({
                         plan={plan}
                         loadingPlan={loadingPlan}
                         hideStarter={hideStarter}
+                        dark={premiumDark}
                         onChoose={choose}
                       />
                     }

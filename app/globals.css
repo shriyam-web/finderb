@@ -671,10 +671,12 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   box-shadow: none;
 }
 
-/* pricing-font-v2: one Inter font on the whole pricing page */
+/* pricing-font-v2: one simple Inter face everywhere on pricing */
 .pricing-font-root,
-.pricing-font-root :is(h1, h2, h3, h4, h5, h6, p, span, a, button, label, li, td, th, input, textarea, select) {
+.pricing-font-root *,
+.pricing-font-root :is(h1, h2, h3, h4, h5, h6, p, span, a, button, label, li, td, th, input, textarea, select, small, strong, em) {
   font-family: var(--font-inter), Inter, system-ui, -apple-system, sans-serif !important;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -773,6 +775,12 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   letter-spacing: 0.1em;
 }
 
+.pricing-tier-badge-dark {
+  color: #f9b864;
+  background: rgba(249, 184, 100, 0.12);
+  border-color: rgba(249, 184, 100, 0.35);
+}
+
 .pricing-billing-stack {
   display: flex;
   flex-direction: column;
@@ -790,6 +798,71 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
   border-color: rgba(249, 184, 100, 0.55);
   background: linear-gradient(165deg, #fffdf9 0%, #fff7eb 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.pricing-billing-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7a6a5c;
+}
+
+.pricing-billing-label-emphasis {
+  color: #153551;
+}
+
+.pricing-billing-amount {
+  color: #0a1520;
+}
+
+.pricing-billing-unit,
+.pricing-billing-mrp {
+  color: #8a7a6c;
+}
+
+.pricing-billing-note {
+  color: #5c4a3d;
+}
+
+.pricing-billing-save {
+  color: #0f766e;
+}
+
+.pricing-billing-stack-dark .pricing-billing-option {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.pricing-billing-stack-dark .pricing-billing-option-annual {
+  border-color: rgba(249, 184, 100, 0.4);
+  background: linear-gradient(165deg, rgba(249, 184, 100, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.pricing-billing-stack-dark .pricing-billing-label,
+.pricing-billing-stack-dark .pricing-billing-label-emphasis {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.pricing-billing-stack-dark .pricing-billing-amount {
+  color: #ffffff;
+}
+
+.pricing-billing-stack-dark .pricing-billing-unit,
+.pricing-billing-stack-dark .pricing-billing-mrp,
+.pricing-billing-stack-dark .pricing-billing-note {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.pricing-billing-stack-dark .pricing-billing-save {
+  color: #86efac;
+}
+
+.pricing-billing-stack-dark .pricing-save-pill-soft {
+  color: #f9b864;
+  background: rgba(249, 184, 100, 0.12);
+  border-color: rgba(249, 184, 100, 0.3);
 }
 
 .pricing-live-dot {
@@ -821,11 +894,16 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
 }
 
 .pricing-plan-icon-free,
-.pricing-plan-icon-monthly,
-.pricing-plan-icon-annual {
+.pricing-plan-icon-monthly {
   background: #f7f4ef;
   border: 1px solid #e8dfd4;
   box-shadow: none;
+}
+
+.pricing-plan-icon-annual {
+  background: rgba(249, 184, 100, 0.12);
+  border: 1px solid rgba(249, 184, 100, 0.35);
+  box-shadow: 0 0 28px -10px rgba(249, 184, 100, 0.55);
 }
 
 .pricing-plan-card-featured .pricing-plan-icon-monthly {
@@ -1011,11 +1089,29 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
 }
 
 .pricing-plan-card-free,
-.pricing-plan-card-monthly,
-.pricing-plan-card-annual {
+.pricing-plan-card-monthly {
   background: #ffffff;
   border: 1px solid #e8dfd4;
   box-shadow: 0 16px 40px -30px rgba(15, 39, 59, 0.22);
+}
+
+.pricing-plan-card-annual {
+  background: linear-gradient(165deg, #071018 0%, #0f273b 42%, #153551 100%);
+  border: 1px solid rgba(249, 184, 100, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(249, 184, 100, 0.12),
+    0 28px 60px -28px rgba(7, 16, 24, 0.7);
+}
+
+.pricing-plan-card-annual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 45% at 100% 0%, rgba(249, 184, 100, 0.18) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 40% at 0% 100%, rgba(96, 165, 250, 0.08) 0%, transparent 50%);
 }
 
 .pricing-plan-card-featured {

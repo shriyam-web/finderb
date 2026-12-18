@@ -181,7 +181,7 @@ export function PricingCtaButton({
           ? 'pricing-cta-navy inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-bold text-white transition-all hover:brightness-110 disabled:opacity-60'
           : variant === 'outline'
             ? 'inline-flex w-full items-center justify-center rounded-xl border border-[#153551]/18 bg-white px-4 py-3 text-sm font-bold text-[#153551] transition-colors hover:border-[#153551]/35 hover:bg-[#faf8f5] disabled:opacity-60'
-            : 'inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold text-[#153551] underline-offset-2 hover:underline disabled:opacity-60';
+            : 'pricing-cta-ghost inline-flex w-full items-center justify-center rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 disabled:opacity-60';
 
   if (href) {
     return (

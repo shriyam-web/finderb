@@ -18,19 +18,16 @@ export function PricingPlanIcon({
     );
   }
 
-  if (planId === 'priority_plus') {
-    return (
-      <Crown size={ICON_SIZE} strokeWidth={ICON_STROKE} className="text-[#153551]" aria-hidden />
-    );
+  const onDark = tone === 'annual';
+  const color = onDark ? 'text-[#f9b864]' : 'text-[#153551]';
+
+  if (planId === 'priority_plus' || onDark) {
+    return <Crown size={ICON_SIZE} strokeWidth={ICON_STROKE} className={color} aria-hidden />;
   }
 
-  if (planId === 'pro' || tone === 'annual') {
-    return (
-      <Award size={ICON_SIZE} strokeWidth={ICON_STROKE} className="text-[#153551]" aria-hidden />
-    );
+  if (planId === 'pro') {
+    return <Award size={ICON_SIZE} strokeWidth={ICON_STROKE} className={color} aria-hidden />;
   }
 
-  return (
-    <TrendingUp size={ICON_SIZE} strokeWidth={ICON_STROKE} className="text-[#153551]" aria-hidden />
-  );
+  return <TrendingUp size={ICON_SIZE} strokeWidth={ICON_STROKE} className={color} aria-hidden />;
 }
