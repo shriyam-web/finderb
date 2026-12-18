@@ -10,9 +10,13 @@ import { categoryDisplayTags } from '@/lib/alsoServes';
 import {
   HiOutlineArrowLeftOnRectangle,
   HiOutlineArrowTopRightOnSquare,
+  HiOutlineBars3,
   HiOutlineCheckBadge,
   HiOutlineXMark,
 } from 'react-icons/hi2';
+import DashboardAlertsMenu, {
+  type DashboardNotification,
+} from './DashboardAlertsMenu';
 
 export const SIDEBAR_WIDTH_PX = 288;
 
@@ -49,6 +53,14 @@ type DashboardSidebarProps = {
   planName?: string;
   profileImageUrl?: string | null;
   onLogout: () => void;
+  unreadCount?: number;
+  isNotificationsOpen?: boolean;
+  onNotificationsToggle?: () => void;
+  onNotificationsClose?: () => void;
+  onOpenNotification?: (item: DashboardNotification) => void;
+  onMarkAllRead?: () => void;
+  notifications?: DashboardNotification[];
+  onOwnershipAnswered?: () => void;
 };
 
 function businessInitials(name: string) {
@@ -91,6 +103,14 @@ export default function DashboardSidebar({
   planName = 'Starter',
   profileImageUrl,
   onLogout,
+  unreadCount = 0,
+  isNotificationsOpen = false,
+  onNotificationsToggle,
+  onNotificationsClose,
+  onOpenNotification,
+  onMarkAllRead,
+  notifications = [],
+  onOwnershipAnswered,
 }: DashboardSidebarProps) {
   const primaryNavItems = [
     ...menuItems.filter((item) => ['overview', 'listings', 'leads', 'reviews'].includes(item.id)),
@@ -291,12 +311,12 @@ export default function DashboardSidebar({
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-[100] flex h-14 items-center gap-3 border-b border-zinc-200 bg-white px-4 lg:hidden">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="fixed inset-x-0 top-0 z-[100] flex h-14 items-center gap-2 border-b border-zinc-200 bg-white px-3 sm:px-4 lg:hidden">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
             onClick={() => handleNavSelect('overview')}
-            className="inline-flex max-w-[11rem] items-center gap-1 truncate text-sm font-semibold text-zinc-900 hover:text-[#3F3F46]"
+            className="inline-flex min-w-0 max-w-[10.5rem] items-center gap-1 truncate text-sm font-semibold tracking-normal text-zinc-900 hover:text-zinc-700 sm:max-w-[14rem]"
             title="Open dashboard overview"
           >
             <span className="truncate">{businessName}</span>
@@ -308,12 +328,36 @@ export default function DashboardSidebar({
               />
             ) : null}
           </button>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#caa24c] bg-gradient-to-r from-[#fff7df] via-[#fef2cc] to-[#fff7df] px-2.5 py-0.5 text-[10px] font-semibold text-[#6c4a08]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#caa24c] bg-gradient-to-r from-[#fff7df] via-[#fef2cc] to-[#fff7df] px-2 py-0.5 text-[10px] font-semibold tracking-normal text-[#6c4a08]">
             <span className="inline-flex h-3.5 w-3.5 items-center justify-center [&>svg]:h-3 [&>svg]:w-3">
               <PricingPlanIcon tone={resolvePlanTone(planName)} />
             </span>
             {planName}
           </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onNotificationsToggle && onNotificationsClose ? (
+            <DashboardAlertsMenu
+              compact
+              unreadCount={unreadCount}
+              isOpen={isNotificationsOpen}
+              onToggle={onNotificationsToggle}
+              onClose={onNotificationsClose}
+              onOpenNotification={onOpenNotification}
+              onMarkAllRead={onMarkAllRead}
+              notifications={notifications}
+              businessId={businessId}
+              onOwnershipAnswered={onOwnershipAnswered}
+            />
+          ) : null}
+          <button
+            type="button"
+            onClick={onToggle}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+            aria-label="Open menu"
+          >
+            <HiOutlineBars3 size={18} />
+          </button>
         </div>
       </header>
 

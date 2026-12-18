@@ -1032,6 +1032,48 @@ function DashboardContent() {
         planName={subscriptionStatus.planName}
         profileImageUrl={profilePictureUrl}
         onLogout={handleLogout}
+        unreadCount={unreadCount}
+        isNotificationsOpen={isNotificationsOpen}
+        onOpenNotification={(item) => {
+          const url = String(item.cta_url || '').trim();
+          setIsNotificationsOpen(false);
+          if (url.startsWith('/')) {
+            router.push(url);
+          } else if (/^https?:\/\//i.test(url)) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        }}
+        onMarkAllRead={async () => {
+          if (!businessId) return;
+          await markMerchantNotificationsRead(businessId);
+          setMerchantAlertCount(0);
+          setUnreadCount(0);
+          setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+        }}
+        onNotificationsToggle={async () => {
+          const nextOpen = !isNotificationsOpen;
+          setIsNotificationsOpen(nextOpen);
+          if (nextOpen && businessId) {
+            await markMerchantNotificationsRead(businessId);
+            setMerchantAlertCount(0);
+            setUnreadCount((count) => Math.max(0, count - merchantAlertCount));
+            const broadcastIds = notifications
+              .filter((n) => n.source === 'broadcast' && n.id && !String(n.id).startsWith('broadcast-'))
+              .map((n) => n.id);
+            if (broadcastIds.length) {
+              void fetch('/api/notifications/read', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ ids: broadcastIds }),
+              });
+            }
+          }
+        }}
+        onNotificationsClose={() => setIsNotificationsOpen(false)}
+        notifications={notifications}
+        onOwnershipAnswered={() => {
+          setBusiness((prev: typeof business) => (prev ? { ...prev } : prev));
+        }}
       />
 
       <main className="min-h-screen px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 md:px-8 md:pt-6 lg:ml-72 lg:max-w-[1200px] lg:px-10 lg:pb-8 lg:pt-8 xl:max-w-[1280px]">
@@ -1103,7 +1145,6 @@ function DashboardContent() {
             }
           }}
           onNotificationsClose={() => setIsNotificationsOpen(false)}
-          onOpenMenu={() => setIsSidebarOpen(true)}
           notifications={notifications}
           businessId={businessId || undefined}
           onOwnershipAnswered={() => {
