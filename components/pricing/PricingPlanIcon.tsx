@@ -1,38 +1,36 @@
-import { Award, MapPinned, TrendingUp } from 'lucide-react';
+import { Award, Crown, MapPinned, TrendingUp } from 'lucide-react';
 import type { PlanTone } from '@/components/pricing/PricingPlanCard';
+import type { PaidPlanId } from '@/lib/pricing/catalog';
 
-const ICON_SIZE = 26;
-const ICON_STROKE = 1.65;
+const ICON_SIZE = 22;
+const ICON_STROKE = 1.75;
 
-export function PricingPlanIcon({ tone }: { tone: PlanTone }) {
+export function PricingPlanIcon({
+  tone,
+  planId,
+}: {
+  tone: PlanTone;
+  planId?: PaidPlanId;
+}) {
   if (tone === 'free') {
     return (
-      <MapPinned
-        size={ICON_SIZE}
-        strokeWidth={ICON_STROKE}
-        className="text-[#153551]"
-        aria-hidden
-      />
+      <MapPinned size={ICON_SIZE} strokeWidth={ICON_STROKE} className="text-[#153551]" aria-hidden />
     );
   }
 
-  if (tone === 'monthly') {
+  if (planId === 'priority_plus') {
     return (
-      <TrendingUp
-        size={ICON_SIZE}
-        strokeWidth={ICON_STROKE}
-        className="text-[#f9b864]"
-        aria-hidden
-      />
+      <Crown size={ICON_SIZE} strokeWidth={ICON_STROKE} className="text-[#153551]" aria-hidden />
+    );
+  }
+
+  if (planId === 'pro' || tone === 'annual') {
+    return (
+      <Award size={ICON_SIZE} strokeWidth={ICON_STROKE} className="text-[#153551]" aria-hidden />
     );
   }
 
   return (
-    <Award
-      size={ICON_SIZE}
-      strokeWidth={ICON_STROKE}
-      className="text-[#f9b864]"
-      aria-hidden
-    />
+    <TrendingUp size={ICON_SIZE} strokeWidth={ICON_STROKE} className="text-[#153551]" aria-hidden />
   );
 }
