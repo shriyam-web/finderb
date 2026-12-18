@@ -124,7 +124,7 @@ export default function BusinessRegisterLanding({
           <PricingPlansSection
             mode="register"
             sectionId="register-pricing"
-            onChooseFree={() => onPlanSelect('free')}
+            hideStarter
             onChoosePlan={(plan, billing) => onPlanSelect(plan, billing)}
           />
         </div>

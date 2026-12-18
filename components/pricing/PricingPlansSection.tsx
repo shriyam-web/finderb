@@ -215,7 +215,7 @@ export default function PricingPlansSection({
                         </div>
                       </div>
                     }
-                    featuresHeading="Everything in Starter, plus:"
+                    featuresHeading={hideStarter ? 'Included:' : 'Everything in Starter, plus:'}
                     includedFeatures={plan.features}
                   />
                 </div>

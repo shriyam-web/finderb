@@ -63,7 +63,7 @@ export default function RegisterHero({
 
             <ul className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-2.5">
               {[
-                { icon: Zap, text: 'Starter, Growth, and Pro plans' },
+                { icon: Zap, text: 'Growth, Pro, and Priority Plus plans' },
                 { icon: MessageSquare, text: 'Direct enquiries' },
                 { icon: BadgeCheck, text: 'Verified growth tools' },
               ].map(({ icon: Icon, text }) => (
