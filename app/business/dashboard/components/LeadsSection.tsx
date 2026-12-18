@@ -11,7 +11,6 @@ import {
   HiOutlineEnvelope,
   HiOutlineChevronRight,
   HiOutlineCheckCircle,
-  HiOutlineSparkles,
 } from 'react-icons/hi2';
 import { FaWhatsapp } from 'react-icons/fa';
 import { categoryDisplayTags } from '@/lib/alsoServes';
@@ -27,7 +26,6 @@ import {
   LEAD_PIPELINE_STATUSES,
   LEAD_STATUS_CONTACTED,
   isDirectLeadSource,
-  isOpenLead,
   leadPipelineClassName,
   leadPipelineOf,
   leadSourceOf,
@@ -36,7 +34,6 @@ import { formatRelativeTime, phoneDigits, whatsappLink } from '@/lib/formatRelat
 import { parseJobLeadDisplay } from '@/lib/jobLeadMessage';
 import { getPaidPlansLabel } from '@/lib/subscription/merchantSubscription';
 import { dashboard } from './dashboard-ui';
-import { DashboardSectionHeader } from './DashboardShell';
 
 type LeadsSectionProps = {
   businessId: string;
@@ -129,16 +126,16 @@ function LeadStatChip({
 }) {
   return (
     <div
-      className={`rounded-md border px-2.5 py-1.5 ${
+      className={`rounded-lg border px-3 py-2 ${
         accent === 'gold'
-          ? 'border-[#f9b864]/40 bg-[#fff9ed]/80'
+          ? 'border-amber-200 bg-amber-50'
           : accent === 'navy'
-            ? 'border-[#3F3F46]/15 bg-[#3F3F46]/[0.04]'
+            ? 'border-zinc-200 bg-zinc-50'
             : 'border-zinc-200 bg-white'
       }`}
     >
-      <p className="text-[9px] font-bold uppercase tracking-wider text-zinc-500">{label}</p>
-      <p className="text-base font-bold tabular-nums leading-tight text-[#27272A]">{value}</p>
+      <p className="text-xs font-medium tracking-normal text-zinc-500">{label}</p>
+      <p className="mt-0.5 text-lg font-semibold tabular-nums tracking-normal text-zinc-900">{value}</p>
     </div>
   );
 }
@@ -304,61 +301,57 @@ export default function LeadsSection({
   const renderLeadCard = (lead: BusinessLead) => {
     const enquiry = getLeadEnquiryDisplay(lead);
     const isNew = isNewLead(lead);
-    const isJob = isJobLead(lead);
 
     return (
       <article
         key={lead.id}
-        className={`rounded-xl border bg-white px-3 py-2.5 ${
-          isNew ? 'border-[#f9b864]/60' : 'border-zinc-200/90'
+        className={`rounded-lg border bg-white px-3.5 py-3 ${
+          isNew ? 'border-amber-300' : 'border-zinc-200'
         }`}
       >
-        <div className="flex items-start gap-2.5">
+        <div className="flex items-start gap-3">
           <div
-            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
-              isNew ? 'bg-[#f9b864] text-[#27272A]' : 'bg-zinc-100 text-zinc-700'
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold tracking-normal ${
+              isNew ? 'bg-amber-100 text-amber-950' : 'bg-zinc-100 text-zinc-700'
             }`}
           >
             {initials(lead.name)}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <h4 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-zinc-900">
-                    {maskName(lead.name, isPaymentPending)}
-                  </h4>
-                  <span className="shrink-0 text-[11px] text-zinc-400">{formatRelativeTime(lead.created_at)}</span>
-                </div>
-              </div>
-              <LeadIdCopy id={lead.id} />
+            <div className="flex items-center gap-2">
+              <h4 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-normal text-zinc-900">
+                {maskName(lead.name, isPaymentPending)}
+              </h4>
+              <span className="shrink-0 text-xs tracking-normal text-zinc-400">
+                {formatRelativeTime(lead.created_at)}
+              </span>
+              {variant === 'leads' ? <LeadIdCopy id={lead.id} /> : null}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <p className="mt-1 truncate text-sm tracking-normal text-zinc-600">{enquiry.primary}</p>
+            {enquiry.secondary ? (
+              <p className="mt-0.5 line-clamp-2 text-sm tracking-normal text-zinc-500">
+                {enquiry.secondary}
+              </p>
+            ) : null}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <LeadSourceBadge source={leadSourceOf(lead)} />
               <span
-                className={`inline-flex rounded-full border px-1.5 py-px text-[10px] font-semibold ${leadPipelineClassName(lead.status)}`}
+                className={`inline-flex rounded-md border px-1.5 py-0.5 text-[11px] font-medium tracking-normal ${leadPipelineClassName(lead.status)}`}
               >
                 {leadPipelineOf(lead)}
               </span>
-              {isJob ? (
-                <span className="text-[10px] font-medium text-[#3F3F46]">Job</span>
-              ) : null}
-              <span className="min-w-0 truncate text-[12px] text-zinc-600">{enquiry.primary}</span>
             </div>
-            {enquiry.secondary ? (
-              <p className="mt-0.5 whitespace-pre-wrap text-[12px] text-zinc-500">{enquiry.secondary}</p>
-            ) : null}
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5 border-t border-zinc-100 pt-3">
           {!isPaymentPending && canEdit ? (
-            <label className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
+            <label className="mr-auto inline-flex items-center gap-1.5 text-xs tracking-normal text-zinc-500">
               Status
               <select
                 value={leadPipelineOf(lead)}
                 disabled={updatingId === lead.id}
                 onChange={(event) => void handleSetStatus(lead.id, event.target.value)}
-                className="rounded-full border border-zinc-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#3F3F46] outline-none"
+                className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs font-medium tracking-normal text-zinc-800 outline-none"
               >
                 {LEAD_PIPELINE_STATUSES.map((status) => (
                   <option key={status} value={status}>
@@ -373,7 +366,7 @@ export default function LeadsSection({
               type="button"
               disabled={updatingId === lead.id}
               onClick={() => handleMarkContacted(lead.id)}
-              className="inline-flex items-center gap-1 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-semibold text-[#3F3F46] hover:bg-zinc-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs font-medium tracking-normal text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
             >
               <HiOutlineCheckCircle size={12} />
               {updatingId === lead.id ? 'Saving…' : 'Contacted'}
@@ -397,25 +390,23 @@ export default function LeadsSection({
 
     if (visible.length === 0) {
       return (
-        <div className={`${dashboard.panel} ${dashboard.emptyState}`}>
-          <Icon size={28} className="text-zinc-300" />
-          <p className="mt-3 text-sm font-bold text-zinc-800">{options?.emptyTitle}</p>
-          <p className="mt-1 max-w-sm text-xs text-zinc-500">{options?.emptyHint}</p>
+        <div className={`${dashboard.panel} px-4 py-8 text-center`}>
+          <Icon size={22} className="mx-auto text-zinc-300" />
+          <p className="mt-2 text-sm font-medium tracking-normal text-zinc-700">
+            {options?.emptyTitle}
+          </p>
         </div>
       );
     }
 
     return (
       <div className="space-y-2">
-        {limit && items.length > limit && !options?.onLoadMore ? (
-          <p className="text-right text-[11px] text-zinc-400">Showing latest {limit} of {items.length}</p>
-        ) : null}
         {visible.map(renderLeadCard)}
         {options?.onLoadMore && limit && items.length > limit ? (
           <button
             type="button"
             onClick={options.onLoadMore}
-            className="text-sm font-medium text-zinc-700 hover:underline"
+            className="text-sm font-medium tracking-normal text-zinc-700 hover:underline"
           >
             Load more ({items.length - limit} left)
           </button>
@@ -426,52 +417,66 @@ export default function LeadsSection({
 
   if (loading) {
     return (
-      <div className={`${dashboard.panel} ${dashboard.emptyState} py-16`}>
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#3F3F46] border-t-transparent" />
-        <p className="mt-3 text-sm text-zinc-500">Loading your leads…</p>
+      <div className={`${dashboard.panel} flex items-center justify-center gap-3 px-4 py-10`}>
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700" />
+        <p className="text-sm tracking-normal text-zinc-500">Loading enquiries…</p>
       </div>
     );
   }
 
   if (leads.length === 0) {
     return (
-      <div>
-        {variant === 'overview' && (
-          <DashboardSectionHeader
-            title="Latest enquiries"
-            description="Business and job leads appear here separately."
-          />
+      <div className="space-y-4">
+        {variant === 'overview' ? (
+          <>
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold tracking-normal text-zinc-900">
+                Business enquiries
+              </h2>
+              <div className={`${dashboard.panel} px-4 py-8 text-center`}>
+                <p className="text-sm tracking-normal text-zinc-500">No business enquiries yet</p>
+              </div>
+            </section>
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold tracking-normal text-zinc-900">
+                Job applications
+              </h2>
+              <div className={`${dashboard.panel} px-4 py-8 text-center`}>
+                <p className="text-sm tracking-normal text-zinc-500">No job applications yet</p>
+              </div>
+            </section>
+          </>
+        ) : (
+          <div className={`${dashboard.panel} px-4 py-10 text-center`}>
+            <HiOutlineCursorArrowRays size={24} className="mx-auto text-zinc-300" />
+            <p className="mt-3 text-sm font-medium tracking-normal text-zinc-800">No leads yet</p>
+            {businessProfilePath ? (
+              <Link
+                href={businessProfilePath}
+                target="_blank"
+                className="mt-3 inline-flex items-center gap-1 text-sm font-medium tracking-normal text-zinc-700 hover:underline"
+              >
+                View public profile <HiOutlineChevronRight size={14} />
+              </Link>
+            ) : null}
+          </div>
         )}
-        <div className={`${dashboard.panel} ${dashboard.emptyState} py-14`}>
-          <HiOutlineCursorArrowRays size={36} className="text-[#f9b864]" />
-          <h4 className="mt-4 text-base font-bold text-zinc-900">No leads yet</h4>
-          <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">
-            When customers enquire on your profile, click Call or WhatsApp, or apply to your jobs, they show up here with contact
-            details ready to reach out.
-          </p>
-          <Link
-            href={businessProfilePath ?? '#'}
-            target="_blank"
-            className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-[#3F3F46] hover:underline"
-          >
-            View public profile <HiOutlineChevronRight size={16} />
-          </Link>
-        </div>
       </div>
     );
   }
 
   if (isPaymentPending && variant === 'overview') {
     return (
-      <div>
-        <DashboardSectionHeader
-          title="Latest enquiries"
-          description={`Upgrade to ${getPaidPlansLabel()} to view contact details.`}
-        />
-        <div className={`${dashboard.panel} ${dashboard.emptyState} py-12`}>
-          <p className="text-5xl font-bold text-[#27272A]">{leads.length}</p>
-          <p className="mt-2 text-sm text-zinc-600">people enquired — upgrade to see their phone and email</p>
-          <Link href={`/pricing?businessId=${businessId}`} className={`mt-5 ${dashboard.btnPrimary}`}>
+      <div className="space-y-3">
+        <h2 className="text-base font-semibold tracking-normal text-zinc-900">Enquiries</h2>
+        <div className={`${dashboard.panel} flex flex-col items-start gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between`}>
+          <div>
+            <p className="text-2xl font-semibold tracking-normal text-zinc-900">{leads.length}</p>
+            <p className="mt-1 text-sm tracking-normal text-zinc-500">
+              Upgrade to {getPaidPlansLabel()} to see contact details
+            </p>
+          </div>
+          <Link href={`/pricing?businessId=${businessId}`} className={dashboard.btnPrimary}>
             <HiOutlineRocketLaunch size={16} />
             Choose plan
           </Link>
@@ -485,21 +490,17 @@ export default function LeadsSection({
       {variant === 'leads' && (
         <>
           {isPaymentPending && (
-            <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-gradient-to-r from-amber-50 to-[#fff9ed] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <HiOutlineSparkles size={20} className="mt-0.5 shrink-0 text-[#f69e32]" />
-                <div>
-                  <p className="text-sm font-bold text-[#27272A]">You have enquiries waiting</p>
-                  <p className="mt-0.5 text-xs text-zinc-600">
-                    Upgrade to {getPaidPlansLabel()} to see names, phone numbers, and email for {leads.length} lead
-                    {leads.length === 1 ? '' : 's'}.
-                  </p>
-                </div>
+            <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold tracking-normal text-zinc-900">
+                  You have enquiries waiting
+                </p>
+                <p className="mt-0.5 text-sm tracking-normal text-zinc-600">
+                  Upgrade to {getPaidPlansLabel()} to unlock contact details for {leads.length} lead
+                  {leads.length === 1 ? '' : 's'}.
+                </p>
               </div>
-              <Link
-                href={`/pricing?businessId=${businessId}`}
-                className={`shrink-0 ${dashboard.btnPrimary}`}
-              >
+              <Link href={`/pricing?businessId=${businessId}`} className={`shrink-0 ${dashboard.btnPrimary}`}>
                 <HiOutlineRocketLaunch size={14} />
                 Unlock leads
               </Link>
@@ -520,20 +521,13 @@ export default function LeadsSection({
                 setActiveTab('business');
                 setShown(50);
               }}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium tracking-normal transition-colors ${
                 activeTab === 'business' ? dashboard.segmentActive : dashboard.segmentInactive
               }`}
             >
-              <HiOutlineBuildingStorefront size={12} />
-              Customers
-              <span
-                className={`rounded-full px-1.5 py-px text-[10px] ${
-                  activeTab === 'business' ? 'bg-[#3F3F46]/10 text-[#3F3F46]' : 'bg-zinc-200/80 text-zinc-600'
-                }`}
-              >
-                {businessLeads.length}
-                {newBusinessCount > 0 ? ` · ${newBusinessCount} open` : ''}
-              </span>
+              <HiOutlineBuildingStorefront size={13} />
+              Business enquiries
+              <span className="text-zinc-500">{businessLeads.length}</span>
             </button>
             <button
               type="button"
@@ -541,83 +535,75 @@ export default function LeadsSection({
                 setActiveTab('jobs');
                 setShown(50);
               }}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium tracking-normal transition-colors ${
                 activeTab === 'jobs' ? dashboard.segmentActive : dashboard.segmentInactive
               }`}
             >
-              <HiOutlineBriefcase size={12} />
+              <HiOutlineBriefcase size={13} />
               Job applications
-              <span
-                className={`rounded-full px-1.5 py-px text-[10px] ${
-                  activeTab === 'jobs' ? 'bg-[#3F3F46]/10 text-[#3F3F46]' : 'bg-zinc-200/80 text-zinc-600'
-                }`}
-              >
-                {jobLeads.length}
-                {newJobCount > 0 ? ` · ${newJobCount} open` : ''}
-              </span>
+              <span className="text-zinc-500">{jobLeads.length}</span>
             </button>
           </div>
         </>
       )}
 
-      {variant === 'overview' && (
-        <DashboardSectionHeader
-          title="Latest enquiries"
-          description="Recent business and job leads — open Lead center for the full list."
-        />
-      )}
-
       {variant === 'overview' ? (
         <div className="space-y-6">
-          {businessLeads.length > 0 && (
-            <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-zinc-500">
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold tracking-normal text-zinc-900">
                 Business enquiries
-              </p>
-              {renderLeadList('business', businessLeads, {
-                limit: overviewBusinessLimit,
-                emptyTitle: 'No business enquiries yet',
-                emptyHint: 'Profile enquiries show up here.',
-              })}
+              </h2>
+              {businessLeads.length > 0 ? (
+                <span className="text-xs tracking-normal text-zinc-400">{businessLeads.length}</span>
+              ) : null}
             </div>
-          )}
-          {jobLeads.length > 0 && (
-            <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-zinc-500">
+            {renderLeadList('business', businessLeads, {
+              limit: overviewBusinessLimit,
+              emptyTitle: 'No business enquiries yet',
+              emptyHint: '',
+            })}
+          </section>
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold tracking-normal text-zinc-900">
                 Job applications
-              </p>
-              {renderLeadList('jobs', jobLeads, {
-                limit: overviewJobLimit,
-                emptyTitle: 'No job applications yet',
-                emptyHint: 'Applications from your job postings show up here.',
-              })}
+              </h2>
+              {jobLeads.length > 0 ? (
+                <span className="text-xs tracking-normal text-zinc-400">{jobLeads.length}</span>
+              ) : null}
             </div>
-          )}
-          {hasMoreOverviewLeads && (
+            {renderLeadList('jobs', jobLeads, {
+              limit: overviewJobLimit,
+              emptyTitle: 'No job applications yet',
+              emptyHint: '',
+            })}
+          </section>
+          {hasMoreOverviewLeads ? (
             <div className="flex justify-end">
               <Link
                 href="/business/dashboard?tab=leads"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-[#3F3F46] hover:underline"
+                className="inline-flex items-center gap-1 text-sm font-medium tracking-normal text-zinc-700 hover:underline"
               >
-                View all leads
-                <HiOutlineChevronRight size={16} />
+                View all
+                <HiOutlineChevronRight size={14} />
               </Link>
             </div>
-          )}
+          ) : null}
         </div>
       ) : activeTab === 'business' ? (
         renderLeadList('business', businessLeads, {
           limit: shown,
           onLoadMore: () => setShown((count) => count + 50),
           emptyTitle: 'No business enquiries',
-          emptyHint: 'When customers enquire on FinderB, they appear in this list.',
+          emptyHint: '',
         })
       ) : (
         renderLeadList('jobs', jobLeads, {
           limit: shown,
           onLoadMore: () => setShown((count) => count + 50),
           emptyTitle: 'No job applications',
-          emptyHint: 'When candidates apply to your postings, they appear here.',
+          emptyHint: '',
         })
       )}
     </div>

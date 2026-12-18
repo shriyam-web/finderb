@@ -1143,18 +1143,6 @@ function DashboardContent() {
         )}
         {activeTab === 'overview' && (
           <DashboardTabShell>
-            {businessId && canView('leads') ? (
-              <LeadsSection
-                businessId={businessId}
-                businessProfilePath={businessProfilePath}
-                isPaymentPending={isPaymentPending}
-                variant="overview"
-                onCountChange={setLeadCount}
-                onUnreadChange={setNewLeadCount}
-                canEdit={canEdit('leads')}
-              />
-            ) : null}
-
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-semibold tracking-normal text-zinc-900">Performance</h2>
@@ -1269,6 +1257,18 @@ function DashboardContent() {
                 />
               </div>
             </div>
+
+            {businessId && canView('leads') ? (
+              <LeadsSection
+                businessId={businessId}
+                businessProfilePath={businessProfilePath}
+                isPaymentPending={isPaymentPending}
+                variant="overview"
+                onCountChange={setLeadCount}
+                onUnreadChange={setNewLeadCount}
+                canEdit={canEdit('leads')}
+              />
+            ) : null}
           </DashboardTabShell>
         )}
 

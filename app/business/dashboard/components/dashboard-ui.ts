@@ -14,9 +14,9 @@ export const dashboard = {
   tabEnter: 'merchant-dashboard-tab-enter',
   segmentGroup: 'inline-flex gap-0.5 rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5',
   segmentBtn: 'rounded-md px-3 py-1.5 text-xs font-semibold transition-colors',
-  segmentActive: 'bg-white text-zinc-800 shadow-sm',
+  segmentActive: 'bg-white text-zinc-800',
   segmentInactive: 'text-zinc-500 hover:text-zinc-800',
-  sectionTitle: 'text-sm font-semibold text-zinc-900',
-  sectionDesc: 'mt-0.5 text-xs text-zinc-500',
-  emptyState: 'flex flex-col items-center justify-center px-6 py-12 text-center',
+  sectionTitle: 'text-sm font-semibold tracking-normal text-zinc-900',
+  sectionDesc: 'mt-0.5 text-xs tracking-normal text-zinc-500',
+  emptyState: 'flex flex-col items-center justify-center px-6 py-10 text-center',
 } as const;
