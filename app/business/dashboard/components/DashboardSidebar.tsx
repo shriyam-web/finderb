@@ -313,6 +313,14 @@ export default function DashboardSidebar({
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-[100] flex h-14 items-center gap-2 border-b border-zinc-200 bg-white px-3 sm:px-4 lg:hidden">
+        <button
+          type="button"
+          onClick={onToggle}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+          aria-label="Open menu"
+        >
+          <HiOutlineBars3 size={18} />
+        </button>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
@@ -336,30 +344,20 @@ export default function DashboardSidebar({
             {planName}
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {onNotificationsToggle && onNotificationsClose ? (
-            <DashboardAlertsMenu
-              compact
-              unreadCount={unreadCount}
-              isOpen={isNotificationsOpen}
-              onToggle={onNotificationsToggle}
-              onClose={onNotificationsClose}
-              onOpenNotification={onOpenNotification}
-              onMarkAllRead={onMarkAllRead}
-              notifications={notifications}
-              businessId={businessId}
-              onOwnershipAnswered={onOwnershipAnswered}
-            />
-          ) : null}
-          <button
-            type="button"
-            onClick={onToggle}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
-            aria-label="Open menu"
-          >
-            <HiOutlineBars3 size={18} />
-          </button>
-        </div>
+        {onNotificationsToggle && onNotificationsClose ? (
+          <DashboardAlertsMenu
+            compact
+            unreadCount={unreadCount}
+            isOpen={isNotificationsOpen}
+            onToggle={onNotificationsToggle}
+            onClose={onNotificationsClose}
+            onOpenNotification={onOpenNotification}
+            onMarkAllRead={onMarkAllRead}
+            notifications={notifications}
+            businessId={businessId}
+            onOwnershipAnswered={onOwnershipAnswered}
+          />
+        ) : null}
       </header>
 
       <div className="h-14 lg:hidden" aria-hidden />
