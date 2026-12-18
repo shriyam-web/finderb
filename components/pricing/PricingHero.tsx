@@ -43,12 +43,12 @@ export default function PricingHero() {
         <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
           <div className="max-w-xl lg:max-w-none">
             <h1 className="pricing-hero-title text-[2.35rem] font-bold leading-[1.1] text-[#0a1520] sm:text-5xl lg:text-[3.4rem]">
-              Clear pricing. Pick a plan, then{' '}
-              <span className="register-hero-headline-accent">Choose Monthly or Annual</span>
+              Plans built to help you{' '}
+              <span className="register-hero-headline-accent">grow locally</span>
             </h1>
             <p className="mt-3 max-w-lg text-base leading-relaxed text-[#4a5568] sm:text-[1.05rem]">
               Growth, Pro, and Priority Plus all include leads, a verified badge, and priority search.
-              The only decision is which price fits you — and whether you pay monthly or once a year.
+              Pick a plan, then Choose Monthly or Choose Annual — whichever fits your budget.
             </p>
 
             <ul className="mt-4 flex flex-wrap gap-2">
