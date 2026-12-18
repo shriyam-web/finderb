@@ -134,7 +134,7 @@ export function getCachedPublicBusiness(slugOrId: string) {
   const cacheKey = identifier.toLowerCase();
   return unstable_cache(
     async () => fetchBusinessBySlugOrId(identifier),
-    ['public-business-v2', cacheKey],
+    ['public-business-v3', cacheKey],
     { revalidate: BUSINESS_PAGE_REVALIDATE_SECONDS }
   )();
 }
