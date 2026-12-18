@@ -64,11 +64,8 @@ export async function finalizeMerchantPayment(
     return { success: false, error: 'Invalid plan or billing cycle' };
   }
 
-  const expectedAmount = await getPlanAmountInPaise(plan as MerchantPlan, billingCycle as BillingCycle);
-  if (amountPaise !== expectedAmount) {
-    return { success: false, error: 'Payment amount does not match selected plan' };
-  }
-
+  // Always verify against Razorpay (not client-claimed amount/plan). Checkout previously
+  // trusted amountPaise from the caller, which allowed underpay → higher-plan activation.
   if (source === 'checkout') {
     if (!razorpaySignature) {
       return { success: false, error: 'Missing payment signature' };
@@ -81,24 +78,52 @@ export async function finalizeMerchantPayment(
     if (!signatureValid) {
       return { success: false, error: 'Payment verification failed' };
     }
-  } else {
-    const remotePayment = await getRazorpayPayment(paymentId);
-    if (!remotePayment) {
-      return { success: false, error: 'Unable to verify payment. Please contact support if amount was deducted.' };
-    }
-    if (remotePayment.status !== 'captured') {
-      return { success: false, error: `Payment is not captured (status: ${remotePayment.status})` };
-    }
-    if (remotePayment.order_id !== orderId) {
-      return { success: false, error: 'Payment order mismatch' };
-    }
-    if (remotePayment.amount !== expectedAmount) {
-      return { success: false, error: 'Remote payment amount mismatch' };
-    }
-    const remoteBusinessId = remotePayment.notes?.businessId;
-    if (remoteBusinessId && remoteBusinessId !== businessId) {
-      return { success: false, error: 'Payment business mismatch' };
-    }
+  }
+
+  const remotePayment = await getRazorpayPayment(paymentId);
+  if (!remotePayment) {
+    return {
+      success: false,
+      error: 'Unable to verify payment. Please contact support if amount was deducted.',
+    };
+  }
+  if (remotePayment.status !== 'captured') {
+    return { success: false, error: `Payment is not captured (status: ${remotePayment.status})` };
+  }
+  if (remotePayment.order_id !== orderId) {
+    return { success: false, error: 'Payment order mismatch' };
+  }
+  const remoteBusinessId = remotePayment.notes?.businessId?.trim();
+  if (remoteBusinessId && remoteBusinessId !== businessId) {
+    return { success: false, error: 'Payment business mismatch' };
+  }
+
+  const notesPlan = remotePayment.notes?.plan?.trim();
+  const notesCycle = remotePayment.notes?.billingCycle?.trim();
+  const authoritativePlan =
+    notesPlan && isValidMerchantPlan(notesPlan) ? notesPlan : plan;
+  const authoritativeCycle =
+    notesCycle && isValidBillingCycle(notesCycle) ? notesCycle : billingCycle;
+
+  if (
+    (notesPlan && notesPlan !== plan) ||
+    (notesCycle && notesCycle !== billingCycle)
+  ) {
+    return {
+      success: false,
+      error: 'Payment plan does not match the completed Razorpay order',
+    };
+  }
+
+  const expectedAmount = await getPlanAmountInPaise(
+    authoritativePlan as MerchantPlan,
+    authoritativeCycle as BillingCycle,
+  );
+  if (remotePayment.amount !== expectedAmount) {
+    return { success: false, error: 'Remote payment amount mismatch' };
+  }
+  if (amountPaise !== expectedAmount) {
+    return { success: false, error: 'Payment amount does not match selected plan' };
   }
 
   const supabase = createServiceClient();
@@ -144,7 +169,7 @@ export async function finalizeMerchantPayment(
   const currentExpiresAt = current.planExpiresAt ? new Date(current.planExpiresAt) : null;
   const { planStartedAt, planExpiresAt } = computeRenewalDates({
     currentExpiresAt,
-    billingCycle: billingCycle as BillingCycle,
+    billingCycle: authoritativeCycle as BillingCycle,
   });
 
   const nowIso = new Date().toISOString();
@@ -157,8 +182,8 @@ export async function finalizeMerchantPayment(
       paymentStatus: 'completed',
       paymentId,
       orderId,
-      selectedPlan: plan,
-      billingCycle,
+      selectedPlan: authoritativePlan,
+      billingCycle: authoritativeCycle,
       planStartedAt: subscriptionStartIso,
       planExpiresAt: planExpiresAt.toISOString(),
       updatedAt: nowIso,
@@ -172,9 +197,9 @@ export async function finalizeMerchantPayment(
 
   const trail = await upsertMerchantPaymentTrail({
     businessId,
-    plan,
-    billingCycle,
-    amountPaise,
+    plan: authoritativePlan,
+    billingCycle: authoritativeCycle,
+    amountPaise: expectedAmount,
     status: 'completed',
     paymentType: 'one_time',
     orderId,

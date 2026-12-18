@@ -47,10 +47,11 @@ function extractSubscriptionEntity(body: RazorpayWebhookPayload): RazorpaySubscr
 function extractPaymentMeta(payment: RazorpayPaymentEntity) {
   const notes = payment.notes ?? {};
   const businessId = notes.businessId?.trim();
-  const plan = notes.plan?.trim() || 'pro';
-  const billingCycle = notes.billingCycle?.trim() || 'monthly';
+  const plan = notes.plan?.trim();
+  const billingCycle = notes.billingCycle?.trim();
 
-  if (!businessId) return null;
+  // Never default plan/cycle — a missing note must fail closed.
+  if (!businessId || !plan || !billingCycle) return null;
   if (!isValidMerchantPlan(plan) || !isValidBillingCycle(billingCycle)) return null;
 
   return {
@@ -179,9 +180,9 @@ async function handleSubscriptionEvent(event: string, body: RazorpayWebhookPaylo
     return NextResponse.json({ error: 'Unknown subscription' }, { status: 422 });
   }
 
-  const plan = subscription.notes?.plan?.trim() || 'pro';
-  const billingCycle = subscription.notes?.billingCycle?.trim() || 'monthly';
-  if (!isValidMerchantPlan(plan) || !isValidBillingCycle(billingCycle)) {
+  const plan = subscription.notes?.plan?.trim();
+  const billingCycle = subscription.notes?.billingCycle?.trim();
+  if (!plan || !billingCycle || !isValidMerchantPlan(plan) || !isValidBillingCycle(billingCycle)) {
     return NextResponse.json({ error: 'Invalid subscription metadata' }, { status: 400 });
   }
 

@@ -221,7 +221,30 @@ export async function finalizeSubscriptionAuthorization(
   const remotePayment = paymentResult.payment;
   const orderIdFromPayment = remotePayment.order_id?.trim() || null;
 
-  const expectedAmount = await getPlanAmountInPaise(plan as MerchantPlan, billingCycle as BillingCycle);
+  const notesPlan = remoteSubscription.notes?.plan?.trim();
+  const notesCycle = remoteSubscription.notes?.billingCycle?.trim();
+  if (
+    (notesPlan && notesPlan !== plan) ||
+    (notesCycle && notesCycle !== billingCycle)
+  ) {
+    return {
+      success: false,
+      error: 'Subscription plan does not match the completed Razorpay mandate',
+    };
+  }
+
+  const authoritativePlan =
+    notesPlan && isValidMerchantPlan(notesPlan) ? notesPlan : plan;
+  const authoritativeCycle =
+    notesCycle && isValidBillingCycle(notesCycle) ? notesCycle : billingCycle;
+  if (authoritativeCycle !== 'monthly') {
+    return { success: false, error: 'Invalid monthly subscription details' };
+  }
+
+  const expectedAmount = await getPlanAmountInPaise(
+    authoritativePlan as MerchantPlan,
+    authoritativeCycle as BillingCycle,
+  );
   if (remotePayment.amount !== expectedAmount) {
     return { success: false, error: 'Authorization amount mismatch' };
   }
@@ -257,9 +280,9 @@ export async function finalizeSubscriptionAuthorization(
   const purchasedWindow = stillPaid
     ? computeRenewalDates({
         currentExpiresAt,
-        billingCycle: billingCycle as BillingCycle,
+        billingCycle: authoritativeCycle as BillingCycle,
       })
-    : subscriptionPeriodFromEntity(remoteSubscription, billingCycle as BillingCycle);
+    : subscriptionPeriodFromEntity(remoteSubscription, authoritativeCycle as BillingCycle);
   const planStartedAt = purchasedWindow.planStartedAt;
   const planExpiresAt = purchasedWindow.planExpiresAt;
   const nowIso = new Date().toISOString();
@@ -271,8 +294,8 @@ export async function finalizeSubscriptionAuthorization(
         paymentStatus: 'completed',
         paymentId,
         orderId: orderIdFromPayment,
-        selectedPlan: plan,
-        billingCycle,
+        selectedPlan: authoritativePlan,
+        billingCycle: authoritativeCycle,
         planStartedAt: planStartedAt.toISOString(),
         planExpiresAt: planExpiresAt.toISOString(),
         razorpaySubscriptionId: subscriptionId,
@@ -292,8 +315,8 @@ export async function finalizeSubscriptionAuthorization(
 
   const trail = await upsertMerchantPaymentTrail({
     businessId,
-    plan,
-    billingCycle,
+    plan: authoritativePlan,
+    billingCycle: authoritativeCycle,
     amountPaise: expectedAmount,
     status: 'completed',
     paymentType: 'subscription_auth',
@@ -312,8 +335,8 @@ export async function finalizeSubscriptionAuthorization(
       paymentId,
       paymentPayload: {
         business_id: businessId,
-        plan,
-        billing_cycle: billingCycle,
+        plan: authoritativePlan,
+        billing_cycle: authoritativeCycle,
         amount_paise: expectedAmount,
         currency: 'INR',
         status: 'completed',
@@ -331,8 +354,8 @@ export async function finalizeSubscriptionAuthorization(
   await syncSubscriptionInvoiceTrails({
     businessId,
     subscriptionId,
-    plan,
-    billingCycle,
+    plan: authoritativePlan,
+    billingCycle: authoritativeCycle,
   });
 
   await revalidateMerchantPaths(businessId);
@@ -346,11 +369,6 @@ export async function finalizeSubscriptionRenewal(
 
   if (!isValidMerchantPlan(plan) || !isValidBillingCycle(billingCycle)) {
     return { success: false, error: 'Invalid plan or billing cycle' };
-  }
-
-  const expectedAmount = await getPlanAmountInPaise(plan as MerchantPlan, billingCycle as BillingCycle);
-  if (amountPaise !== expectedAmount) {
-    return { success: false, error: 'Renewal amount mismatch' };
   }
 
   const remotePayment = await getRazorpayPayment(paymentId);
@@ -368,7 +386,7 @@ export async function finalizeSubscriptionRenewal(
 
   const { data: business, error: businessError } = await supabase
     .from('Business')
-    .select('id, planExpiresAt, razorpaySubscriptionId, autoRenewEnabled')
+    .select('id, planExpiresAt, razorpaySubscriptionId, autoRenewEnabled, selectedPlan, billingCycle')
     .eq('id', businessId)
     .single();
 
@@ -381,8 +399,36 @@ export async function finalizeSubscriptionRenewal(
   }
 
   const remoteSubscription = await getRazorpaySubscription(subscriptionId);
+  const notesPlan = remoteSubscription?.notes?.plan?.trim();
+  const notesCycle = remoteSubscription?.notes?.billingCycle?.trim();
+  if (
+    (notesPlan && notesPlan !== plan) ||
+    (notesCycle && notesCycle !== billingCycle)
+  ) {
+    return { success: false, error: 'Renewal plan does not match subscription notes' };
+  }
+
+  const authoritativePlan =
+    (notesPlan && isValidMerchantPlan(notesPlan) ? notesPlan : null) ||
+    (isValidMerchantPlan(String(business.selectedPlan || ''))
+      ? String(business.selectedPlan)
+      : plan);
+  const authoritativeCycle =
+    (notesCycle && isValidBillingCycle(notesCycle) ? notesCycle : null) ||
+    (isValidBillingCycle(String(business.billingCycle || ''))
+      ? String(business.billingCycle)
+      : billingCycle);
+
+  const expectedAmount = await getPlanAmountInPaise(
+    authoritativePlan as MerchantPlan,
+    authoritativeCycle as BillingCycle,
+  );
+  if (remotePayment.amount !== expectedAmount || amountPaise !== expectedAmount) {
+    return { success: false, error: 'Renewal amount mismatch' };
+  }
+
   const period = remoteSubscription
-    ? subscriptionPeriodFromEntity(remoteSubscription, billingCycle as BillingCycle)
+    ? subscriptionPeriodFromEntity(remoteSubscription, authoritativeCycle as BillingCycle)
     : null;
 
   const currentExpiresAt = business.planExpiresAt ? new Date(business.planExpiresAt) : null;
@@ -390,13 +436,13 @@ export async function finalizeSubscriptionRenewal(
   const stacked = stillPaid
     ? computeRenewalDates({
         currentExpiresAt,
-        billingCycle: billingCycle as BillingCycle,
+        billingCycle: authoritativeCycle as BillingCycle,
       })
     : null;
   const planStartedAt = stacked?.planStartedAt ?? period?.planStartedAt ?? new Date();
   const planExpiresAt = stacked?.planExpiresAt ?? period?.planExpiresAt ?? computeRenewalDates({
     currentExpiresAt: null,
-    billingCycle: billingCycle as BillingCycle,
+    billingCycle: authoritativeCycle as BillingCycle,
   }).planExpiresAt;
 
   const nowIso = new Date().toISOString();
@@ -406,6 +452,8 @@ export async function finalizeSubscriptionRenewal(
     .update({
       paymentStatus: 'completed',
       paymentId,
+      selectedPlan: authoritativePlan,
+      billingCycle: authoritativeCycle,
       planStartedAt: planStartedAt.toISOString(),
       planExpiresAt: planExpiresAt.toISOString(),
       razorpaySubscriptionId: subscriptionId,
@@ -423,9 +471,9 @@ export async function finalizeSubscriptionRenewal(
 
   const trail = await upsertMerchantPaymentTrail({
     businessId,
-    plan,
-    billingCycle,
-    amountPaise,
+    plan: authoritativePlan,
+    billingCycle: authoritativeCycle,
+    amountPaise: expectedAmount,
     status: 'completed',
     paymentType: 'subscription_renewal',
     orderId: remotePayment.order_id?.trim() || null,
@@ -441,8 +489,8 @@ export async function finalizeSubscriptionRenewal(
   await syncSubscriptionInvoiceTrails({
     businessId,
     subscriptionId,
-    plan,
-    billingCycle,
+    plan: authoritativePlan,
+    billingCycle: authoritativeCycle,
   });
 
   await revalidateMerchantPaths(businessId);
