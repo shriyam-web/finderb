@@ -89,12 +89,6 @@ export function PricingPlanCard({
         highlighted ? 'pricing-plan-card-featured' : ''
       }`}
     >
-      {highlighted ? (
-        <span className="pricing-popular-ribbon pointer-events-none absolute left-1/2 top-0 z-[2] -translate-x-1/2 -translate-y-1/2">
-          Most popular
-        </span>
-      ) : null}
-
       <div className="relative z-[1] flex flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div
@@ -109,7 +103,7 @@ export function PricingPlanCard({
             {icon}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {badge}
+            {highlighted ? <span className="pricing-popular-ribbon">Most popular</span> : badge}
             {discountPercent != null && discountPercent > 0 ? (
               <span className="pricing-save-pill">{discountPercent}% off</span>
             ) : null}
