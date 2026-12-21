@@ -13,6 +13,7 @@ import type { ConsoleOverview } from '../../../lib/merchantConsoleApi';
 import { ConsoleGate } from '../../../components/console/ConsoleGate';
 import { FinderBQrStudio } from '../../../components/console/FinderBQrStudio';
 import { ConsolePage, Panel, Row, createConsoleStyles, useTabBack } from '../../../components/console/kit';
+import { openConsolePath } from '../../../lib/consoleNav';
 import { canViewTeamTab } from '../../../lib/teamAccess';
 
 const THEMES = [
@@ -132,16 +133,19 @@ function MoreBody({ o }: { o: ConsoleOverview }) {
           label="Login and security"
           value={verified ? 'Verified' : 'Action needed'}
           tone={verified ? undefined : 'warning'}
-          onPress={() => router.push('/business-console/account')}
+          onPress={() => openConsolePath(router, '/business-console/account')}
         />
         {isOwner ? (
           <Row
-          compact
+            compact
             icon="person-add-outline"
             label="Team access"
             value="Invite staff"
             onPress={() =>
-              router.push({ pathname: '/business-console/account', params: { focus: 'team' } })
+              openConsolePath(router, {
+                pathname: '/business-console/account',
+                params: { focus: 'team' },
+              })
             }
           />
         ) : null}

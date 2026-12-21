@@ -77,6 +77,15 @@ export default function BusinessConsoleLayout() {
           }}
         >
           <Stack.Screen name="(dock)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="account" />
+          <Stack.Screen name="growth" />
+          <Stack.Screen name="edit" />
+          <Stack.Screen name="photos" />
+          <Stack.Screen name="alerts" />
+          <Stack.Screen name="jobs" />
+          <Stack.Screen name="promote" />
+          <Stack.Screen name="promotions" />
+          <Stack.Screen name="promotion/[id]" />
           <Stack.Screen name="plan" options={{ animation: 'slide_from_bottom' }} />
         </Stack>
         <StackConsoleDock />

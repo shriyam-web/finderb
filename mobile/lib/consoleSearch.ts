@@ -225,7 +225,7 @@ export function consoleSearchPages(overview: ConsoleOverview): ConsoleSearchHit[
       subtitle: 'Login and security',
       keywords: 'kyc identity verification pan udyam gstin gst business verify account',
       icon: 'shield-outline',
-      href: '/business-console/account',
+      href: { pathname: '/business-console/account', params: { focus: 'kyc' } },
       group: 'Pages',
     },
     {

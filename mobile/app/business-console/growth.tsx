@@ -221,9 +221,9 @@ function GrowthBody({ o }: { o: ConsoleOverview }) {
   const c = useConsoleColors();
 
   return (
-    <ConsolePage title="Growth opportunity" subtitle="Badges customers see on your public profile" docked>
+    <ConsolePage title="Growth opportunity" subtitle="Placements and profile badges" docked>
       <PositioningEnquiry />
-      <Text style={styles.intro}>How these badges help you</Text>
+      <Text style={styles.intro}>Profile badges customers see</Text>
       {CARDS.map((card) => {
         const state = cardState(card.id, o);
         return (

@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import {
   CompareCell,
   CurrentPlanBadge,
@@ -8,19 +10,24 @@ import {
   PricingPlanCard,
 } from '@/components/pricing/PricingPlanCard';
 import { PricingPlanIcon } from '@/components/pricing/PricingPlanIcon';
+import PricingPlanModeTabs from '@/components/pricing/PricingPlanModeTabs';
+import PricingPromotePackages from '@/components/pricing/PricingPromotePackages';
 import { MerchantAuthMain } from '@/components/business/MerchantAuthShell';
 import {
+  comparePlanValue,
   formatInr,
   FREE_LISTING_INCLUDED,
   FREE_LISTING_LOCKED,
   PLAN_COMPARE_ROWS,
   PRICING_PLANS,
+  planWhatYouGet,
 } from '@/lib/pricing/growthPro';
 import {
   annualEffectiveMonthly,
   annualSavingsVsMonthly,
   discountPercent,
   enabledPlansSorted,
+  formatPlanPriceLabel,
   type BillingCycle,
   type PaidPlanId,
   type PricingPlanDefinition,
@@ -49,77 +56,95 @@ function PaidBillingBlock({
   dark?: boolean;
   onChoose: (plan: PaidPlanId, billing: BillingCycle) => void;
 }) {
+  const [billing, setBilling] = useState<BillingCycle>('annual');
   const monthlyOff = discountPercent(plan.monthly.retailInr, plan.monthly.offerInr);
   const annualOff = discountPercent(plan.annual.retailInr, plan.annual.offerInr);
   const effectiveMo = annualEffectiveMonthly(plan.annual.offerInr);
-  const saveVsMonthly = annualSavingsVsMonthly(plan.monthly.offerInr, plan.annual.offerInr);
-  const loadingKeyMonthly = `${plan.id}:monthly`;
-  const loadingKeyAnnual = `${plan.id}:annual`;
+  const monthlyYearCost = plan.monthly.offerInr * 12;
+  const annualMissedSavings = annualSavingsVsMonthly(plan.monthly.offerInr, plan.annual.offerInr);
+  const payableAmount = billing === 'annual' ? plan.annual.offerInr : plan.monthly.offerInr;
+  const loadingKey = `${plan.id}:${billing}`;
+  const groupName = `billing-${plan.id}`;
+  const annualBadgeClass = annualOff >= 70 ? 'pricing-save-pill-green' : 'pricing-save-pill';
 
   return (
     <div className={`pricing-billing-stack ${dark ? 'pricing-billing-stack-dark' : ''}`}>
-      <div className="pricing-billing-option">
-        <div className="flex items-center justify-between gap-2">
-          <p className="pricing-billing-label">Pay monthly</p>
-          {monthlyOff > 0 ? <span className="pricing-save-pill-soft">{monthlyOff}% off</span> : null}
-        </div>
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <p className="pricing-price pricing-billing-amount text-[1.9rem] font-extrabold leading-none tabular-nums">
-            {formatInr(plan.monthly.offerInr)}
-          </p>
-          <span className="pricing-billing-unit text-sm font-semibold">/mo</span>
-        </div>
-        {monthlyOff > 0 ? (
-          <p className="pricing-billing-mrp mt-1 text-xs font-medium line-through tabular-nums">
-            MRP {formatInr(plan.monthly.retailInr)}/mo
-          </p>
-        ) : (
-          <p className="pricing-billing-note mt-1 text-xs font-medium">Billed every month</p>
-        )}
-        <div className="mt-3.5">
-          <PricingCtaButton
-            variant={dark ? 'ghost' : 'outline'}
-            disabled={loadingPlan !== null}
-            onClick={() => onChoose(plan.id, 'monthly')}
-          >
-            {loadingPlan === loadingKeyMonthly || loadingPlan === 'monthly'
-              ? 'Please wait…'
-              : 'Choose Monthly'}
-          </PricingCtaButton>
-        </div>
+      <div className="pricing-billing-radios" role="radiogroup" aria-label={`${plan.name} billing`}>
+        <label className={`pricing-billing-radio ${billing === 'monthly' ? 'is-selected' : ''}`}>
+          <input
+            type="radio"
+            name={groupName}
+            value="monthly"
+            checked={billing === 'monthly'}
+            onChange={() => setBilling('monthly')}
+          />
+          <span className="pricing-billing-radio-body">
+            <span className="pricing-billing-radio-title">
+              {plan.name} Monthly
+              {monthlyOff > 0 ? <span className="pricing-save-pill-white">{monthlyOff}% off</span> : null}
+            </span>
+            <span className="pricing-billing-radio-price">
+              {formatInr(plan.monthly.offerInr)}
+              <span>/month</span>
+            </span>
+            <span className="pricing-billing-radio-cost">
+              Costs: {formatInr(monthlyYearCost)}/year
+            </span>
+          </span>
+        </label>
+
+        <label className={`pricing-billing-radio ${billing === 'annual' ? 'is-selected' : ''}`}>
+          <input
+            type="radio"
+            name={groupName}
+            value="annual"
+            checked={billing === 'annual'}
+            onChange={() => setBilling('annual')}
+          />
+          <span className="pricing-billing-radio-body">
+            <span className="pricing-billing-radio-title">
+              {plan.name} Annual
+              {annualOff > 0 ? <span className={annualBadgeClass}>{annualOff}% off</span> : null}
+            </span>
+            <span className="pricing-billing-radio-price">
+              {formatInr(effectiveMo)}
+              <span>/month</span>
+            </span>
+            <span className="pricing-billing-radio-cost">
+              Costs: {formatInr(plan.annual.offerInr)}/year
+            </span>
+            <span className="pricing-extra-saving">Extra Saving</span>
+          </span>
+        </label>
       </div>
 
-      <div className="pricing-billing-option pricing-billing-option-annual">
-        <div className="flex items-center justify-between gap-2">
-          <p className="pricing-billing-label pricing-billing-label-emphasis">Pay yearly</p>
-          {annualOff > 0 ? <span className="pricing-save-pill">{annualOff}% off</span> : null}
-        </div>
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <p className="pricing-price pricing-billing-amount text-[1.9rem] font-extrabold leading-none tabular-nums">
-            {formatInr(effectiveMo)}
-          </p>
-          <span className="pricing-billing-unit text-sm font-semibold">/mo</span>
-        </div>
-        <p className="pricing-billing-note mt-1 text-xs font-medium tabular-nums">
-          One payment of {formatInr(plan.annual.offerInr)}/year
+      <PricingCtaButton
+        variant="glow"
+        disabled={loadingPlan !== null}
+        onClick={() => onChoose(plan.id, billing)}
+      >
+        {loadingPlan === loadingKey || loadingPlan === billing
+          ? 'Please wait…'
+          : `Choose ${plan.name} ${billing === 'annual' ? 'Annual' : 'Monthly'} · ${formatPlanPriceLabel(payableAmount, billing)}`}
+      </PricingCtaButton>
+      {billing === 'monthly' && annualMissedSavings > 0 ? (
+        <p className="pricing-monthly-miss">
+          Switch to Annual and get{' '}
+          <span className="pricing-extra-saving">Extra Saving</span>
+          {' '}of {formatInr(annualMissedSavings)} this year.
         </p>
-        {saveVsMonthly > 0 ? (
-          <p className="pricing-billing-save mt-1 text-[11px] font-semibold">
-            Save {formatInr(saveVsMonthly)} vs paying monthly
-          </p>
-        ) : null}
-        <div className="mt-3.5">
-          <PricingCtaButton
-            variant="glow"
-            disabled={loadingPlan !== null}
-            onClick={() => onChoose(plan.id, 'annual')}
-          >
-            {loadingPlan === loadingKeyAnnual || loadingPlan === 'annual'
-              ? 'Please wait…'
-              : 'Choose Annual'}
-          </PricingCtaButton>
-        </div>
-      </div>
+      ) : null}
+      {billing === 'annual' && annualMissedSavings > 0 ? (
+        <p className="pricing-annual-save">
+          <span className="pricing-annual-save-tick" aria-hidden>
+            <Check size={10} strokeWidth={3} />
+          </span>
+          <span>
+            You&apos;re saving {formatInr(annualMissedSavings)} with{' '}
+            <span className="pricing-extra-saving">Extra Saving</span>
+          </span>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -154,49 +179,151 @@ export default function PricingPlansSection({
     else onChoosePro?.(billing);
   };
 
+  const tabbed = !isRegister;
+  const [activeTab, setActiveTab] = useState<'plans' | 'compare'>('plans');
+
+  useEffect(() => {
+    if (!tabbed) return;
+    const syncTab = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (hash === 'compare-plans') setActiveTab('compare');
+      else if (hash === 'pricing-plans' || hash === sectionId) setActiveTab('plans');
+    };
+    syncTab();
+    window.addEventListener('hashchange', syncTab);
+    return () => {
+      window.removeEventListener('hashchange', syncTab);
+    };
+  }, [tabbed]);
+
+  const selectTab = (tab: 'plans' | 'compare') => {
+    setActiveTab(tab);
+    const nextHash = tab === 'compare' ? '#compare-plans' : `#${sectionId}`;
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
+  };
+
+  const canChoose = Boolean(onChoosePlan || onChoosePro);
+  const compareTable = (
+    <div className={`pricing-compare-wrap overflow-hidden rounded-2xl bg-white ${isRegister ? 'mt-3' : 'mt-0'}`}>
+      <table className="w-full border-collapse text-left">
+        <thead>
+          <tr className="pricing-compare-head align-top">
+            <th className="px-2.5 py-3 text-left text-[10px] font-bold uppercase text-white/75 sm:px-4 sm:text-[11px]">
+              Annual
+            </th>
+            {showStarter ? (
+              <th className="px-1.5 py-3 text-center text-[10px] font-extrabold text-white sm:px-3 sm:text-[11px]">
+                {PRICING_PLANS.free.compareLabel}
+              </th>
+            ) : null}
+            {plans.map((plan) => {
+              const annualMo = annualEffectiveMonthly(plan.annual.offerInr);
+              const popular = plan.id === 'pro';
+              const loadingAnnual = loadingPlan === `${plan.id}:annual` || loadingPlan === 'annual';
+              return (
+                <th
+                  key={plan.id}
+                  className={`px-1.5 py-3 text-center sm:px-3 ${popular ? 'pricing-compare-popular' : ''}`}
+                >
+                  <div className="flex flex-col items-center gap-1.5">
+                    <span className="text-[10px] font-extrabold leading-tight text-white sm:text-sm">
+                      {plan.name}
+                    </span>
+                    <p className="whitespace-nowrap text-[12px] font-extrabold leading-none tabular-nums text-white sm:text-xl">
+                      {formatInr(annualMo)}
+                      <span className="text-[9px] font-semibold text-white/70 sm:text-xs">/mo</span>
+                    </p>
+                    <p className="whitespace-nowrap text-[9px] font-medium text-white/65 sm:text-[10px]">
+                      {formatInr(plan.annual.offerInr)}/yr
+                    </p>
+                    {canChoose ? (
+                      <button
+                        type="button"
+                        disabled={loadingPlan !== null}
+                        onClick={() => choose(plan.id, 'annual')}
+                        className="mt-0.5 w-full rounded-lg bg-[#f9b864] px-1 py-1.5 text-[9px] font-bold leading-tight text-[#153551] disabled:opacity-60 sm:px-3 sm:text-xs"
+                      >
+                        {loadingAnnual ? 'Please wait…' : 'Choose Annual'}
+                      </button>
+                    ) : null}
+                  </div>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {PLAN_COMPARE_ROWS.map((row, i) => (
+            <tr key={row.label} className={i % 2 === 0 ? 'bg-[#fffdf9]' : 'bg-white'}>
+              <td className="px-2.5 py-2.5 text-[11px] font-semibold text-[#0a1520] sm:px-4 sm:text-[12px]">
+                {row.label}
+              </td>
+              {showStarter ? (
+                <td className="px-1.5 py-2.5 text-center sm:px-3">
+                  <div className="flex justify-center">
+                    <CompareCell value={row.free} />
+                  </div>
+                </td>
+              ) : null}
+              {plans.map((plan) => (
+                <td
+                  key={plan.id}
+                  className={`px-1.5 py-2.5 text-center sm:px-3 ${plan.id === 'pro' ? 'pricing-compare-annual-col' : ''}`}
+                >
+                  <div className="flex justify-center">
+                    <CompareCell value={comparePlanValue(row, plan.id)} highlight={plan.id === 'pro'} />
+                  </div>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
   return (
     <>
-      <section id={sectionId} className={`relative scroll-mt-24 ${sectionPad}`}>
+      <section
+        id={sectionId}
+        className={`relative scroll-mt-24 ${tabbed ? 'pb-5 sm:pb-7' : sectionPad}`}
+      >
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#f7f4ef] via-[#faf8f5] to-[#fffdf9]"
+          className="pricing-plans-wash pointer-events-none absolute inset-0 bg-gradient-to-b from-[#f7f4ef] via-[#faf8f5] to-[#fffdf9]"
           aria-hidden
         />
+        {tabbed ? (
+          <div className="relative z-10">
+            <PricingPlanModeTabs activeTab={activeTab} onSelect={selectTab} />
+          </div>
+        ) : null}
         <MerchantAuthMain className="relative z-10">
-          <div className={`${headerMb} space-y-4`}>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="max-w-2xl">
+          <div className={tabbed ? 'pt-5 sm:pt-7' : undefined}>
+          {tabbed && activeTab === 'compare' ? (
+            <div id="pricing-panel-compare" role="tabpanel" aria-labelledby="pricing-tab-compare">
+              <div className={`${headerMb} w-full`}>
                 <h2 className="pricing-section-title text-2xl font-bold text-[#0a1520] sm:text-[1.85rem]">
-                  {isRegister ? 'Choose how you want to grow' : 'Pick your plan'}
+                  Compare plans
                 </h2>
                 <p className="mt-1.5 text-sm font-medium leading-relaxed text-[#6b5b4e]">
-                  Every paid plan unlocks the same tools — leads, verified badge, priority search, and
-                  analytics. Pick a plan, then tap <strong className="font-semibold text-[#0a1520]">Choose Monthly</strong> or{' '}
-                  <strong className="font-semibold text-[#0a1520]">Choose Annual</strong>.
+                  Annual Growth, Pro, and Priority Plus, side by side.
                 </p>
               </div>
-              <p className="text-[11px] font-semibold uppercase text-[#a89888]">
-                INR · GST extra
-              </p>
+              {compareTable}
             </div>
-
-            {!isRegister ? (
-              <ol className="pricing-flow-steps grid gap-2 sm:grid-cols-3">
-                <li>
-                  <span className="pricing-flow-step-num">1</span>
-                  <span>Pick Growth, Pro, or Priority Plus</span>
-                </li>
-                <li>
-                  <span className="pricing-flow-step-num">2</span>
-                  <span>Choose Monthly or Choose Annual</span>
-                </li>
-                <li>
-                  <span className="pricing-flow-step-num">3</span>
-                  <span>Pay securely and go live</span>
-                </li>
-              </ol>
-            ) : null}
+          ) : (
+          <div
+            id="pricing-panel-plans"
+            role={tabbed ? 'tabpanel' : undefined}
+            aria-labelledby={tabbed ? 'pricing-tab-plans' : undefined}
+          >
+          <div className={headerMb}>
+            <h2 className="pricing-section-title text-2xl font-bold text-[#0a1520] sm:text-[1.85rem]">
+              {isRegister ? 'Choose how you want to grow' : 'Pick your plan'}
+            </h2>
           </div>
-
           <div className={`pricing-plans-grid grid grid-cols-1 ${gridCols} items-stretch gap-4 lg:gap-5`}>
             {showStarter ? (
               <PricingPlanCard
@@ -232,17 +359,6 @@ export default function PricingPlansSection({
                   <PricingPlanCard
                     tone={tone}
                     highlighted={popular}
-                    badge={
-                      <span
-                        className={
-                          premiumDark
-                            ? 'pricing-tier-badge pricing-tier-badge-dark'
-                            : 'pricing-tier-badge'
-                        }
-                      >
-                        {plan.badge}
-                      </span>
-                    }
                     icon={<PricingPlanIcon tone={tone} planId={plan.id} />}
                     name={plan.name}
                     tagline={plan.tagline}
@@ -255,78 +371,38 @@ export default function PricingPlansSection({
                       />
                     }
                     featuresHeading="What you get"
-                    includedFeatures={plan.features}
+                    includedFeatures={[]}
+                    planBenefits={planWhatYouGet(plan.id)}
                   />
                 </div>
               );
             })}
           </div>
 
-          <p className="mt-5 text-center text-xs leading-relaxed text-[#8a7a6c] sm:text-sm">
-            Annual is one yearly payment. Monthly renews each month — you can cancel auto-debit anytime
-            from Subscription settings.
+          <p className="mt-4 text-center text-xs leading-relaxed text-[#8a7a6c] sm:text-sm">
+            You can cancel auto-debit anytime · Prices are exclusive of the GST
           </p>
-        </MerchantAuthMain>
-      </section>
-
-      <section className={`border-t border-[#e8dfd4]/80 bg-white ${comparePad}`}>
-        <MerchantAuthMain>
-          <h2 className="pricing-section-title text-2xl font-bold text-[#0a1520]">
-            Compare what&apos;s included
-          </h2>
-          <p className="mt-1.5 text-sm font-medium text-[#6b5b4e]">
-            Paid plans share the same features — the difference is price and how you prefer to pay.
-          </p>
-
-          <div
-            className={`${isRegister ? 'mt-3' : 'mt-5'} overflow-x-auto rounded-2xl border border-[#e8dfd4] shadow-[0_18px_50px_-34px_rgba(15,39,59,0.25)]`}
-          >
-            <table className="w-full min-w-[520px] border-collapse text-left">
-              <thead>
-                <tr className="pricing-compare-head">
-                  <th className="px-4 py-3.5 text-left text-[11px] font-bold uppercase text-white/75">
-                    Feature
-                  </th>
-                  {showStarter ? (
-                    <th className="px-3 py-3.5 text-center text-[11px] font-extrabold text-white">
-                      {PRICING_PLANS.free.compareLabel}
-                    </th>
-                  ) : null}
-                  {plans.map((plan) => (
-                    <th
-                      key={plan.id}
-                      className="px-3 py-3.5 text-center text-[11px] font-extrabold text-white"
-                    >
-                      {plan.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {PLAN_COMPARE_ROWS.map((row, i) => (
-                  <tr key={row.label} className={i % 2 === 0 ? 'bg-[#fffdf9]' : 'bg-white'}>
-                    <td className="px-4 py-2.5 text-[12px] font-semibold text-[#0a1520]">{row.label}</td>
-                    {showStarter ? (
-                      <td className="px-3 py-2.5 text-center">
-                        <div className="flex justify-center">
-                          <CompareCell value={row.free} />
-                        </div>
-                      </td>
-                    ) : null}
-                    {plans.map((plan) => (
-                      <td key={plan.id} className="px-3 py-2.5 text-center">
-                        <div className="flex justify-center">
-                          <CompareCell value={row.monthly} highlight={plan.id === 'pro'} />
-                        </div>
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          </div>
+          )}
           </div>
         </MerchantAuthMain>
       </section>
+
+      {tabbed ? (
+        <PricingPromotePackages />
+      ) : (
+        <section className={`border-t border-[#e8dfd4]/80 bg-white ${comparePad}`}>
+          <MerchantAuthMain>
+            <h2 className="pricing-section-title text-2xl font-bold text-[#0a1520]">
+              Compare what&apos;s included
+            </h2>
+            <p className="mt-1.5 text-sm font-medium text-[#6b5b4e]">
+              Annual Growth, Pro, and Priority Plus, side by side.
+            </p>
+            <div className="mt-3">{compareTable}</div>
+          </MerchantAuthMain>
+        </section>
+      )}
     </>
   );
 }

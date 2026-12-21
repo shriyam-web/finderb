@@ -3,7 +3,7 @@
     "name": "FinderB",
     "slug": "finderb",
     "description": "Find trusted local businesses, services, doctors and jobs near you across India.",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "finderb",
@@ -28,7 +28,7 @@
     },
     "android": {
       "package": "com.finderb.app",
-      "versionCode": 38,
+      "versionCode": 39,
       "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [

@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { primaryBusinessCategory } from '@/lib/categoryTree';
 import { createServiceClient } from '@/lib/supabase/service';
 
 export type PositioningKind = 'ranking' | 'banner';
@@ -74,17 +75,58 @@ function mapRequest(
 
 async function businessLabel(businessId: string) {
   const supabase = createServiceClient();
-  if (!supabase) return { name: 'Business', city: null as string | null, phone: null as string | null };
+  if (!supabase) {
+    return {
+      name: 'Business',
+      city: null as string | null,
+      phone: null as string | null,
+      category: null as string | null,
+    };
+  }
   const { data } = await supabase
     .from('Business')
-    .select('displayName, businessName, city, publicPhone, mobile')
+    .select('displayName, businessName, city, publicPhone, mobile, category')
     .eq('id', businessId)
     .maybeSingle();
   return {
     name: String(data?.displayName || data?.businessName || 'Business'),
     city: (data?.city as string | null) ?? null,
     phone: String(data?.publicPhone || data?.mobile || '') || null,
+    category: (data?.category as string | null) ?? null,
   };
+}
+
+function categoryLeafName(stored?: string | null) {
+  const primary = primaryBusinessCategory(stored);
+  return (primary.split('›').pop() || primary).trim();
+}
+
+async function resolveBusinessCategory(businessId: string): Promise<PositioningCategory | null> {
+  const supabase = createServiceClient();
+  if (!supabase) return null;
+  const business = await businessLabel(businessId);
+  const leaf = categoryLeafName(business.category);
+  if (!leaf) return null;
+  const { data: rows } = await supabase
+    .from('categories')
+    .select('id, name, parent_id, status')
+    .eq('status', 'Active')
+    .ilike('name', leaf)
+    .limit(5);
+  const byName =
+    (rows ?? []).find((row) => row.name.trim().toLowerCase() === leaf.toLowerCase()) ||
+    (rows ?? [])[0];
+  if (!byName?.id) return { id: '', name: leaf, parentName: null };
+  let parentName: string | null = null;
+  if (byName.parent_id) {
+    const { data: parent } = await supabase
+      .from('categories')
+      .select('name')
+      .eq('id', byName.parent_id)
+      .maybeSingle();
+    parentName = parent?.name || null;
+  }
+  return { id: byName.id, name: byName.name, parentName };
 }
 
 export async function listPositioningCategories(): Promise<PositioningCategory[]> {
@@ -108,7 +150,7 @@ export async function listPositioningCategories(): Promise<PositioningCategory[]
 export async function positioningDesk(businessId: string) {
   const supabase = createServiceClient();
   if (!supabase) return fail('FinderB could not open enquiries right now.');
-  const [{ data }, categories, business] = await Promise.all([
+  const [{ data }, categories, business, businessCategory] = await Promise.all([
     supabase
       .from('positioning_requests')
       .select('id, business_id, kind, category_id, category_name, surface, position, message, contact_phone, status, admin_note, created_at')
@@ -117,11 +159,13 @@ export async function positioningDesk(businessId: string) {
       .limit(20),
     listPositioningCategories(),
     businessLabel(businessId),
+    resolveBusinessCategory(businessId),
   ]);
   return {
     success: true as const,
     requests: ((data ?? []) as RequestRow[]).map((row) => mapRequest(row, business)),
     categories,
+    businessCategory,
     phone: business.phone,
   };
 }
@@ -141,14 +185,22 @@ export async function submitPositioningRequest(
   if (!supabase) return fail('FinderB could not save this enquiry right now.');
   const kind = input.kind === 'banner' ? 'banner' : input.kind === 'ranking' ? 'ranking' : null;
   if (!kind) return fail('Choose a sponsored ranking or a category banner.');
-  const categoryId = String(input.categoryId || '').trim();
-  if (!categoryId) return fail('Choose the category for this enquiry.');
-  const { data: category } = await supabase
-    .from('categories')
-    .select('id, name, status')
-    .eq('id', categoryId)
-    .maybeSingle();
-  if (!category?.id || category.status === 'Inactive') return fail('That category is not available.');
+  let categoryId: string | null = String(input.categoryId || '').trim() || null;
+  let categoryName = '';
+  if (categoryId) {
+    const { data: category } = await supabase
+      .from('categories')
+      .select('id, name, status')
+      .eq('id', categoryId)
+      .maybeSingle();
+    if (!category?.id || category.status === 'Inactive') return fail('That category is not available.');
+    categoryName = category.name;
+  } else {
+    const own = await resolveBusinessCategory(businessId);
+    if (!own?.name) return fail('Add a category to your listing before sending this enquiry.');
+    categoryId = own.id || null;
+    categoryName = own.name;
+  }
   const message = String(input.message || '').trim();
   if (message.length < 20) return fail('Tell us a little more. At least 20 characters.');
   if (message.length > 800) return fail('Keep the note under 800 characters.');
@@ -161,22 +213,24 @@ export async function submitPositioningRequest(
     position = rawPosition >= 1 && rawPosition <= 3 ? rawPosition : null;
   }
   const phone = String(input.contactPhone || '').replace(/[^\d+]/g, '').slice(0, 16);
-  const duplicate = await supabase
+  let duplicateQuery = supabase
     .from('positioning_requests')
     .select('id')
     .eq('business_id', businessId)
     .eq('kind', kind)
-    .eq('category_id', categoryId)
     .eq('status', 'new')
     .limit(1);
+  if (categoryId) duplicateQuery = duplicateQuery.eq('category_id', categoryId);
+  else duplicateQuery = duplicateQuery.eq('category_name', categoryName);
+  const duplicate = await duplicateQuery;
   if ((duplicate.data ?? []).length) {
-    return fail('You already have an open enquiry for this category. FinderB will reply on that one.');
+    return fail('You already have an open enquiry for this. FinderB will reply on that one.');
   }
   const { error } = await supabase.from('positioning_requests').insert({
     business_id: businessId,
     kind,
-    category_id: categoryId,
-    category_name: category.name,
+    category_id: categoryId || null,
+    category_name: categoryName,
     surface,
     position,
     message,

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { fonts } from '../../constants/typography';
 import { useConsoleColors } from '../../constants/consoleColors';
-import { Panel, createConsoleStyles } from './kit';
+import { Btn, Chip, Field, Panel, Tag, createConsoleStyles } from './kit';
 import { consoleCall, isFailure } from '../../lib/merchantConsoleApi';
 
 type Kind = 'ranking' | 'banner';
@@ -25,47 +26,52 @@ type Desk = {
   success: true;
   requests: RequestRow[];
   categories: CategoryOption[];
+  businessCategory?: CategoryOption | null;
   phone: string | null;
 };
 
 const STATUS = { new: 'Sent', contacted: 'FinderB replied', closed: 'Closed' };
+
+function surfaceLabel(surface: Surface | null) {
+  if (surface === 'home') return 'Home';
+  if (surface === 'both') return 'Home and search';
+  return 'Category and search';
+}
 
 export function PositioningEnquiry() {
   const styles = useStyles();
   const c = useConsoleColors();
   const [desk, setDesk] = useState<Desk | null>(null);
   const [kind, setKind] = useState<Kind | null>(null);
-  const [categoryId, setCategoryId] = useState('');
   const [surface, setSurface] = useState<Surface>('results');
   const [position, setPosition] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [phone, setPhone] = useState('');
-  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   async function load() {
+    setLoading(true);
     const result = await consoleCall<Desk>('positioningDesk');
+    setLoading(false);
     if (isFailure(result)) {
       setError(result.error);
       return;
     }
     setDesk(result);
     setPhone(result.phone || '');
+    setError('');
   }
 
   useEffect(() => {
     void load();
   }, []);
 
-  const categories = useMemo(() => {
-    const rows = desk?.categories ?? [];
-    const q = query.trim().toLowerCase();
-    const filtered = q
-      ? rows.filter((category) => `${category.parentName || ''} ${category.name}`.toLowerCase().includes(q))
-      : rows;
-    return filtered.slice(0, 8);
-  }, [desk?.categories, query]);
+  const categoryLabel =
+    desk?.businessCategory?.name ||
+    desk?.requests[0]?.categoryName ||
+    'Your listing category';
 
   async function submit() {
     if (!kind) return;
@@ -73,7 +79,7 @@ export function PositioningEnquiry() {
     setError('');
     const result = await consoleCall<Desk>('submitPositioning', {
       kind,
-      categoryId,
+      categoryId: desk?.businessCategory?.id || undefined,
       surface: kind === 'ranking' ? surface : undefined,
       position: kind === 'ranking' ? position : undefined,
       message,
@@ -88,156 +94,211 @@ export function PositioningEnquiry() {
     setKind(null);
     setMessage('');
     setPosition(null);
+    setError('');
+  }
+
+  function openForm(next: Kind) {
+    setKind(next);
+    setError('');
+    setSurface('results');
+    setPosition(null);
   }
 
   return (
     <View style={styles.wrap}>
+      <Text style={styles.sectionTitle}>Paid placements</Text>
       <Text style={styles.lead}>
-        Paid spots are arranged with FinderB. An enquiry does not start a charge. The team confirms the category and the price first.
+        Send an enquiry — FinderB confirms the price before anything goes live. No charge starts from
+        this form.
       </Text>
-      <Panel style={styles.heroNavy}>
-        <Text style={styles.kicker}>Sponsored ranking</Text>
-        <Text style={styles.heroTitle}>Positions 1, 2 and 3</Text>
-        <Text style={styles.heroBody}>
-          The business stays in that exact place on the home screen, or inside category and search results. Each side is set on its own. A Sponsored label shows only while the placement is active.
+
+      <Panel style={styles.offer}>
+        <View style={styles.offerHead}>
+          <View style={[styles.offerIcon, styles.offerIconNavy]}>
+            <Ionicons name="trophy-outline" size={18} color="#FFFFFF" />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.offerKicker}>Sponsored ranking</Text>
+            <Text style={styles.offerTitle}>Positions 1, 2 and 3</Text>
+          </View>
+        </View>
+        <Text style={styles.offerBody}>
+          Stay fixed at the top of home or category search in your own category. A Sponsored label
+          shows only while the spot is active.
         </Text>
-        <Pressable onPress={() => setKind('ranking')} style={styles.heroBtn}>
-          <Text style={styles.heroBtnText}>Enquire about a ranking</Text>
-        </Pressable>
+        <Btn label="Enquire about ranking" onPress={() => openForm('ranking')} />
       </Panel>
-      <Panel style={styles.heroGold}>
-        <Text style={styles.kickerDark}>Category banner</Text>
-        <Text style={styles.heroTitleDark}>Up to three banners</Text>
-        <Text style={styles.heroBodyDark}>
-          Banners rotate at the top of a category page, including when someone opens it from Explore. A tap opens your FinderB profile. Every banner shows Sponsored, and a fourth active banner is not allowed.
+
+      <Panel style={styles.offer}>
+        <View style={styles.offerHead}>
+          <View style={[styles.offerIcon, styles.offerIconAmber]}>
+            <Ionicons name="images-outline" size={18} color="#FFFFFF" />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.offerKicker}>Category banner</Text>
+            <Text style={styles.offerTitle}>Up to three banners</Text>
+          </View>
+        </View>
+        <Text style={styles.offerBody}>
+          A banner rotates at the top of your category page. Taps open your FinderB profile. Every
+          banner shows Sponsored.
         </Text>
-        <Pressable onPress={() => setKind('banner')} style={styles.heroBtnDark}>
-          <Text style={styles.heroBtnText}>Enquire about a banner</Text>
-        </Pressable>
+        <Btn label="Enquire about banner" tone="outline" onPress={() => openForm('banner')} />
       </Panel>
 
       {kind ? (
         <Panel style={styles.form}>
-          <Text style={styles.formTitle}>{kind === 'ranking' ? 'Ranking enquiry' : 'Banner enquiry'}</Text>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search categories"
-            placeholderTextColor={c.muted}
-            style={styles.input}
+          <View style={styles.formHead}>
+            <Text style={styles.formTitle}>{kind === 'ranking' ? 'Ranking enquiry' : 'Banner enquiry'}</Text>
+            <Pressable onPress={() => setKind(null)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close">
+              <Text style={styles.close}>Close</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.formHint}>Runs in your category — FinderB places it where your shop already sits.</Text>
+          <View style={styles.categoryBox}>
+            <Text style={styles.categoryLabel}>Category</Text>
+            <Text style={styles.categoryValue}>{categoryLabel}</Text>
+            {desk?.businessCategory?.parentName ? (
+              <Text style={styles.categoryParent}>{desk.businessCategory.parentName}</Text>
+            ) : null}
+          </View>
+
+          {kind === 'ranking' ? (
+            <>
+              <Text style={styles.fieldLabel}>Where it should show</Text>
+              <View style={styles.chipRow}>
+                {(
+                  [
+                    ['home', 'Home'],
+                    ['results', 'Search'],
+                    ['both', 'Both'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <Chip key={value} label={label} active={surface === value} onPress={() => setSurface(value)} />
+                ))}
+              </View>
+              <Text style={styles.fieldLabel}>Preferred position</Text>
+              <View style={styles.chipRow}>
+                {[1, 2, 3].map((value) => (
+                  <Chip
+                    key={value}
+                    label={`#${value}`}
+                    active={position === value}
+                    onPress={() => setPosition(position === value ? null : value)}
+                  />
+                ))}
+                <Chip label="Any" active={position == null} onPress={() => setPosition(null)} />
+              </View>
+            </>
+          ) : null}
+
+          <Field
+            boxed
+            label="Phone"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            placeholder="Number FinderB can call"
           />
-          <ScrollView style={styles.catList} nestedScrollEnabled>
-            {categories.map((category) => {
-              const on = category.id === categoryId;
-              return (
-                <Pressable key={category.id} onPress={() => setCategoryId(category.id)} style={[styles.cat, on && styles.catOn]}>
-                  <Text style={[styles.catName, on && styles.catNameOn]}>{category.name}</Text>
-                  {category.parentName ? (
-                    <Text style={[styles.catParent, on && styles.catNameOn]}>{category.parentName}</Text>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          {kind === 'ranking' ? (
-            <View style={styles.choiceRow}>
-              {([
-                ['home', 'Home'],
-                ['results', 'Search'],
-                ['both', 'Both'],
-              ] as const).map(([value, label]) => (
-                <Pressable key={value} onPress={() => setSurface(value)} style={[styles.chip, surface === value && styles.chipOn]}>
-                  <Text style={[styles.chipText, surface === value && styles.chipTextOn]}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          {kind === 'ranking' ? (
-            <View style={styles.choiceRow}>
-              {[1, 2, 3].map((value) => (
-                <Pressable key={value} onPress={() => setPosition(position === value ? null : value)} style={[styles.chip, position === value && styles.chipOn]}>
-                  <Text style={[styles.chipText, position === value && styles.chipTextOn]}>#{value}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          <TextInput value={phone} onChangeText={setPhone} placeholder="Phone" placeholderTextColor={c.muted} style={styles.input} />
-          <TextInput
+          <Field
+            boxed
+            label="What you want"
             value={message}
             onChangeText={setMessage}
-            placeholder="What you want FinderB to arrange"
-            placeholderTextColor={c.muted}
             multiline
-            style={[styles.input, styles.note]}
+            placeholder="Dates, goals, or anything FinderB should know (at least 20 characters)"
+            maxLength={800}
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Pressable onPress={() => void submit()} disabled={busy} style={styles.send}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.sendText}>Send enquiry</Text>}
-          </Pressable>
+          <Btn label={busy ? 'Sending…' : 'Send enquiry'} busy={busy} disabled={busy} onPress={() => void submit()} />
         </Panel>
-      ) : error ? (
+      ) : error && !desk ? (
         <Text style={styles.error}>{error}</Text>
       ) : null}
 
-      {(desk?.requests ?? []).map((request) => (
-        <Panel key={request.id} style={styles.request}>
-          <Text style={styles.requestTitle}>
-            {request.kind === 'ranking' ? 'Ranking' : 'Banner'} · {request.categoryName}
-          </Text>
-          <Text style={styles.requestMeta}>
-            {STATUS[request.status]}
-            {request.position ? ` · #${request.position}` : ''}
-          </Text>
-          <Text style={styles.requestBody}>{request.message}</Text>
-        </Panel>
-      ))}
+      <Panel style={styles.requests}>
+        <Text style={styles.formTitle}>Your enquiries</Text>
+        {loading ? (
+          <ActivityIndicator color={c.accent} style={{ marginTop: 8 }} />
+        ) : (desk?.requests ?? []).length === 0 ? (
+          <Text style={styles.empty}>No enquiries yet.</Text>
+        ) : (
+          (desk?.requests ?? []).map((request, index, list) => (
+            <View
+              key={request.id}
+              style={[styles.request, index < list.length - 1 ? styles.requestLine : null]}
+            >
+              <View style={styles.requestHead}>
+                <Text style={styles.requestTitle}>
+                  {request.kind === 'ranking' ? 'Ranking' : 'Banner'} · {request.categoryName}
+                </Text>
+                <Tag label={STATUS[request.status]} tone={request.status === 'closed' ? 'neutral' : 'info'} />
+              </View>
+              <Text style={styles.requestMeta}>
+                {request.kind === 'ranking'
+                  ? `${surfaceLabel(request.surface)}${request.position ? ` · #${request.position}` : ''}`
+                  : 'Category page'}
+              </Text>
+              <Text style={styles.requestBody}>{request.message}</Text>
+            </View>
+          ))
+        )}
+      </Panel>
     </View>
   );
 }
 
 const useStyles = createConsoleStyles((c) => ({
   wrap: { gap: 12 },
-  lead: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 20, color: c.body },
-  heroNavy: { backgroundColor: '#153551', gap: 8 },
-  heroGold: { backgroundColor: '#FFF7ED', gap: 8, borderWidth: 1, borderColor: '#FDBA74' },
-  kicker: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1, color: '#FDE68A', textTransform: 'uppercase' },
-  kickerDark: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1, color: '#9A3412', textTransform: 'uppercase' },
-  heroTitle: { fontFamily: fonts.extraBold, fontSize: 20, color: '#FFFFFF' },
-  heroTitleDark: { fontFamily: fonts.extraBold, fontSize: 20, color: '#7C2D12' },
-  heroBody: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 20, color: 'rgba(255,255,255,0.86)' },
-  heroBodyDark: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 20, color: '#7C2D12' },
-  heroBtn: { alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  heroBtnDark: { alignSelf: 'flex-start', backgroundColor: '#9A3412', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  heroBtnText: { fontFamily: fonts.semiBold, fontSize: 13, color: '#153551' },
-  form: { gap: 8 },
+  flex: { flex: 1, minWidth: 0 },
+  sectionTitle: { fontFamily: fonts.semiBold, fontSize: 16, color: c.ink, paddingHorizontal: 2 },
+  lead: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 20, color: c.body, paddingHorizontal: 2, marginTop: -4 },
+  offer: { gap: 12 },
+  offerHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  offerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offerIconNavy: { backgroundColor: '#215481' },
+  offerIconAmber: { backgroundColor: '#B45309' },
+  offerKicker: {
+    fontFamily: fonts.semiBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    color: c.muted,
+    textTransform: 'uppercase',
+  },
+  offerTitle: { marginTop: 2, fontFamily: fonts.bold, fontSize: 17, color: c.ink },
+  offerBody: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 20, color: c.body },
+  form: { gap: 12 },
+  formHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   formTitle: { fontFamily: fonts.bold, fontSize: 16, color: c.ink },
-  input: {
+  formHint: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, marginTop: -4 },
+  close: { fontFamily: fonts.semiBold, fontSize: 13.5, color: c.accent },
+  categoryBox: {
+    gap: 2,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: c.sunken,
     borderWidth: 1,
     borderColor: c.line,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: c.ink,
-    fontFamily: fonts.regular,
-    fontSize: 14,
   },
-  note: { minHeight: 88, textAlignVertical: 'top' },
-  catList: { maxHeight: 160 },
-  cat: { paddingVertical: 8, paddingHorizontal: 8, borderRadius: 10 },
-  catOn: { backgroundColor: '#153551' },
-  catName: { fontFamily: fonts.semiBold, fontSize: 14, color: c.ink },
-  catNameOn: { color: '#FFFFFF' },
-  catParent: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
-  choiceRow: { flexDirection: 'row', gap: 8 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12, paddingVertical: 7 },
-  chipOn: { backgroundColor: '#153551', borderColor: '#153551' },
-  chipText: { fontFamily: fonts.semiBold, fontSize: 13, color: c.ink },
-  chipTextOn: { color: '#FFFFFF' },
-  send: { backgroundColor: '#153551', borderRadius: 999, alignItems: 'center', paddingVertical: 12 },
-  sendText: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 14 },
-  error: { color: '#BE123C', fontFamily: fonts.regular, fontSize: 13 },
-  request: { gap: 4 },
-  requestTitle: { fontFamily: fonts.bold, fontSize: 14, color: c.ink },
+  categoryLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
+  categoryValue: { fontFamily: fonts.semiBold, fontSize: 15, color: c.ink },
+  categoryParent: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
+  fieldLabel: { fontFamily: fonts.semiBold, fontSize: 13, color: c.ink },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  error: { color: c.danger, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  requests: { gap: 4 },
+  empty: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted, paddingVertical: 6 },
+  request: { gap: 4, paddingVertical: 12 },
+  requestLine: { borderBottomWidth: 0.5, borderBottomColor: c.line },
+  requestHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  requestTitle: { flex: 1, fontFamily: fonts.semiBold, fontSize: 14, color: c.ink },
   requestMeta: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   requestBody: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: c.body },
 }));

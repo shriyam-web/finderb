@@ -87,7 +87,7 @@ export const FOOTER_NAV_COLUMNS = [
       { label: 'Business Login', href: '/business/login' },
       { label: 'Merchant Dashboard', href: '/business/dashboard' },
       { label: 'Advertise on FinderB', href: '/advertisements' },
-      { label: 'Premium & Pricing', href: '/pricing' },
+      { label: 'Pricing', href: '/pricing' },
       { label: 'Get Verified', href: '/pricing' },
       { label: 'Partner Support', href: '/contact' },
     ],

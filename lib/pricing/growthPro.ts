@@ -46,11 +46,11 @@ export const GROWTH_PRO_ANNUAL_DISCOUNT_PERCENT = Number(
 export const GROWTH_PRO_FEATURES = [
   'Premium business listing with rich profile',
   'Verified partner badge on your profile',
-  'Priority placement in local search',
+  'High placement in local search',
   'Lead center with customer contact details',
   'Advanced analytics & performance insights',
   'Unlimited photo gallery',
-  'SMS & email lead notifications',
+  'Lead Alert',
   'Direct customer chat',
   '24/7 priority merchant support',
 ] as const;
@@ -67,11 +67,11 @@ export const FREE_LISTING_INCLUDED = [
 /** Shown on the free plan as unavailable (strikethrough / locked). */
 export const FREE_LISTING_LOCKED = [
   'Verified partner badge',
-  'Priority placement in local search',
+  'Search placement boost',
   'Lead center with contact details',
   'Advanced analytics & insights',
   'Unlimited photo gallery',
-  'SMS & email lead notifications',
+  'Lead Alert',
   'Direct customer chat',
   '24/7 priority merchant support',
 ] as const;
@@ -81,19 +81,159 @@ export type CompareRow = {
   free: boolean | string;
   monthly: boolean | string;
   annual: boolean | string;
+  growth?: boolean | string;
+  pro?: boolean | string;
+  priority_plus?: boolean | string;
 };
 
+export const SEARCH_PLACEMENT_BY_PLAN = {
+  growth: 'High',
+  pro: 'Higher',
+  priority_plus: 'Highest',
+} as const;
+
+export const PAID_PLAN_SHARED_FEATURES = [
+  'Verified partner badge on your profile',
+  'Lead center with customer contact details',
+  'Unlimited photo gallery',
+  'Lead Alert',
+  'Direct customer chat',
+] as const;
+
+export type PlanFeatureTier = 'best' | 'mid' | 'base';
+
+export type PlanWhatYouGetItem = {
+  text: string;
+  emphasis: boolean;
+  tier: PlanFeatureTier;
+};
+
+export type PlanWhatYouGet = {
+  items: PlanWhatYouGetItem[];
+};
+
+/**
+ * Tick color follows how complete the feature is on that plan:
+ * best = top available, mid = better than Growth but not top, base = entry paid level.
+ * Shared paid features are fully included on every plan, so they stay best.
+ */
+export function planWhatYouGet(planId: keyof typeof SEARCH_PLACEMENT_BY_PLAN): PlanWhatYouGet {
+  const isPlus = planId === 'priority_plus';
+  const isPro = planId === 'pro';
+
+  return {
+    items: [
+      {
+        text: `${SEARCH_PLACEMENT_BY_PLAN[planId]} placement in local search`,
+        emphasis: planId !== 'growth',
+        tier: isPlus ? 'best' : isPro ? 'mid' : 'base',
+      },
+      {
+        text: planId === 'growth' ? 'Basic analytics' : 'Advanced analytics',
+        emphasis: isPro,
+        tier: planId === 'growth' ? 'base' : 'best',
+      },
+      {
+        text: planId === 'growth' ? '48h support' : 'Priority support',
+        emphasis: isPro,
+        tier: planId === 'growth' ? 'base' : 'best',
+      },
+      {
+        text: isPlus ? 'Premium Business Listing' : 'Business listing with rich profile',
+        emphasis: isPlus,
+        tier: isPlus ? 'best' : isPro ? 'mid' : 'base',
+      },
+      ...PAID_PLAN_SHARED_FEATURES.map((text) => ({
+        text,
+        emphasis: false,
+        tier: 'best' as const,
+      })),
+    ],
+  };
+}
+
+export function planFeatures(planId: keyof typeof SEARCH_PLACEMENT_BY_PLAN): string[] {
+  return [
+    planId === 'priority_plus' ? 'Premium Business Listing' : 'Business listing with rich profile',
+    'Verified partner badge on your profile',
+    `${SEARCH_PLACEMENT_BY_PLAN[planId]} placement in local search`,
+    'Lead center with customer contact details',
+    planId === 'growth' ? 'Basic Analytics' : 'Advanced analytics & performance insights',
+    'Unlimited photo gallery',
+    'Lead Alert',
+    'Direct customer chat',
+    planId === 'growth' ? '48h support' : 'Priority support',
+  ];
+}
+
+export function pricingFeatureLabel(
+  planId: keyof typeof SEARCH_PLACEMENT_BY_PLAN,
+  feature: string,
+): string {
+  if (/premium business listing|business listing/i.test(feature)) {
+    return planId === 'priority_plus' ? 'Premium Business Listing' : 'Business listing with rich profile';
+  }
+  if (/placement in local search|search placement|priority placement/i.test(feature)) {
+    return `${SEARCH_PLACEMENT_BY_PLAN[planId]} placement in local search`;
+  }
+  if (/analytics/i.test(feature)) {
+    return planId === 'growth' ? 'Basic Analytics' : 'Advanced analytics & performance insights';
+  }
+  if (/sms\s*&\s*email lead|lead alert/i.test(feature)) return 'Lead Alert';
+  if (/support/i.test(feature)) return planId === 'growth' ? '48h support' : 'Priority support';
+  return feature;
+}
+
+export function comparePlanValue(
+  row: CompareRow,
+  planId: keyof typeof SEARCH_PLACEMENT_BY_PLAN,
+): boolean | string {
+  return row[planId] ?? row.annual;
+}
+
 export const PLAN_COMPARE_ROWS: CompareRow[] = [
-  { label: 'Business listing', free: true, monthly: true, annual: true },
+  {
+    label: 'Business listing',
+    free: 'Basic',
+    monthly: 'Listing',
+    annual: 'Listing',
+    growth: 'Listing',
+    pro: 'Listing',
+    priority_plus: 'Premium',
+  },
   { label: 'Photos on listing', free: 'Up to 3', monthly: 'Unlimited', annual: 'Unlimited' },
-  { label: 'Search placement', free: 'Standard', monthly: 'Priority', annual: 'Priority' },
+  {
+    label: 'Search placement',
+    free: 'Standard',
+    monthly: 'High',
+    annual: 'High',
+    growth: 'High',
+    pro: 'Higher',
+    priority_plus: 'Highest',
+  },
   { label: 'Verified partner badge', free: false, monthly: true, annual: true },
   { label: 'Lead center', free: false, monthly: true, annual: true },
   { label: 'Customer contact in leads', free: false, monthly: true, annual: true },
-  { label: 'Analytics dashboard', free: false, monthly: true, annual: true },
-  { label: 'SMS & email lead alerts', free: false, monthly: true, annual: true },
+  {
+    label: 'Analytics',
+    free: false,
+    monthly: 'Basic',
+    annual: 'Basic',
+    growth: 'Basic',
+    pro: 'Advanced',
+    priority_plus: 'Advanced',
+  },
+  { label: 'Lead Alert', free: false, monthly: true, annual: true },
   { label: 'Direct customer chat', free: false, monthly: true, annual: true },
-  { label: 'Priority support', free: false, monthly: true, annual: true },
+  {
+    label: 'Support',
+    free: false,
+    monthly: '48h',
+    annual: '48h',
+    growth: '48h',
+    pro: 'Priority',
+    priority_plus: 'Priority',
+  },
 ];
 
 export const GROWTH_PRO_HIGHLIGHTS = [

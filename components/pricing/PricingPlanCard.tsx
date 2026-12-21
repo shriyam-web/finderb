@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Check, Lock, Minus } from 'lucide-react';
-import { EARLY_BIRD_BADGE_LABEL } from '@/lib/pricing/growthPro';
+import {
+  EARLY_BIRD_BADGE_LABEL,
+  type PlanFeatureTier,
+  type PlanWhatYouGet,
+} from '@/lib/pricing/growthPro';
 
 export type PlanTone = 'free' | 'monthly' | 'annual';
 
@@ -16,6 +20,7 @@ export type PricingPlanCardProps = {
   discountPercent?: number;
   featuresHeading: string;
   includedFeatures: readonly string[];
+  planBenefits?: PlanWhatYouGet;
   lockedFeatures?: readonly string[];
   cta?: ReactNode;
   highlighted?: boolean;
@@ -42,16 +47,35 @@ function LockedFeatureList({ features }: { features: readonly string[] }) {
   );
 }
 
-function FeatureIcon({ tone }: { tone: PlanTone }) {
+function FeatureIcon({ tone, tier }: { tone: PlanTone; tier?: PlanFeatureTier }) {
   const isDark = tone === 'annual';
+  const tierClass = tier ? `pricing-feature-check-${tier}` : '';
 
   return (
     <span
       className={`pricing-feature-check mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-        isDark ? 'pricing-feature-check-annual' : 'pricing-feature-check-light'
+        tier
+          ? tierClass
+          : isDark
+            ? 'pricing-feature-check-annual'
+            : 'pricing-feature-check-light'
       }`}
     >
-      <Check size={9} strokeWidth={3} className={isDark ? 'text-[#f9b864]' : 'text-[#153551]'} />
+      <Check
+        size={9}
+        strokeWidth={3}
+        className={
+          tier === 'best'
+            ? 'text-white'
+            : tier === 'mid'
+              ? 'text-[#15803d]'
+              : tier === 'base'
+                ? 'text-[#c2410c]'
+                : isDark
+                  ? 'text-[#f9b864]'
+                  : 'text-[#153551]'
+        }
+      />
     </span>
   );
 }
@@ -76,6 +100,7 @@ export function PricingPlanCard({
   discountPercent,
   featuresHeading,
   includedFeatures,
+  planBenefits,
   lockedFeatures = [],
   cta,
   highlighted = false,
@@ -91,16 +116,19 @@ export function PricingPlanCard({
     >
       <div className="relative z-[1] flex flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
-          <div
-            className={`pricing-plan-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-              isAnnual
-                ? 'pricing-plan-icon-annual'
-                : isFree
-                  ? 'pricing-plan-icon-free'
-                  : 'pricing-plan-icon-monthly'
-            }`}
-          >
-            {icon}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={`pricing-plan-icon flex shrink-0 items-center justify-center ${
+                isFree
+                  ? 'pricing-plan-icon-free h-11 w-11 rounded-xl'
+                  : 'pricing-plan-icon-plain h-8 w-8'
+              }`}
+            >
+              {icon}
+            </span>
+            <h2 className={`pricing-plan-title ${isAnnual ? 'pricing-plan-title-annual' : ''}`}>
+              {name}
+            </h2>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {highlighted ? <span className="pricing-popular-ribbon">Most popular</span> : badge}
@@ -110,14 +138,9 @@ export function PricingPlanCard({
           </div>
         </div>
 
-        <div className="mt-4">
-          <h2 className={`pricing-plan-title ${isAnnual ? 'pricing-plan-title-annual' : ''}`}>
-            {name}
-          </h2>
-          <p className={`pricing-plan-tagline ${isAnnual ? 'pricing-plan-tagline-annual' : ''}`}>
-            {tagline}
-          </p>
-        </div>
+        <p className={`pricing-plan-tagline mt-2 ${isAnnual ? 'pricing-plan-tagline-annual' : ''}`}>
+          {tagline}
+        </p>
 
         <div className={`pricing-price-panel pricing-price-panel-${tone} mt-5`}>
           <div className="pricing-price-row">
@@ -126,23 +149,39 @@ export function PricingPlanCard({
           {priceNote ? <div className="mt-2">{priceNote}</div> : null}
         </div>
 
-        <div className="mt-6 flex-1">
+        <div className={`pricing-features-block mt-5 flex-1 ${isAnnual ? 'pricing-features-block-annual' : ''}`}>
           <p className={`pricing-features-heading ${isAnnual ? 'pricing-features-heading-annual' : ''}`}>
             {featuresHeading}
           </p>
-          <ul className="mt-3 space-y-2">
-            {includedFeatures.map((feature) => (
-              <li
-                key={feature}
-                className={`pricing-feature-row flex items-start gap-2.5 text-[13px] leading-snug ${
-                  isAnnual ? 'pricing-plan-text-annual' : 'text-[#3d4f5f]'
-                }`}
-              >
-                <FeatureIcon tone={tone} />
-                <span>{feature}</span>
-              </li>
-            ))}
-          </ul>
+          {planBenefits ? (
+            <ul className="pricing-features-list">
+              {planBenefits.items.map((item) => (
+                <li
+                  key={item.text}
+                  className={`pricing-feature-row flex items-start gap-2 text-[13px] leading-snug ${
+                    isAnnual ? 'pricing-plan-text-annual' : 'text-[#3d4f5f]'
+                  } ${item.emphasis ? (isAnnual ? 'pricing-feature-row-strong-annual' : 'pricing-feature-row-strong') : ''}`}
+                >
+                  <FeatureIcon tone={tone} tier={item.tier} />
+                  <span>{item.text}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="pricing-features-list">
+              {includedFeatures.map((feature) => (
+                <li
+                  key={feature}
+                  className={`pricing-feature-row flex items-start gap-2 text-[13px] leading-snug ${
+                    isAnnual ? 'pricing-plan-text-annual' : 'text-[#3d4f5f]'
+                  }`}
+                >
+                  <FeatureIcon tone={tone} />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {lockedFeatures.length > 0 && <LockedFeatureList features={lockedFeatures} />}
         </div>
@@ -170,7 +209,7 @@ export function PricingCtaButton({
     variant === 'gold'
       ? 'pricing-cta-gold register-hero-cta-btn inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-bold text-[#153551] transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60'
       : variant === 'glow'
-        ? 'pricing-cta-glow inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-bold text-[#153551] transition-all hover:brightness-[1.03] disabled:opacity-60'
+        ? 'pricing-cta-glow inline-flex w-full items-center justify-center whitespace-normal rounded-xl px-3 py-3 text-center text-[13px] font-bold leading-snug text-[#153551] transition-all hover:brightness-[1.03] disabled:opacity-60 sm:text-sm'
         : variant === 'navy'
           ? 'pricing-cta-navy inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-bold text-white transition-all hover:brightness-110 disabled:opacity-60'
           : variant === 'outline'
@@ -227,8 +266,8 @@ export function CompareCell({ value, highlight }: { value: boolean | string; hig
   if (value === true) {
     return (
       <span
-        className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${
-          highlight ? 'bg-[#fff4e6] ring-1 ring-[#f9b864]/50' : 'bg-[#f1f5f9] ring-1 ring-[#e2e8f0]'
+        className={`pricing-compare-tick inline-flex h-7 w-7 items-center justify-center rounded-full ${
+          highlight ? 'is-highlight bg-[#fff4e6] ring-1 ring-[#f9b864]/50' : 'bg-[#f1f5f9] ring-1 ring-[#e2e8f0]'
         }`}
       >
         <Check size={13} strokeWidth={2.5} className={highlight ? 'text-[#c1621a]' : 'text-[#153551]'} />
@@ -239,7 +278,7 @@ export function CompareCell({ value, highlight }: { value: boolean | string; hig
     return <Minus size={16} className="text-[#cbd5e1]" strokeWidth={2.5} />;
   }
   return (
-    <span className={`text-sm font-semibold ${highlight ? 'text-[#153551]' : 'text-[#475569]'}`}>
+    <span className={`pricing-compare-value ${highlight ? 'text-[#153551]' : 'text-[#475569]'}`}>
       {value}
     </span>
   );

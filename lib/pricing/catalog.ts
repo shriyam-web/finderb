@@ -1,4 +1,4 @@
-import { formatInr, GROWTH_PRO_FEATURES } from '@/lib/pricing/growthPro';
+import { formatInr, planFeatures } from '@/lib/pricing/growthPro';
 
 export type PaidPlanId = 'growth' | 'pro' | 'priority_plus';
 export type BillingCycle = 'monthly' | 'annual';
@@ -33,7 +33,7 @@ export const DEFAULT_PRICING_PLANS: PricingPlanDefinition[] = [
     enabled: true,
     sortOrder: 1,
     accent: 'blue',
-    features: [...GROWTH_PRO_FEATURES],
+    features: planFeatures('growth'),
     monthly: { offerInr: 999, retailInr: 2000 },
     annual: { offerInr: 7188, retailInr: 24000 },
   },
@@ -46,7 +46,7 @@ export const DEFAULT_PRICING_PLANS: PricingPlanDefinition[] = [
     enabled: true,
     sortOrder: 2,
     accent: 'green',
-    features: [...GROWTH_PRO_FEATURES],
+    features: planFeatures('pro'),
     monthly: { offerInr: 1499, retailInr: 3500 },
     annual: { offerInr: 11988, retailInr: 42000 },
   },
@@ -59,7 +59,7 @@ export const DEFAULT_PRICING_PLANS: PricingPlanDefinition[] = [
     enabled: true,
     sortOrder: 3,
     accent: 'purple',
-    features: [...GROWTH_PRO_FEATURES],
+    features: planFeatures('priority_plus'),
     monthly: { offerInr: 2999, retailInr: 6000 },
     annual: { offerInr: 21588, retailInr: 72000 },
   },

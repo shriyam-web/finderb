@@ -2,12 +2,9 @@
 
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
 import PricingHero from '@/components/pricing/PricingHero';
 import PricingPlansSection from '@/components/pricing/PricingPlansSection';
 import { MerchantAuthMain } from '@/components/business/MerchantAuthShell';
-import { formatInr } from '@/lib/pricing/growthPro';
-import { useSitePricing } from '@/components/SiteConfigProvider';
 
 function merchantPaymentUrl(
   businessId: string,
@@ -18,11 +15,20 @@ function merchantPaymentUrl(
 }
 
 function PricingPageContent() {
-  const live = useSitePricing();
   const searchParams = useSearchParams();
   const businessId = searchParams.get('businessId');
   const isRechargeFlow = Boolean(businessId);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+
+  const openPlans = (tab: 'plans' | 'compare') => {
+    const nextHash = tab === 'compare' ? '#compare-plans' : '#pricing-plans';
+    if (window.location.hash === nextHash) {
+      window.dispatchEvent(new Event('hashchange'));
+    } else {
+      window.location.hash = nextHash;
+    }
+    document.getElementById('pricing-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const handlePayment = (plan: string, billing: 'monthly' | 'annual') => {
     setLoadingPlan(`${plan}:${billing}`);
@@ -69,30 +75,20 @@ function PricingPageContent() {
           <h2 className="pricing-section-title text-2xl font-bold text-white sm:text-4xl">
             Ready to unlock leads?
           </h2>
-          <p className="mx-auto mt-3 max-w-lg text-sm text-white/75 sm:text-base">
-            Start from{' '}
-            <span className="font-bold text-[#f9b864]">{formatInr(live.growthMonthly)}/mo</span>{' '}
-            monthly, or from{' '}
-            <span className="font-bold text-[#f9b864]">{formatInr(live.annualPerMonth)}/mo</span>{' '}
-            when you Choose Annual.
-          </p>
-          <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="pricing-close-actions mt-5">
             <button
               type="button"
-              onClick={() => handlePayment('pro', 'annual')}
-              disabled={loadingPlan !== null}
-              className="register-hero-cta-btn inline-flex items-center gap-2 px-8 py-4 text-sm font-bold text-[#153551] disabled:opacity-60"
+              onClick={() => openPlans('plans')}
+              className="pricing-close-btn pricing-close-btn-primary register-hero-cta-btn"
             >
-              Choose Annual · Pro
-              <ArrowRight size={16} strokeWidth={2.5} />
+              Explore Plans
             </button>
             <button
               type="button"
-              onClick={() => handlePayment('growth', 'monthly')}
-              disabled={loadingPlan !== null}
-              className="inline-flex items-center justify-center rounded-xl border-2 border-white/25 px-8 py-4 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60"
+              onClick={() => openPlans('compare')}
+              className="pricing-close-btn pricing-close-btn-secondary"
             >
-              Choose Monthly · Growth
+              Compare Plans
             </button>
           </div>
         </MerchantAuthMain>

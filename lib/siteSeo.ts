@@ -47,9 +47,9 @@ export const SITELINK_NAV_LINKS = [
     description: 'Local business guides, city insights, and discovery tips from FinderB.',
   },
   {
-    name: 'Premium & Pricing',
+    name: 'Pricing',
     path: '/pricing',
-    description: 'FinderB premium plans, verified badges, and business listing upgrades.',
+    description: 'FinderB Growth, Pro, and Priority Plus plans for local businesses.',
   },
   {
     name: 'Register Business',

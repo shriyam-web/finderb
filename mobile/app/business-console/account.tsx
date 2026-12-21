@@ -502,11 +502,13 @@ function AccountBody({ o }: { o: ConsoleOverview }) {
   const canEditSettings = canEditTeamTab(o.actor?.access, 'settings', isOwner);
   const identityLocked = /^(verified|approved)$/i.test(b.kycStatus || '');
 
+  const focusTarget = Array.isArray(focus) ? focus[0] : focus;
+
   useEffect(() => {
     if (!isOwner) return;
-    if (focus === 'email' || focus === 'mobile') setContact(focus);
-    if (focus === 'displayName') setRequestField('displayName');
-  }, [focus, isOwner]);
+    if (focusTarget === 'email' || focusTarget === 'mobile') setContact(focusTarget);
+    if (focusTarget === 'displayName') setRequestField('displayName');
+  }, [focusTarget, isOwner]);
 
   return (
     <ConsolePage
@@ -607,7 +609,7 @@ function AccountBody({ o }: { o: ConsoleOverview }) {
       {isOwner ? (
         <View
           onLayout={(event) => {
-            if (focus === 'team') scrollTo(event.nativeEvent.layout.y);
+            if (focusTarget === 'team') scrollTo(event.nativeEvent.layout.y);
           }}
         >
           <TeamAccess />
@@ -661,9 +663,15 @@ function AccountBody({ o }: { o: ConsoleOverview }) {
         </Panel>
       </Section>
 
-      <Section title="Verification">
-        <BusinessKybCard o={o} />
-      </Section>
+      <View
+        onLayout={(event) => {
+          if (focusTarget === 'kyc') scrollTo(event.nativeEvent.layout.y);
+        }}
+      >
+        <Section title="Verification">
+          <BusinessKybCard o={o} />
+        </Section>
+      </View>
 
       <Panel flush>
         <Row icon="finger-print-outline" label="Business ID" value={b.registrationNumber || b.id} last />

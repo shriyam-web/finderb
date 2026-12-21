@@ -804,7 +804,7 @@ export function Tag({
     warning: [c.warningSoft, c.warning],
     neutral: [c.sunken, c.body],
     info: [c.primarySoft, c.accent],
-  }[tone];
+  }[tone] ?? [c.sunken, c.body];
   return (
     <View style={[styles.tag, { backgroundColor: palette[0] }, style]}>
       {icon ? <Ionicons name={icon} size={12} color={palette[1]} /> : null}
