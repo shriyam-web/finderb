@@ -202,12 +202,12 @@ export default function BusinessLoginPage() {
                 Welcome back to your{' '}
                 <span className="register-hero-headline-accent">partner dashboard</span>
               </h1>
-              <p className="mt-5 text-base leading-relaxed text-[#3d4f63] sm:text-lg">
+              <p className="mt-5 hidden text-base leading-relaxed text-[#3d4f63] sm:text-lg lg:block">
                 Manage your listing, respond to leads, track reviews, and complete verification —
                 everything your business needs in one place.
               </p>
 
-              <ul className="mt-8 space-y-3.5">
+              <ul className="mt-8 hidden space-y-3.5 lg:block">
                 {[
                   'Update listing, photos, and business hours',
                   'View and reply to customer enquiries',
@@ -224,8 +224,9 @@ export default function BusinessLoginPage() {
             <div className="mx-auto w-full max-w-md lg:col-start-2 lg:row-start-1 lg:mx-0 lg:max-w-none lg:sticky lg:top-28">
               <MerchantAuthFormCard>
                 <MerchantAuthFormHeader
-                  title="Partner sign in"
+                  title="Business sign in"
                   subtitle="Google, Truecaller, WhatsApp, or the email or mobile number from your business registration."
+                  subtitleClassName="hidden lg:block"
                 />
                 <MerchantAuthFormBody>
                   <SocialAuthButtons
@@ -233,7 +234,7 @@ export default function BusinessLoginPage() {
                     redirectPath={requestedPayPath || '/business/dashboard'}
                     onError={setError}
                   />
-                  <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                  <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-normal text-slate-400">
                     <span className="h-px flex-1 bg-slate-200" />
                     or email / mobile
                     <span className="h-px flex-1 bg-slate-200" />

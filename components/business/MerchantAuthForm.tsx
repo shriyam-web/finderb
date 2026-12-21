@@ -27,16 +27,24 @@ export function MerchantAuthFormCard({
 export function MerchantAuthFormHeader({
   title,
   subtitle,
+  subtitleClassName = '',
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
+  subtitleClassName?: string;
 }) {
   return (
     <div className="merchant-auth-form-head mb-6">
       <h2 className="merchant-auth-form-title text-[1.35rem] font-bold leading-snug tracking-tight sm:text-[1.5rem]">
         {title}
       </h2>
-      <p className="merchant-auth-form-subtitle mt-2 text-[15px] leading-relaxed">{subtitle}</p>
+      {subtitle ? (
+        <p
+          className={`merchant-auth-form-subtitle mt-2 text-[15px] leading-relaxed ${subtitleClassName}`.trim()}
+        >
+          {subtitle}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -125,12 +133,14 @@ export function MerchantAuthPhoneField({
   onChange,
   onSubmit,
   error,
+  placeholder = 'Enter your mobile number',
 }: {
   id?: string;
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
   error?: string;
+  placeholder?: string;
 }) {
   const digits = extractIndianMobileDigits(value);
   const isComplete = isValidIndianMobileDigits(digits);
@@ -152,6 +162,7 @@ export function MerchantAuthPhoneField({
           onChange={onChange}
           variant="merchant"
           error={error}
+          placeholder={placeholder}
         />
       </div>
 

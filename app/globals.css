@@ -600,6 +600,65 @@ html:has(.pricing-font-root) body :is(h1, h2, h3, h4, h5, h6, p, span, a, button
     0 32px 80px -32px rgba(15, 39, 59, 0.28);
 }
 
+/* register-list-card-v2: shiny silver panel around List your business → Sign in */
+.register-list-business-card {
+  width: 100% !important;
+  border: 0 !important;
+  border-radius: 1.25rem !important;
+  background-image: linear-gradient(
+    125deg,
+    #f8f9fb 0%,
+    #e4e7ec 16%,
+    #f7f8fa 32%,
+    #b9c0cc 50%,
+    #f3f5f7 66%,
+    #d2d7e0 82%,
+    #f9fafb 100%
+  ) !important;
+  background-size: 220% 220% !important;
+  animation: register-silver-shine 6.5s ease-in-out infinite !important;
+  box-shadow: none !important;
+  padding: 1.25rem 1.15rem 1.35rem !important;
+}
+
+@keyframes register-silver-shine {
+  0%,
+  100% {
+    background-position: 0% 40%;
+  }
+  50% {
+    background-position: 100% 60%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-list-business-card {
+    animation: none !important;
+    background-position: 50% 50% !important;
+  }
+}
+
+@media (min-width: 640px) {
+  .register-list-business-card {
+    padding: 1.5rem 1.4rem 1.6rem !important;
+  }
+}
+
+html[data-site-theme="dark"] .register-list-business-card {
+  background:
+    linear-gradient(
+      125deg,
+      #3a3d44 0%,
+      #2a2d33 18%,
+      #4a4e57 34%,
+      #23262c 52%,
+      #3f434b 68%,
+      #1f2228 84%,
+      #454950 100%
+    ) !important;
+  background-size: 220% 220% !important;
+}
+
 /* Register landing hero — conversion-focused */
 .register-hero-bg {
   background:

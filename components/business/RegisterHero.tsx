@@ -1,10 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { BadgeCheck, MessageSquare, Zap } from 'lucide-react';
 import { MerchantAuthMain } from '@/components/business/MerchantAuthShell';
+import Link from 'next/link';
 import {
-  MerchantAuthFormAltLink,
   MerchantAuthFormBody,
   MerchantAuthFormCard,
   MerchantAuthFormHeader,
@@ -60,48 +59,45 @@ export default function RegisterHero({
               List your business free on FinderB. Get discovered, collect leads, earn reviews, and
               upgrade when you&apos;re ready to scale.
             </p>
-
-            <ul className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-2.5">
-              {[
-                { icon: Zap, text: 'Growth, Pro, and Priority Plus plans' },
-                { icon: MessageSquare, text: 'Direct enquiries' },
-                { icon: BadgeCheck, text: 'Verified growth tools' },
-              ].map(({ icon: Icon, text }) => (
-                <li
-                  key={text}
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#d8e2ec] bg-white px-3 py-2 text-sm font-semibold text-[#1e3348] shadow-sm"
-                >
-                  <Icon size={15} className="shrink-0 text-[#215481]" strokeWidth={2.25} />
-                  {text}
-                </li>
-              ))}
-            </ul>
           </div>
 
           {/* Form — second on mobile, right column on desktop */}
           <div className="mx-auto w-full max-w-md lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mx-0 lg:max-w-none lg:self-start">
-            <MerchantAuthFormCard>
-              <MerchantAuthFormHeader
-                title="List your business"
-                subtitle="Enter your mobile number to set up your partner account. No payment required."
-              />
-              <MerchantAuthFormBody>
-                <MerchantAuthPhoneField
-                  value={mobile}
-                  onChange={onMobileChange}
-                  onSubmit={onStart}
-                  error={mobileError}
+            <div
+              className="register-list-business-card w-full rounded-[1.25rem] px-5 py-5 shadow-none sm:px-6 sm:py-6"
+              style={{
+                backgroundImage:
+                  'linear-gradient(125deg, #f8f9fb 0%, #e4e7ec 16%, #f7f8fa 32%, #b9c0cc 50%, #f3f5f7 66%, #d2d7e0 82%, #f9fafb 100%)',
+                backgroundSize: '220% 220%',
+                boxShadow: 'none',
+                border: 0,
+              }}
+            >
+              <MerchantAuthFormCard>
+                <MerchantAuthFormHeader
+                  title="List your business"
+                  subtitle="Enter your mobile number to set up your partner account."
                 />
+                <MerchantAuthFormBody>
+                  <MerchantAuthPhoneField
+                    value={mobile}
+                    onChange={onMobileChange}
+                    onSubmit={onStart}
+                    error={mobileError}
+                    placeholder="Enter your mobile number"
+                  />
 
-                <MerchantAuthFormLegal />
+                  <MerchantAuthFormLegal />
 
-                <MerchantAuthFormAltLink
-                  prompt="Already have a partner account?"
-                  href="/business/login"
-                  linkText="Sign in"
-                />
-              </MerchantAuthFormBody>
-            </MerchantAuthFormCard>
+                  <Link
+                    href="/business/login"
+                    className="mt-5 inline-flex w-full items-center justify-center rounded-xl border border-[#c5ced8] bg-transparent px-4 py-2.5 text-center text-[13px] font-semibold text-[#3d4f63] transition-colors hover:border-[#94a3b8] hover:bg-white/50 hover:text-[#153551] sm:text-[14px]"
+                  >
+                    Already have a business account? Sign in
+                  </Link>
+                </MerchantAuthFormBody>
+              </MerchantAuthFormCard>
+            </div>
           </div>
 
           {/* Stats + trust — third on mobile, below intro on desktop */}
