@@ -15,6 +15,7 @@ import { escapeIlikePattern } from '@/lib/searchMatch';
 import { recordMerchantNotification } from '@/lib/merchantAlert.server';
 import { queueBusinessPush } from '@/lib/userNotifications.server';
 import { pickPublicBusinessEmail } from '@/lib/placeholderEmail';
+import { displayAccountEmail, isSyntheticLoginEmail } from '@/lib/syntheticLoginEmail';
 import { sendLeadUnlockEmail, sendNewLeadEmail } from '@/lib/email/sendNewLeadEmail';
 import { getMerchantSubscriptionStatus } from '@/lib/subscription/merchantSubscription';
 
@@ -52,7 +53,7 @@ export async function recordDirectLeadForActor(params: {
     }
 
     const actorName = params.actor.name.trim() || 'FinderB user';
-    const actorEmail = params.actor.email?.trim() || null;
+    const actorEmail = displayAccountEmail(params.actor.email) || null;
     const actorPhone = params.actor.phone?.trim() || null;
     const message = params.message?.trim() || DIRECT_LEAD_MESSAGES[params.channel];
 
@@ -139,6 +140,9 @@ export async function submitBroadcastEnquiryForUser(data: {
 
     if (!name?.trim() || !email?.trim() || !phone?.trim() || !lookingFor?.trim()) {
       return { success: false, error: 'Please fill in all fields.' };
+    }
+    if (isSyntheticLoginEmail(email)) {
+      return { success: false, error: 'Please enter a valid email address.' };
     }
 
     const areaTrimmed = area?.trim() ?? '';

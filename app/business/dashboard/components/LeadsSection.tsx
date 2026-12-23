@@ -21,6 +21,7 @@ import {
   type BusinessLead,
 } from '@/app/actions/leads';
 import { isLeadUnread } from '@/lib/leadRead';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 import LeadSourceBadge from '@/components/leads/LeadSourceBadge';
 import {
   LEAD_PIPELINE_STATUSES,
@@ -243,7 +244,7 @@ export default function LeadsSection({
 
   const renderContactActions = (lead: BusinessLead) => {
     const phone = lead.phone?.trim();
-    const email = lead.email?.trim();
+    const email = displayAccountEmail(lead.email);
     const btnBase =
       'inline-flex items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors';
 

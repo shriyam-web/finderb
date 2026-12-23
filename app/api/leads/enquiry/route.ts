@@ -3,6 +3,7 @@ import { mobileGetUserFromToken } from '@/lib/auth/mobileAuth.server';
 import { getBearerToken } from '@/lib/auth/mobileToken';
 import { enforceRateLimit } from '@/lib/security/enforceRateLimit.server';
 import { submitBroadcastEnquiryForUser } from '@/lib/submitLeadsCore';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
       category: String(body.category || ''),
       area: String(body.area || ''),
       name: String(body.name || user.fullName || ''),
-      email: String(body.email || user.email || ''),
+      email: String(body.email || displayAccountEmail(user.email) || ''),
       phone: String(body.phone || user.phone || ''),
       lookingFor: String(body.lookingFor || ''),
     });

@@ -24,6 +24,7 @@ import {
 import { enforceRateLimit } from '@/lib/security/enforceRateLimit.server';
 import { deleteUserAccountById } from '@/lib/accountDeletion.server';
 import { findBusinessForIdentity, withBusinessProfile } from '@/lib/auth/merchantPortal.server';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 
 const USER_PUBLIC_FIELDS =
   'id, fullName, email, favorites, searchHistory, createdAt, updatedAt, avatarUrl, phone, authProvider';
@@ -261,15 +262,25 @@ export async function getSession() {
   const user = result.user as { email?: string | null; phone?: string | null };
   const business = await findBusinessForIdentity({ email: user.email, phone: user.phone });
   if (!business) {
-    return { success: true, user: { ...result.user, isBusinessAccount: false, businessId: null } };
+    return {
+      success: true,
+      user: {
+        ...result.user,
+        email: displayAccountEmail(user.email),
+        isBusinessAccount: false,
+        businessId: null,
+      },
+    };
   }
   void import('@/lib/businessUserLinks.server').then(({ rememberBusinessUserLink }) =>
     rememberBusinessUserLink(userId, business.id, 'identity')
   );
+  const linked = withBusinessProfile(result.user, business);
   return {
     success: true,
     user: {
-      ...withBusinessProfile(result.user, business),
+      ...linked,
+      email: displayAccountEmail(linked.email),
       isBusinessAccount: true,
       businessId: business.id,
       businessName: business.businessName,

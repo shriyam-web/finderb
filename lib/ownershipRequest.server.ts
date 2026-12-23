@@ -8,6 +8,7 @@ import { sendOwnershipEmail } from '@/lib/email/sendOwnershipEmail';
 import { recordMerchantNotification } from '@/lib/merchantAlert.server';
 import { recordDirectUserNotification, queueBusinessPush } from '@/lib/userNotifications.server';
 import { getSessionUserId } from '@/lib/security/session';
+import { displayAccountEmail, isSyntheticLoginEmail } from '@/lib/syntheticLoginEmail';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const OWNER_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -40,7 +41,9 @@ export async function submitOwnershipRequest(input: OwnershipRequestInput, signe
   const phone = extractIndianMobileDigits(input.phone);
   if (!businessId) return { success: false as const, error: 'Missing business.' };
   if (name.length < 2) return { success: false as const, error: 'Enter your name.' };
-  if (!EMAIL_RE.test(email)) return { success: false as const, error: 'Enter a valid email.' };
+  if (!EMAIL_RE.test(email) || isSyntheticLoginEmail(email)) {
+    return { success: false as const, error: 'Enter a valid email.' };
+  }
   if (!isValidIndianMobileDigits(phone)) return { success: false as const, error: 'Enter a valid mobile number.' };
 
   const { data: business } = await supabase
@@ -103,7 +106,7 @@ export async function hasPendingOwnershipRequest(
 ) {
   const id = businessId.trim();
   const userId = String(identity.userId || '').trim();
-  const email = String(identity.email || '').trim().toLowerCase();
+  const email = displayAccountEmail(identity.email).toLowerCase();
   if (!id || (!userId && !email)) return false;
 
   if (userId) {

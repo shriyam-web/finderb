@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import LegalPageLayout, { LegalSection } from '@/components/legal/LegalPageLayout';
 import DeleteAccountPanel from '@/components/account/DeleteAccountPanel';
 import { getSession } from '@/app/actions/user';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 import { LEGAL_COMPANY } from '@/lib/legalContent';
 import { getSiteConfig } from '@/lib/siteConfig';
 
@@ -35,7 +36,10 @@ export default async function AccountDeletionPage() {
       </LegalSection>
 
       <LegalSection title="How to delete">
-        <DeleteAccountPanel signedIn={Boolean(user)} email={user?.email} />
+        <DeleteAccountPanel
+          signedIn={Boolean(user)}
+          email={displayAccountEmail(user?.email) || user?.phone || user?.fullName || null}
+        />
       </LegalSection>
 
       <LegalSection title="In the FinderB app">

@@ -21,6 +21,7 @@ import { useStackBottomPadding } from '../hooks/useAppSafeArea';
 import { createThemedStyles } from '../hooks/useThemedStyles';
 import { deleteMobileAccount } from '../lib/notificationsApi';
 import { SITE_URL } from '../lib/supabase';
+import { displayAccountEmail } from '../lib/syntheticEmail';
 
 export default function DeleteAccountScreen() {
   const { colors } = useTheme();
@@ -82,7 +83,11 @@ export default function DeleteAccountScreen() {
   return (
     <View style={styles.root}>
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScreenHeader title="Delete account" subtitle={user.email} variant="page" />
+        <ScreenHeader
+          title="Delete account"
+          subtitle={displayAccountEmail(user.email) || user.phone || user.fullName}
+          variant="page"
+        />
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomPad }}
           keyboardShouldPersistTaps="handled"

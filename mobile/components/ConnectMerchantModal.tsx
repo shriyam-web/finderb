@@ -18,6 +18,7 @@ import type { Merchant } from '../lib/merchants';
 import { submitBroadcastEnquiry } from '../lib/leadsApi';
 import { useTheme } from '../context/ThemeContext';
 import { createThemedStyles } from '../hooks/useThemedStyles';
+import { displayAccountEmail } from '../lib/syntheticEmail';
 
 type Step = 'options' | 'form' | 'done';
 
@@ -52,6 +53,7 @@ export function ConnectMerchantModal({
   onCall,
   onWhatsApp,
 }: Props) {
+  const realEmail = displayAccountEmail(userEmail);
   const { colors } = useTheme();
   const styles = useStyles();
   const router = useRouter();
@@ -60,7 +62,7 @@ export function ConnectMerchantModal({
   const [error, setError] = useState('');
   const [merchantCount, setMerchantCount] = useState(0);
   const [name, setName] = useState(userName);
-  const [email, setEmail] = useState(userEmail);
+  const [email, setEmail] = useState(realEmail);
   const [phone, setPhone] = useState(userPhone);
   const [lookingFor, setLookingFor] = useState('');
 
@@ -80,11 +82,11 @@ export function ConnectMerchantModal({
       setError('');
       setLoading(false);
       setName(userName);
-      setEmail(userEmail);
+      setEmail(realEmail);
       setPhone(userPhone);
       setLookingFor('');
     }
-  }, [visible, userName, userEmail, userPhone]);
+  }, [visible, userName, realEmail, userPhone]);
 
   useEffect(() => {
     if (!visible) return;

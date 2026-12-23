@@ -12,6 +12,7 @@ import { formatMerchantName } from '@/lib/formatMerchantName';
 import { businessHasPublicPhoto } from '@/lib/businessMapping';
 import { assertBusinessTab } from '@/lib/businessTeam/teamActor.server';
 import { enforceRateLimit } from '@/lib/security/enforceRateLimit.server';
+import { isSyntheticLoginEmail } from '@/lib/syntheticLoginEmail';
 import { revalidateHomePage } from '@/lib/homePageData';
 
 export async function createJob(data: {
@@ -296,6 +297,10 @@ export async function submitJobApplication(data: {
 
     if (!jobTitle) {
       jobTitle = job.title?.trim() || 'Job posting';
+    }
+
+    if (isSyntheticLoginEmail(data.email)) {
+      return { success: false, error: 'Please enter a valid email address.' };
     }
 
     const userId = data.userId ?? (await getSessionUserId());

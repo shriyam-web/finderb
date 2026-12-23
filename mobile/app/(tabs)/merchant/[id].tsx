@@ -65,6 +65,7 @@ import { goBackOrHome } from '../../../lib/navigation';
 import { formatYearsInBusinessShort } from '../../../lib/establishmentYear';
 import { SITE_URL } from '../../../lib/supabase';
 import { getRatingDisplay, UNRATED_LABEL } from '../../../lib/ratingDisplay';
+import { displayAccountEmail } from '../../../lib/syntheticEmail';
 import { RatingBadge } from '../../../components/RatingBadge';
 import { useTabScrollPadding } from '../../../hooks/useAppSafeArea';
 import { createThemedStyles } from '../../../hooks/useThemedStyles';
@@ -526,9 +527,10 @@ export default function MerchantProfileScreen() {
         !!user?.businessSlug &&
         !!merchant?.slug &&
         user.businessSlug === merchant.slug) ||
-      (!!user?.email &&
-        !!merchant?.email &&
-        user.email.toLowerCase() === merchant.email.toLowerCase()));
+      (!!displayAccountEmail(user?.email) &&
+        !!displayAccountEmail(merchant?.email) &&
+        displayAccountEmail(user?.email).toLowerCase() ===
+          displayAccountEmail(merchant?.email).toLowerCase()));
   const isOwnBusiness = ownsListing && !asVisitor;
 
   const openBusinessEdit = () => {
@@ -1771,7 +1773,7 @@ export default function MerchantProfileScreen() {
                 businessId={merchant.id}
                 businessName={merchant.name}
                 defaultName={user?.fullName}
-                defaultEmail={user?.email}
+                defaultEmail={displayAccountEmail(user?.email)}
                 defaultPhone={user?.phone || ''}
               />
             </View>
@@ -1848,7 +1850,7 @@ export default function MerchantProfileScreen() {
         onClose={() => setConnectOpen(false)}
         contactRevealed={contactRevealed}
         userName={user?.fullName || ''}
-        userEmail={user?.email || ''}
+        userEmail={displayAccountEmail(user?.email)}
         onCall={() => handleContactAction('call')}
         onWhatsApp={() => handleContactAction('whatsapp')}
       />

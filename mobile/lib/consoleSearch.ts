@@ -4,6 +4,7 @@ import { LISTING_SECTIONS, listingDetailRows } from '../components/console/listi
 import type { ConsoleOverview, MissingField } from './merchantConsoleApi';
 import { categoryTagLine } from './categoryTags';
 import { TEAM_TABS } from './teamAccess';
+import { displayAccountEmail } from './syntheticEmail';
 
 export type ConsoleSearchHit = {
   id: string;
@@ -321,7 +322,7 @@ export function consoleSearchLive(overview: ConsoleOverview): ConsoleSearchHit[]
     id: `lead-${lead.id}`,
     title: lead.name || 'Lead',
     subtitle: [lead.phone, categoryTagLine(lead.category), lead.message].filter(Boolean).join(' · ') || 'Open leads',
-    keywords: `lead enquiry customer ${lead.name} ${lead.phone || ''} ${lead.email || ''} ${lead.message || ''} ${lead.status}`,
+    keywords: `lead enquiry customer ${lead.name} ${lead.phone || ''} ${displayAccountEmail(lead.email)} ${lead.message || ''} ${lead.status}`,
     icon: 'person-outline' as const,
     href: '/business-console/leads' as Href,
     group: 'Leads',

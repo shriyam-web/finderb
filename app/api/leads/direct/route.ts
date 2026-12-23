@@ -4,6 +4,7 @@ import { getBearerToken } from '@/lib/auth/mobileToken';
 import { isContactIntent } from '@/lib/directLead';
 import { enforceRateLimit } from '@/lib/security/enforceRateLimit.server';
 import { recordDirectLeadForActor } from '@/lib/submitLeadsCore';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
       channel: body.channel,
       actor: {
         name: user.fullName || 'FinderB user',
-        email: user.email || null,
+        email: displayAccountEmail(user.email) || null,
         phone: user.phone || null,
       },
     });

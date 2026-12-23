@@ -26,6 +26,7 @@ import { findCategoryForBreadcrumb, type CategoryBreadcrumb } from '@/app/action
 import { getBusiness, getBusinessesByCategory, getBusinessSession } from '@/app/actions/business';
 import { getBusinessReviewEligibility, submitBusinessReview } from '@/app/actions/reviews';
 import { getSession, toggleFavorite } from '@/app/actions/user';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 import { recordDirectLead } from '@/app/actions/leads';
 import ConnectMerchantModal from '@/components/ConnectMerchantModal';
 import OpenInAppPrefer from '@/components/business/OpenInAppPrefer';
@@ -271,7 +272,7 @@ export default function BusinessProfilePage({
         setSessionUser({
           id: sessionResult.user.id,
           fullName: sessionResult.user.fullName,
-          email: sessionResult.user.email,
+          email: displayAccountEmail(sessionResult.user.email),
           favorites: toFavoriteIds(sessionResult.user.favorites),
           businessId: sessionResult.user.businessId || null,
         });
@@ -309,7 +310,7 @@ export default function BusinessProfilePage({
         setSessionUser({
           id: sessionResult.user.id,
           fullName: sessionResult.user.fullName,
-          email: sessionResult.user.email,
+          email: displayAccountEmail(sessionResult.user.email),
           favorites: toFavoriteIds(sessionResult.user.favorites),
           businessId: sessionResult.user.businessId || null,
         });
@@ -1298,7 +1299,7 @@ export default function BusinessProfilePage({
         contactRevealed={contactRevealed}
         profileRedirectPath={profileRedirectPath}
         userName={sessionUser?.fullName || sessionBusiness?.name || ''}
-        userEmail={sessionUser?.email || sessionBusiness?.email || ''}
+        userEmail={displayAccountEmail(sessionUser?.email) || displayAccountEmail(sessionBusiness?.email) || ''}
         userPhone={sessionBusiness?.phone || ''}
         onContactAction={handleContactAction}
         initialStep={connectModalInitialStep}

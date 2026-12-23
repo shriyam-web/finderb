@@ -38,6 +38,7 @@ import {
 } from '../../../lib/jobApplications';
 import { SITE_URL } from '../../../lib/supabase';
 import { JOB_LISTING_DISCLAIMER } from '../../../lib/jobDisclaimer';
+import { displayAccountEmail } from '../../../lib/syntheticEmail';
 
 function param(value: string | string[] | undefined): string {
   return typeof value === 'string'
@@ -110,7 +111,7 @@ export default function JobDetailScreen() {
       return;
     }
     setFullName(user?.fullName || '');
-    setEmail(user?.email || '');
+    setEmail(displayAccountEmail(user?.email));
     setPhone('');
     setMessage('');
     setFormError('');

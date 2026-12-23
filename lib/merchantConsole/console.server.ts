@@ -9,6 +9,7 @@ import {
   updateBusinessProfile,
 } from '@/app/actions/business';
 import { getBusinessLeads, markLeadRead, updateLeadNote, updateLeadStatus } from '@/app/actions/leads';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 import { isOpenLead } from '@/lib/leadBadges';
 import { leadNeedsContact, averageLeadResponseLabel, averageLeadResponseMs } from '@/lib/leadRead';
 import { loadBadgeReports } from '@/lib/businessBadgeState';
@@ -249,8 +250,12 @@ async function loadCompetitorAverage(businessId: string, category: string) {
 }
 
 function maskLeads<T extends { email: string | null; phone: string | null }>(leads: T[], unlocked: boolean) {
-  if (unlocked) return leads.map((lead) => ({ ...lead, locked: false }));
-  return leads.map((lead) => ({
+  const visible = leads.map((lead) => ({
+    ...lead,
+    email: displayAccountEmail(lead.email) || null,
+  }));
+  if (unlocked) return visible.map((lead) => ({ ...lead, locked: false }));
+  return visible.map((lead) => ({
     ...lead,
     email: lead.email ? LEAD_CONTACT_LOCKED : null,
     phone: lead.phone ? LEAD_CONTACT_LOCKED : null,

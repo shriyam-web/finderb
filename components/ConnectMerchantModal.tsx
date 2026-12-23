@@ -6,6 +6,7 @@ import { submitBroadcastEnquiry } from '@/app/actions/leads';
 import type { ContactIntent } from '@/lib/directLead';
 import { buildLoginHref, buildSignupHref } from '@/lib/authRedirect';
 import { categoryDisplayTags, categoryLeaf, primaryCategoryLabel } from '@/lib/alsoServes';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 
 export type ConnectMerchantBusiness = {
   id: string;
@@ -46,6 +47,7 @@ export default function ConnectMerchantModal({
   onContactAction,
   initialStep = 'options',
 }: ConnectMerchantModalProps) {
+  const realEmail = displayAccountEmail(userEmail);
   const [step, setStep] = useState<ModalStep>(initialStep);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -226,7 +228,7 @@ export default function ConnectMerchantModal({
                 </span>
               </p>
 
-              <form key={`${userName}-${userEmail}-${userPhone}`} onSubmit={handleSubmit} className="space-y-3">
+              <form key={`${userName}-${realEmail}-${userPhone}`} onSubmit={handleSubmit} className="space-y-3">
                 {error && (
                   <p className="text-sm text-red-700 border border-red-200 bg-red-50 px-3 py-2">
                     {error}
@@ -257,9 +259,9 @@ export default function ConnectMerchantModal({
                     name="email"
                     type="email"
                     required
-                    defaultValue={userEmail}
+                    defaultValue={realEmail}
                     autoComplete="email"
-                    readOnly={Boolean(userEmail)}
+                    readOnly={Boolean(realEmail)}
                     className="w-full border border-gray-300 px-3 py-2 text-sm text-gray-900 rounded-sm focus:outline-none focus:border-gray-500 read-only:bg-gray-50"
                   />
                 </div>

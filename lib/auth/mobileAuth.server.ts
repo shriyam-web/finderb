@@ -36,7 +36,7 @@ import {
   assertEmailVerificationProof,
   USER_EMAIL_PURPOSE,
 } from '@/lib/auth/emailOtp.server';
-import { isSyntheticLoginEmail } from '@/lib/syntheticLoginEmail';
+import { displayAccountEmail, isSyntheticLoginEmail } from '@/lib/syntheticLoginEmail';
 import type { TeamAccessMap } from '@/lib/businessTeam/teamAccess';
 
 export const MOBILE_USER_FIELDS =
@@ -134,7 +134,8 @@ async function loadPublicUser(userId: string): Promise<MobileAuthUser | null> {
     .eq('id', userId)
     .maybeSingle();
   if (!data) return null;
-  return enrichWithBusinessLink(data as MobileAuthUser);
+  const user = await enrichWithBusinessLink(data as MobileAuthUser);
+  return { ...user, email: displayAccountEmail(user.email) };
 }
 
 async function enrichWithBusinessLink(user: MobileAuthUser): Promise<MobileAuthUser> {
@@ -312,7 +313,8 @@ async function ensureUserFromMerchantEmail(
     return null;
   }
 
-  return enrichWithBusinessLink(created as MobileAuthUser);
+  const user = await enrichWithBusinessLink(created as MobileAuthUser);
+  return { ...user, email: displayAccountEmail(user.email) };
 }
 
 async function ensureUserFromMerchantPhone(

@@ -14,6 +14,7 @@ import { getSessionBusinessId, getSessionUserId } from '@/lib/security/session';
 import { assertBusinessTab } from '@/lib/businessTeam/teamActor.server';
 import { enforceRateLimit } from '@/lib/security/enforceRateLimit.server';
 import { getUser } from '@/app/actions/user';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 import {
   recordDirectLeadForActor,
   submitBroadcastEnquiryForUser,
@@ -143,7 +144,13 @@ export async function getBusinessLeads(businessId: string) {
       });
     }
 
-    return { success: true as const, leads };
+    return {
+      success: true as const,
+      leads: leads.map((lead) => ({
+        ...lead,
+        email: displayAccountEmail(lead.email) || null,
+      })),
+    };
   } catch (error: unknown) {
     const msg = toPublicError(error, 'Failed to fetch leads');
     console.error('Get Business Leads Error:', error);
@@ -308,7 +315,8 @@ export async function recordDirectLead(params: {
 
     const account = userResult?.user as { fullName?: string | null; email?: string | null; phone?: string | null } | undefined;
     const actorName = account?.fullName || loggedInBusiness?.name || 'FinderB user';
-    const actorEmail = account?.email || loggedInBusiness?.email || null;
+    const actorEmail =
+      displayAccountEmail(account?.email) || displayAccountEmail(loggedInBusiness?.email) || null;
     const actorPhone = account?.phone || loggedInBusiness?.phone || null;
 
     return recordDirectLeadForActor({

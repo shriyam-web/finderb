@@ -6,3 +6,9 @@ export function isSyntheticLoginEmail(email: string | null | undefined): boolean
     value.endsWith('@whatsapp.finderb.local')
   );
 }
+
+/** Real inbox only. Empty when the stored address is a phone-login placeholder. */
+export function displayAccountEmail(email: string | null | undefined): string {
+  const value = String(email || '').trim();
+  return value && !isSyntheticLoginEmail(value) ? value : '';
+}

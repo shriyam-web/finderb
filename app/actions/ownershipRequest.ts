@@ -4,6 +4,7 @@ import { ownershipDetailsLock, pendingOwnershipForViewer, recordOwnerOwnershipDe
 import { assertBusinessOwner } from '@/lib/businessTeam/teamActor.server';
 import { getSessionBusinessId, isBusinessSupportSession } from '@/lib/security/session';
 import { getSession } from '@/app/actions/user';
+import { displayAccountEmail } from '@/lib/syntheticLoginEmail';
 
 export async function requestBusinessOwnership(input: {
   businessId: string;
@@ -20,7 +21,7 @@ export async function ownershipRequestPending(businessId: string) {
   if (!user?.id && !user?.email) return { pending: false };
   const pending = await pendingOwnershipForViewer(businessId, {
     userId: user?.id,
-    email: user?.email,
+    email: displayAccountEmail(user?.email),
   });
   return { pending };
 }
@@ -54,7 +55,7 @@ export async function ownershipRequestDefaults() {
   const user = session?.success ? session.user : null;
   return {
     name: String(user?.fullName || ''),
-    email: String(user?.email || ''),
+    email: displayAccountEmail(user?.email),
     phone: String(user?.phone || ''),
   };
 }

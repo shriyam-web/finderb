@@ -29,6 +29,7 @@ import {
 } from '../../../components/console/leadStatus';
 import { LeadSourceBadge } from '../../../components/console/LeadSourceBadge';
 import { ShiningNew } from '../../../components/console/ShiningNew';
+import { displayAccountEmail } from '../../../lib/syntheticEmail';
 
 const SYSTEM_LEAD_LINES = new Set([
   'Clicked Call on business profile',
@@ -102,6 +103,7 @@ function LeadCard({
   const styles = useStyles();
   const c = useConsoleColors();
   const phone = dialable(lead.phone);
+  const email = displayAccountEmail(lead.email);
   const firstName = (lead.name || '').split(/\s+/)[0] || 'there';
   const pipeline = pipelineOf(lead.status);
   const look = STATUS_LOOK[pipeline];
@@ -252,7 +254,7 @@ function LeadCard({
         </View>
       ) : (
         <View style={styles.contactRow}>
-          {phone || lead.email ? (
+          {phone || email ? (
             <View style={styles.loudRow}>
               {phone ? (
                 <Pressable
@@ -280,9 +282,9 @@ function LeadCard({
                   <Text style={styles.loudText}>WhatsApp</Text>
                 </Pressable>
               ) : null}
-              {lead.email ? (
+              {email ? (
                 <Pressable
-                  onPress={() => onOpen(`mailto:${lead.email}`)}
+                  onPress={() => onOpen(`mailto:${email}`)}
                   style={styles.loudMail}
                   accessibilityRole="button"
                   accessibilityLabel={`Email ${firstName}`}
