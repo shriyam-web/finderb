@@ -52,6 +52,11 @@ function isMerchantAppShell(pathname: string | null) {
 function isUserDashboardRoute(pathname: string | null) {
   return pathname === '/dashboard' || Boolean(pathname?.startsWith('/dashboard/'));
 }
+
+function isEcommercePreviewRoute(pathname: string | null) {
+  return pathname === '/test/ecommerce' || Boolean(pathname?.startsWith('/test/ecommerce/'));
+}
+
 import BottomNavbar from "@/components/BottomNavbar";
 import LocationPermissionPrompt from "@/components/LocationPermissionPrompt";
 import ScrollRestoration from "@/components/ScrollRestoration";
@@ -107,11 +112,13 @@ export default function LayoutClient({
       !pathname.startsWith('/categories/job'));
   const userDashboardRoute = isUserDashboardRoute(pathname);
   // Instant browse: no splash on home or categories (index + /categories/{slug}).
+  const ecommercePreviewRoute = isEcommercePreviewRoute(pathname);
   const skipSplash =
     isHomePage(pathname) ||
     isCategoriesBrowse ||
     businessProfileRoute ||
     userDashboardRoute ||
+    ecommercePreviewRoute ||
     pathname === VERIFY_MOBILE_PATH ||
     isBusinessOnboardingPreview(pathname);
   const [loading, setLoading] = useState(false);
@@ -122,14 +129,19 @@ export default function LayoutClient({
     merchantAppShell ||
     isCategoriesBrowse ||
     userDashboardRoute ||
+    ecommercePreviewRoute ||
     isBusinessOnboardingPreview(pathname);
   const showBottomNav =
-    !merchantAppShell && !userDashboardRoute && !isBusinessOnboardingPreview(pathname);
+    !merchantAppShell &&
+    !userDashboardRoute &&
+    !ecommercePreviewRoute &&
+    !isBusinessOnboardingPreview(pathname);
   const showBottomNavPadding = showBottomNav && !isCategoriesBrowse;
   const showLocationPrompt =
     !merchantAppShell &&
     !isCategoriesBrowse &&
     !userDashboardRoute &&
+    !ecommercePreviewRoute &&
     !isBusinessOnboardingPreview(pathname);
 
   useEffect(() => {
@@ -194,10 +206,10 @@ export default function LayoutClient({
           {children}
         </main>
         {!hideTopNavFooter && <Footer />}
-        {!merchantAppShell && !userDashboardRoute ? <PlayStoreCelebration /> : null}
+        {!merchantAppShell && !userDashboardRoute && !ecommercePreviewRoute ? <PlayStoreCelebration /> : null}
         {showBottomNav && <BottomNavbar />}
         {showLocationPrompt && <LocationPermissionPrompt appReady={!loading} />}
-        {!isBusinessOnboardingPreview(pathname) && (
+        {!isBusinessOnboardingPreview(pathname) && !ecommercePreviewRoute && (
           <ScrollToTopButton showBottomNav={showBottomNav} />
         )}
       </div>

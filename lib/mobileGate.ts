@@ -15,6 +15,7 @@ const OPEN_PATHS = [
   '/data-safety',
   '/business/login',
   '/business/register',
+  '/test/ecommerce',
 ];
 
 type GateUser = { phone?: string | null; isBusinessAccount?: boolean | null } | null | undefined;
