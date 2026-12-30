@@ -123,6 +123,7 @@ export default function LayoutClient({
     pathname === VERIFY_MOBILE_PATH ||
     isBusinessOnboardingPreview(pathname);
   const [loading, setLoading] = useState(false);
+  const [storeTab, setStoreTab] = useState(false);
   const playOnEntry = useRef(false);
   const entryPath = useRef(pathname);
   const skipSplashOnEntry = useRef(skipSplash);
@@ -188,29 +189,11 @@ export default function LayoutClient({
         JavaScript were scoring only the splash ("FinderB / Finding places
         near you") and missing the H1, copy, and links underneath.
       */}
+      <StoreTabSync onStoreTab={setStoreTab} />
       <Suspense
-        fallback={
-          businessDashboardRoute ? (
-            <BusinessWorkspaceLoader />
-          ) : (
-            <LayoutShell
-              loading={loading}
-              hideTopNavFooter={hideTopNavFooter}
-              showBottomNav={showBottomNav}
-              showBottomNavPadding={showBottomNavPadding}
-              showLocationPrompt={showLocationPrompt}
-              merchantAppShell={merchantAppShell}
-              userDashboardRoute={userDashboardRoute}
-              ecommercePreviewRoute={ecommercePreviewRoute}
-              pathname={pathname}
-              storeTab={false}
-            >
-              {children}
-            </LayoutShell>
-          )
-        }
+        fallback={businessDashboardRoute ? <BusinessWorkspaceLoader /> : null}
       >
-        <LayoutShellWithSearchParams
+        <LayoutShell
           loading={loading}
           hideTopNavFooter={hideTopNavFooter}
           showBottomNav={showBottomNav}
@@ -220,21 +203,34 @@ export default function LayoutClient({
           userDashboardRoute={userDashboardRoute}
           ecommercePreviewRoute={ecommercePreviewRoute}
           pathname={pathname}
+          storeTab={storeTab}
         >
           {children}
-        </LayoutShellWithSearchParams>
+        </LayoutShell>
       </Suspense>
     </UserLocationProvider>
     </SiteConfigProvider>
   );
 }
 
-function LayoutShellWithSearchParams(
-  props: Omit<LayoutShellProps, 'storeTab' | 'children'> & { children: React.ReactNode },
-) {
+function StoreTabSync({ onStoreTab }: { onStoreTab: (storeTab: boolean) => void }) {
+  return (
+    <Suspense fallback={null}>
+      <StoreTabSyncInner onStoreTab={onStoreTab} />
+    </Suspense>
+  );
+}
+
+function StoreTabSyncInner({ onStoreTab }: { onStoreTab: (storeTab: boolean) => void }) {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const storeTab = props.pathname === '/' && searchParams.get('tab') === 'store';
-  return <LayoutShell {...props} storeTab={storeTab} />;
+  const storeTab = pathname === '/' && searchParams.get('tab') === 'store';
+
+  useLayoutEffect(() => {
+    onStoreTab(storeTab);
+  }, [onStoreTab, storeTab]);
+
+  return null;
 }
 
 type LayoutShellProps = {
