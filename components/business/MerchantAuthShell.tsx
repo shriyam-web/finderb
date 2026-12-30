@@ -124,7 +124,7 @@ export function MerchantAuthMain({
   className?: string;
 }) {
   return (
-    <div className={`merchant-auth-main mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${className}`}>
+    <div className={`merchant-auth-main mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-8 ${className}`}>
       {children}
     </div>
   );

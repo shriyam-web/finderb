@@ -206,11 +206,20 @@ export default function LayoutClient({
           {children}
         </main>
         {!hideTopNavFooter && <Footer />}
-        {!merchantAppShell && !userDashboardRoute && !ecommercePreviewRoute ? <PlayStoreCelebration /> : null}
+        {!merchantAppShell &&
+        !userDashboardRoute &&
+        !ecommercePreviewRoute &&
+        pathname !== '/business/register' &&
+        pathname !== '/business/login' ? (
+          <PlayStoreCelebration />
+        ) : null}
         {showBottomNav && <BottomNavbar />}
         {showLocationPrompt && <LocationPermissionPrompt appReady={!loading} />}
         {!isBusinessOnboardingPreview(pathname) && !ecommercePreviewRoute && (
-          <ScrollToTopButton showBottomNav={showBottomNav} />
+          <ScrollToTopButton
+            showBottomNav={showBottomNav}
+            raisedForRegisterBar={pathname === '/business/register'}
+          />
         )}
       </div>
       </Suspense>

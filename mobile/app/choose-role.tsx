@@ -43,19 +43,31 @@ export default function ChooseRoleScreen() {
           <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </Pressable>
 
-        <Pressable
-          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-          onPress={() => router.replace('/(tabs)/business-login')}
-          accessibilityRole="button"
-          accessibilityLabel="Continue as a business"
-        >
+        <View style={[styles.card, styles.cardTop]}>
           <Image source={require('../assets/role-business-3d.jpg')} style={styles.icon} accessibilityIgnoresInvertColors />
           <View style={styles.cardCopy}>
             <Text style={styles.cardTitle}>Continue as a business</Text>
-            <Text style={styles.cardBody}>Sign in to your listing or register a new one.</Text>
+            <Text style={styles.cardBody}>Register a new listing, or log in if you already have one.</Text>
+            <View style={styles.bizActions}>
+              <Pressable
+                style={({ pressed }) => [styles.bizBtn, styles.bizBtnPrimary, pressed && styles.pressed]}
+                onPress={() => router.replace('/(tabs)/business-register')}
+                accessibilityRole="button"
+                accessibilityLabel="Register a business"
+              >
+                <Text style={styles.bizBtnPrimaryText}>Register</Text>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [styles.bizBtn, styles.bizBtnSecondary, pressed && styles.pressed]}
+                onPress={() => router.replace('/(tabs)/business-login')}
+                accessibilityRole="button"
+                accessibilityLabel="Log in as a business"
+              >
+                <Text style={styles.bizBtnSecondaryText}>Log in</Text>
+              </Pressable>
+            </View>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-        </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -112,7 +124,24 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 16,
   },
+  cardTop: { alignItems: 'flex-start' },
   cardCopy: { flex: 1, gap: 2 },
+  bizActions: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  bizBtn: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bizBtnPrimary: { backgroundColor: '#153551' },
+  bizBtnSecondary: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#153551',
+  },
+  bizBtnPrimaryText: { fontFamily: fonts.bold, fontSize: 14, color: '#FFFFFF' },
+  bizBtnSecondaryText: { fontFamily: fonts.bold, fontSize: 14, color: '#153551' },
   cardTitle: {
     fontFamily: fonts.bold,
     fontSize: 16,

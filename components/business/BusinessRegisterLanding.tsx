@@ -49,7 +49,7 @@ function MobileRegisterInput({
         value={mobile}
         onChange={onChange}
         variant="merchant"
-        placeholder="10-digit mobile number"
+        placeholder="10-digit mobile, starts with 6–9"
         className="min-w-0 flex-1"
         error={error}
       />

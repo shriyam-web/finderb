@@ -1,7 +1,7 @@
 /** Client-safe password rules — no Node crypto imports. */
 
 export const PASSWORD_MIN_LENGTH_USER = 8;
-export const PASSWORD_MIN_LENGTH_MERCHANT = 6;
+export const PASSWORD_MIN_LENGTH_MERCHANT = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
 export function validatePasswordLength(

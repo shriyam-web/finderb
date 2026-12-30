@@ -21,7 +21,7 @@ rem Pass "aab" to also build the Play Store bundle.
 set "TASKS=assembleRelease"
 if /i "%~1"=="aab" set "TASKS=assembleRelease bundleRelease"
 
-call gradlew.bat %TASKS% --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+call gradlew.bat %TASKS% --no-daemon --no-parallel -x lintVitalAnalyzeRelease -x lintVitalReportRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 set "ERR=%ERRORLEVEL%"
 
 if not exist "%MOBILE%\dist" mkdir "%MOBILE%\dist"

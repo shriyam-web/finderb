@@ -101,19 +101,23 @@ export function MerchantAuthSubmitButton({
   loading,
   type = 'button',
   onClick,
+  tone = 'brand',
 }: {
   children: ReactNode;
   disabled?: boolean;
   loading?: boolean;
   type?: 'button' | 'submit';
   onClick?: () => void;
+  tone?: 'brand' | 'go';
 }) {
   return (
     <button
       type={type}
       disabled={disabled || loading}
       onClick={onClick}
-      className="merchant-auth-submit group inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[15px] font-semibold text-white transition-colors active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-50"
+      className={`merchant-auth-submit group inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[15px] font-semibold text-white transition-colors active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-50${
+        tone === 'go' ? ' merchant-auth-submit--go !bg-[#157a3a] hover:!bg-[#116430]' : ''
+      }`}
     >
       {loading ? 'Please wait…' : children}
       {!loading && (
@@ -134,6 +138,7 @@ export function MerchantAuthPhoneField({
   onSubmit,
   error,
   placeholder = 'Enter your mobile number',
+  tone = 'brand',
 }: {
   id?: string;
   value: string;
@@ -141,13 +146,15 @@ export function MerchantAuthPhoneField({
   onSubmit: () => void;
   error?: string;
   placeholder?: string;
+  tone?: 'brand' | 'go';
 }) {
   const digits = extractIndianMobileDigits(value);
+  const started = digits.length > 0;
   const isComplete = isValidIndianMobileDigits(digits);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isComplete) onSubmit();
+    onSubmit();
   };
 
   return (
@@ -164,9 +171,19 @@ export function MerchantAuthPhoneField({
           error={error}
           placeholder={placeholder}
         />
+        <p className="mt-2 text-[12px] leading-relaxed text-[#64748b]">
+          Use a 10-digit Indian mobile starting with 6, 7, 8, or 9.
+        </p>
+        {started && !isComplete && !error ? (
+          <p className="mt-1 text-[12px] font-medium text-[#9a3412]">
+            {digits.length < 10
+              ? `${10 - digits.length} more digit${10 - digits.length === 1 ? '' : 's'} needed.`
+              : 'This number should start with 6, 7, 8, or 9.'}
+          </p>
+        ) : null}
       </div>
 
-      <MerchantAuthSubmitButton type="submit" disabled={!isComplete}>
+      <MerchantAuthSubmitButton type="submit" tone={tone}>
         Continue
       </MerchantAuthSubmitButton>
     </form>
@@ -174,7 +191,7 @@ export function MerchantAuthPhoneField({
 }
 
 export const merchantAuthFieldClass =
-  'merchant-auth-field w-full py-3.5 pl-11 pr-4 text-[15px] font-semibold text-[#0f273b] placeholder:font-normal placeholder:text-[#94a3b8]';
+  'merchant-auth-field w-full py-2.5 pl-8 pr-2 text-[15px] font-semibold text-[#0f273b] placeholder:font-normal placeholder:text-[#94a3b8]';
 
 export function MerchantAuthField({
   id,
@@ -218,7 +235,7 @@ export function MerchantAuthField({
         <Icon
           size={17}
           strokeWidth={2}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94a3b8] transition-colors group-focus-within:text-[#153551]"
+          className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-[#94a3b8] transition-colors group-focus-within:text-[#153551]"
         />
         <input
           id={id}
@@ -230,10 +247,10 @@ export function MerchantAuthField({
           maxLength={maxLength}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`${merchantAuthFieldClass} ${endAction ? '!pr-28' : trailing ? 'pr-11' : ''} ${error ? 'merchant-auth-field-invalid' : ''}`}
+          className={`${merchantAuthFieldClass} ${endAction ? '!pr-24' : trailing ? 'pr-8' : ''} ${error ? 'merchant-auth-field-invalid' : ''}`}
         />
         {endAction ? (
-          <div className="absolute right-1.5 top-1/2 -translate-y-1/2">{endAction}</div>
+          <div className="absolute right-0 top-1/2 -translate-y-1/2">{endAction}</div>
         ) : (
           trailing
         )}

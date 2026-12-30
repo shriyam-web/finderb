@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { otpSendLabel } from '@/hooks/useOtpCooldown';
-import Link from 'next/link';
+import { createPortal } from 'react-dom';
+import { otpSendLabel, otpWaitMessage } from '@/hooks/useOtpCooldown';
 import {
   Briefcase,
   Building2,
@@ -18,7 +18,6 @@ import { SearchableSelect, type SelectOption } from '@/components/SearchableSele
 import { MerchantAuthMain, MerchantAuthPage } from '@/components/business/MerchantAuthShell';
 import MerchantRechargeButton from '@/components/business/MerchantRechargeButton';
 import type { BillingCycle } from '@/lib/razorpay/plans';
-import IndianPhoneInput from '@/components/IndianPhoneInput';
 import { IndiaPhonePrefix } from '@/components/IndiaPhonePrefix';
 import { formatIndianMobileDisplay } from '@/lib/indianPhone';
 import {
@@ -29,6 +28,7 @@ import {
 import MerchantPasswordField from '@/components/business/MerchantPasswordField';
 import OtpCodeBoxes from '@/components/auth/OtpCodeBoxes';
 import RegisterMapPin, { type RegisterPin } from '@/components/business/RegisterMapPin';
+import RegisterPhotos from '@/components/business/RegisterPhotos';
 import { MerchantFieldError, MerchantFormBanner } from '@/components/business/MerchantFieldError';
 import type { RegistrationFieldErrors } from '@/lib/merchantRegistrationValidation';
 import {
@@ -60,6 +60,10 @@ type FormData = {
   publicPhone: string;
   addressLine1: string;
   addressLine2: string;
+  building: string;
+  street: string;
+  landmark: string;
+  postalPin: string;
 };
 
 type BusinessRegisterWizardProps = {
@@ -81,6 +85,7 @@ type BusinessRegisterWizardProps = {
   onCategoryChange: (categoryId: string) => void;
   onSubcategoryChange: (subcategoryId: string) => void;
   onNestedSubcategoryChange?: (nestedSubcategoryId: string) => void;
+  categoryLabel?: string;
   subcategoryLabel?: string;
   nestedSubcategoryLabel?: string;
   countryOptions: SelectOption[];
@@ -88,6 +93,9 @@ type BusinessRegisterWizardProps = {
   cityOptions: SelectOption[];
   mapPin: RegisterPin | null;
   onMapPinChange: (pin: RegisterPin | null) => void;
+  onGpsLocated?: (coords: { latitude: number; longitude: number }) => void;
+  photos: string[];
+  onPhotosChange: (photos: string[]) => void;
   registeredBusiness: {
     id: string;
     registrationNumber: string;
@@ -205,13 +213,17 @@ export default function BusinessRegisterWizard({
   onCategoryChange,
   onSubcategoryChange,
   onNestedSubcategoryChange,
+  categoryLabel = 'Category',
   subcategoryLabel = 'Category',
   nestedSubcategoryLabel = 'Subcategory',
-  countryOptions,
+  countryOptions: _countryOptions,
   stateOptions,
   cityOptions,
   mapPin,
   onMapPinChange,
+  onGpsLocated,
+  photos,
+  onPhotosChange,
   registeredBusiness,
   selectedPlan = 'free',
   billingCycle = 'monthly',
@@ -241,14 +253,57 @@ export default function BusinessRegisterWizard({
 }: BusinessRegisterWizardProps) {
   const [accuracyAccepted, setAccuracyAccepted] = useState(false);
   const [accuracyError, setAccuracyError] = useState('');
+  const [customDisplayName, setCustomDisplayName] = useState(
+    Boolean(formData.displayName && formData.displayName !== formData.businessName),
+  );
+  const passwordsMatch =
+    Boolean(formData.password) && formData.password === formData.confirmPassword;
+  const [ctaMounted, setCtaMounted] = useState(false);
+
+  useEffect(() => {
+    setCtaMounted(true);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
   }, [step]);
 
+  const ctaBar = (
+    <>
+      <div className="register-cta-fade" aria-hidden />
+      <div className="fixed inset-x-4 bottom-[calc(6.75rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex max-w-2xl flex-col-reverse gap-2 lg:bottom-6 lg:flex-row lg:items-center lg:justify-between">
+        {step === 1 || step === 4 ? null : (
+          <button
+            type="button"
+            onClick={onPrev}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold text-[#3d4f63] transition-colors hover:text-[#153551]"
+          >
+            <ChevronLeft size={16} />
+            Back
+          </button>
+        )}
+        <MerchantAuthSubmitButton
+          type="button"
+          tone="go"
+          onClick={() => {
+            if (step === 3 && !accuracyAccepted) {
+              setAccuracyError('Confirm that these particulars are accurate before submitting.');
+              return;
+            }
+            onNext();
+          }}
+          disabled={loading}
+          loading={loading}
+        >
+          {step === 4 ? 'Go to dashboard' : step === 3 ? 'Submit listing' : 'Continue'}
+        </MerchantAuthSubmitButton>
+      </div>
+    </>
+  );
+
   return (
     <MerchantAuthPage>
-      <section className="register-hero relative overflow-hidden pb-16 sm:pb-20">
+      <section className="register-hero relative pb-16 sm:pb-20">
         <div className="register-hero-bg pointer-events-none absolute inset-0" aria-hidden />
 
         <MerchantAuthMain className="relative z-10">
@@ -261,25 +316,17 @@ export default function BusinessRegisterWizard({
               <ChevronLeft size={16} />
               Back
             </button>
-            <div className="flex items-center gap-3">
-              <Link
-                href="/business/login"
-                className="text-sm font-semibold text-[#215481] hover:text-[#153551] hover:underline"
-              >
-                Sign in
-              </Link>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg p-2 text-[#64748b] transition-colors hover:bg-white/80 hover:text-[#153551]"
-                aria-label="Close registration"
-              >
-                <X size={18} />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-2 text-[#64748b] transition-colors hover:bg-white/80 hover:text-[#153551]"
+              aria-label="Close registration"
+            >
+              <X size={18} />
+            </button>
           </div>
 
-          <div className="relative mx-auto max-w-2xl">
+          <div className="relative mx-auto max-w-2xl pb-[13.5rem] lg:pb-28">
             <MerchantRegisterStepBar steps={stepLabels} current={step} />
 
             {loading && (
@@ -291,11 +338,11 @@ export default function BusinessRegisterWizard({
 
             <div className={step === 1 ? 'space-y-6' : 'hidden'} aria-hidden={step !== 1}>
                 <MerchantAuthFormHeader
-                  title="Account details"
-                  subtitle="Set up your partner account to manage your listing."
+                  title="Verify your details"
+                  subtitle="Confirm the owner mobile, WhatsApp, and email first."
                 />
                 <MerchantFormBanner message={fieldErrors._form} />
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   <MerchantAuthField
                     id="fullName"
                     label="Owner full name"
@@ -309,91 +356,6 @@ export default function BusinessRegisterWizard({
                   <p className="-mt-2 text-xs leading-relaxed text-[#64748b]">
                     {KYC_AUTHENTIC_NAME_HINT}
                   </p>
-                  <MerchantAuthField
-                    id="email"
-                    label="Email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(v) => onFormPatch({ email: v })}
-                    placeholder="you@business.com"
-                    icon={Mail}
-                    autoComplete="email"
-                    error={fieldErrors.email}
-                    endAction={
-                      emailVerified ? undefined : (
-                        <button
-                          type="button"
-                          onClick={onSendEmailOtp}
-                          disabled={emailOtpSending || emailOtpWait > 0 || !formData.email.trim()}
-                          className="h-8 min-w-[4.6rem] rounded-lg bg-[#153551] px-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
-                        >
-                          {emailOtpSending
-                            ? 'Sending…'
-                            : otpSendLabel(emailOtpSent, emailOtpWait > 0, emailOtpWait)}
-                        </button>
-                      )
-                    }
-                  />
-                  {emailVerified ? (
-                    <p className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
-                      <CheckCircle2 size={14} strokeWidth={2.5} />
-                      Email verified
-                    </p>
-                  ) : emailOtpSent ? (
-                    <div
-                      id="field-emailOtp"
-                      className="space-y-3 rounded-2xl border border-[#d7e2ee] bg-[#f7fafc] p-4"
-                    >
-                      <p className="text-center text-[13px] leading-relaxed text-[#475569]">
-                        Enter the 6-digit code sent to{' '}
-                        <span className="break-all font-semibold text-[#0f273b]">
-                          {formData.email.trim()}
-                        </span>
-                      </p>
-                      <OtpCodeBoxes
-                        value={emailOtpCode}
-                        onChange={onEmailOtpCodeChange}
-                        onComplete={(value) => onVerifyEmailOtp(value)}
-                        disabled={emailOtpVerifying}
-                        tone="neutral"
-                        autoFocus
-                      />
-                      <button
-                        type="button"
-                        onClick={() => onVerifyEmailOtp()}
-                        disabled={emailOtpVerifying || emailOtpCode.length !== 6}
-                        className="w-full rounded-xl bg-[#153551] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0f2840] disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {emailOtpVerifying ? 'Verifying…' : 'Verify email'}
-                      </button>
-                      {emailOtpHint ? (
-                        <p className="text-center text-[13px] font-medium text-emerald-700">{emailOtpHint}</p>
-                      ) : null}
-                      <MerchantFieldError message={fieldErrors.emailOtp} />
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-[13px] leading-relaxed text-[#64748b]">
-                        Tap Send OTP to get a 6-digit code on this email.
-                      </p>
-                      <MerchantFieldError message={fieldErrors.emailOtp} />
-                    </>
-                  )}
-                  <MerchantPasswordField
-                    id="password"
-                    label="Create password"
-                    value={formData.password}
-                    onChange={(v) => onFormPatch({ password: v })}
-                    error={fieldErrors.password}
-                  />
-                  <MerchantPasswordField
-                    id="confirmPassword"
-                    label="Confirm password"
-                    value={formData.confirmPassword}
-                    onChange={(v) => onFormPatch({ confirmPassword: v })}
-                    error={fieldErrors.confirmPassword}
-                    showStrength={false}
-                  />
                   <div id="field-mobile" className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <label className="merchant-auth-label">
@@ -410,10 +372,8 @@ export default function BusinessRegisterWizard({
                       )}
                     </div>
                     <div
-                      className={`merchant-auth-phone-field relative flex items-stretch overflow-hidden rounded-2xl border-2 bg-white ${
-                        mobileOtp.verified
-                          ? 'border-emerald-500/80 shadow-[0_0_0_3px_rgba(16,185,129,0.1)]'
-                          : 'border-[#cfd8e3]'
+                      className={`merchant-auth-phone-field merchant-auth-input-wrap relative flex items-stretch ${
+                        mobileOtp.verified ? 'merchant-auth-phone-field-verified' : ''
                       }`}
                     >
                       <IndiaPhonePrefix variant="merchant" />
@@ -421,16 +381,16 @@ export default function BusinessRegisterWizard({
                         readOnly
                         disabled
                         value={formatIndianMobileDisplay(mobile)}
-                        className="min-w-0 flex-1 bg-white px-3.5 py-3.5 text-[16px] font-semibold tabular-nums text-[#0f273b] sm:px-4 sm:py-4"
+                        className="min-w-0 flex-1 bg-transparent px-0 py-2.5 text-[16px] font-semibold tabular-nums text-[#0f273b]"
                       />
                       {mobileOtp.verified ? (
                         <CheckCircle2
-                          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-500"
+                          className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-emerald-500"
                           size={18}
                           strokeWidth={2.5}
                         />
                       ) : (
-                        <div className="flex items-center pr-2">
+                        <div className="flex items-center">
                           <button
                             type="button"
                             onClick={mobileOtp.onSend}
@@ -475,19 +435,14 @@ export default function BusinessRegisterWizard({
                       </div>
                     ) : (
                       <p className="text-[13px] leading-relaxed text-[#64748b]">
-                        Tap Send OTP to get a 6-digit code on this number&apos;s WhatsApp.
+                        We send a 6-digit code to WhatsApp as soon as the number looks valid. You can also tap Send OTP.
                       </p>
                     )}
+                    {mobileOtp.wait > 0 && !mobileOtp.verified && !mobileOtp.sent ? (
+                      <p className="text-[13px] leading-relaxed text-[#9a3412]">{otpWaitMessage(mobileOtp.wait)}</p>
+                    ) : null}
                     <MerchantFieldError message={fieldErrors.mobile} />
                   </div>
-                </div>
-            </div>
-
-            <div className={step === 2 ? 'space-y-6' : 'hidden'} aria-hidden={step !== 2}>
-                <MerchantAuthFormHeader
-                  title="Business details"
-                  subtitle="Help customers find and contact your business."
-                />
                 <div id="field-whatsappNumber" className="space-y-3">
                     <button
                       type="button"
@@ -515,12 +470,12 @@ export default function BusinessRegisterWizard({
                       </label>
                     </div>
                     <div
-                      className={`merchant-auth-phone-field relative flex items-stretch overflow-hidden rounded-2xl border-2 bg-white ${
+                      className={`merchant-auth-phone-field merchant-auth-input-wrap relative flex items-stretch ${
                         whatsappOtp.verified
-                          ? 'border-emerald-500/80 shadow-[0_0_0_3px_rgba(16,185,129,0.1)]'
+                          ? 'merchant-auth-phone-field-verified'
                           : useMobileForWhatsApp
-                            ? 'border-[#e2e8f0]'
-                            : 'border-[#cfd8e3]'
+                            ? 'opacity-80'
+                            : ''
                       }`}
                     >
                       <IndiaPhonePrefix variant="merchant" />
@@ -535,16 +490,16 @@ export default function BusinessRegisterWizard({
                         )}
                         onChange={(e) => onWhatsappChange(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         placeholder="WhatsApp number"
-                        className="min-w-0 flex-1 bg-white px-3.5 py-3.5 text-[16px] font-semibold tabular-nums text-[#0f273b] outline-none placeholder:font-normal placeholder:text-[#94a3b8] disabled:cursor-not-allowed disabled:bg-[#f8fafc] sm:px-4 sm:py-4"
+                        className="min-w-0 flex-1 bg-transparent px-0 py-2.5 text-[16px] font-semibold tabular-nums text-[#0f273b] outline-none placeholder:font-normal placeholder:text-[#94a3b8] disabled:cursor-not-allowed"
                       />
                       {whatsappOtp.verified ? (
                         <CheckCircle2
-                          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-500"
+                          className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-emerald-500"
                           size={18}
                           strokeWidth={2.5}
                         />
                       ) : useMobileForWhatsApp ? null : (
-                        <div className="flex items-center pr-2">
+                        <div className="flex items-center">
                           <button
                             type="button"
                             onClick={whatsappOtp.onSend}
@@ -604,15 +559,122 @@ export default function BusinessRegisterWizard({
                         Customers will message this number. Tap Send OTP to confirm it on WhatsApp.
                       </p>
                     )}
+                    {whatsappOtp.wait > 0 && !whatsappOtp.verified && !whatsappOtp.sent ? (
+                      <p className="text-[13px] leading-relaxed text-[#9a3412]">{otpWaitMessage(whatsappOtp.wait)}</p>
+                    ) : null}
                     <MerchantFieldError message={fieldErrors.whatsappNumber} />
                   </div>
+                  <MerchantAuthField
+                    id="email"
+                    label="Email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(v) => onFormPatch({ email: v })}
+                    placeholder="you@business.com"
+                    icon={Mail}
+                    autoComplete="email"
+                    error={fieldErrors.email}
+                    endAction={
+                      emailVerified ? undefined : (
+                        <button
+                          type="button"
+                          onClick={onSendEmailOtp}
+                          disabled={emailOtpSending || emailOtpWait > 0 || !formData.email.trim()}
+                          className="h-8 min-w-[4.6rem] rounded-lg bg-[#153551] px-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          {emailOtpSending
+                            ? 'Sending…'
+                            : otpSendLabel(emailOtpSent, emailOtpWait > 0, emailOtpWait)}
+                        </button>
+                      )
+                    }
+                  />
+                  {emailVerified ? (
+                    <p className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                      <CheckCircle2 size={14} strokeWidth={2.5} />
+                      Email verified
+                    </p>
+                  ) : emailOtpWait > 0 && !emailOtpSent ? (
+                    <p className="text-[13px] leading-relaxed text-[#9a3412]">{otpWaitMessage(emailOtpWait)}</p>
+                  ) : emailOtpSent ? (
+                    <div
+                      id="field-emailOtp"
+                      className="space-y-3 rounded-2xl border border-[#d7e2ee] bg-[#f7fafc] p-4"
+                    >
+                      <p className="text-center text-[13px] leading-relaxed text-[#475569]">
+                        Enter the 6-digit code sent to{' '}
+                        <span className="break-all font-semibold text-[#0f273b]">
+                          {formData.email.trim()}
+                        </span>
+                      </p>
+                      <OtpCodeBoxes
+                        value={emailOtpCode}
+                        onChange={onEmailOtpCodeChange}
+                        onComplete={(value) => onVerifyEmailOtp(value)}
+                        disabled={emailOtpVerifying}
+                        tone="neutral"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onVerifyEmailOtp()}
+                        disabled={emailOtpVerifying || emailOtpCode.length !== 6}
+                        className="w-full rounded-xl bg-[#153551] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0f2840] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {emailOtpVerifying ? 'Verifying…' : 'Verify email'}
+                      </button>
+                      {emailOtpHint ? (
+                        <p className="text-center text-[13px] font-medium text-emerald-700">{emailOtpHint}</p>
+                      ) : null}
+                      <MerchantFieldError message={fieldErrors.emailOtp} />
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-[13px] leading-relaxed text-[#64748b]">
+                        We send a 6-digit code as soon as the email looks valid. You can also tap Send OTP.
+                      </p>
+                      <MerchantFieldError message={fieldErrors.emailOtp} />
+                    </>
+                  )}
+                  <MerchantPasswordField
+                    id="password"
+                    label="Create password"
+                    value={formData.password}
+                    onChange={(v) => onFormPatch({ password: v })}
+                    error={fieldErrors.password}
+                  />
+                  <MerchantPasswordField
+                    id="confirmPassword"
+                    label="Confirm password"
+                    value={formData.confirmPassword}
+                    onChange={(v) => onFormPatch({ confirmPassword: v })}
+                    error={fieldErrors.confirmPassword}
+                    showStrength={false}
+                  />
+                  {formData.confirmPassword ? (
+                    <p className={`text-xs font-semibold ${passwordsMatch ? 'text-emerald-700' : 'text-rose-600'}`}>
+                      {passwordsMatch ? 'Passwords match' : 'Passwords do not match yet.'}
+                    </p>
+                  ) : null}
+                </div>
+            </div>
+
+            <div className={step === 2 ? 'space-y-6' : 'hidden'} aria-hidden={step !== 2}>
+                <MerchantAuthFormHeader
+                  title="Name the business"
+                  subtitle="People search this name and category."
+                />
                 <MerchantFormBanner message={fieldErrors._form} />
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   <MerchantAuthField
                     id="businessName"
                     label="Legal business name"
                     value={formData.businessName}
-                    onChange={(v) => onFormPatch({ businessName: v })}
+                    onChange={(v) => {
+                      const patch: Partial<FormData> = { businessName: v };
+                      if (!customDisplayName) patch.displayName = v.slice(0, 50);
+                      onFormPatch(patch);
+                    }}
                     placeholder="As on registration / GST certificate"
                     icon={Building2}
                     maxLength={50}
@@ -621,51 +683,61 @@ export default function BusinessRegisterWizard({
                   <p className="-mt-2 text-xs leading-relaxed text-[#64748b]">
                     {KYC_AUTHENTIC_NAME_HINT} Changes later may need admin approval.
                   </p>
-                  <div>
-                    <p className="mb-2 text-sm font-medium text-[#1a1a1a]">Business type</p>
-                    <div className="space-y-2">
-                      {BUSINESS_ENTITY_TYPES.map((type) => {
-                        const selected = formData.entityType === type.id;
-                        return (
-                          <button
-                            key={type.id}
-                            type="button"
-                            onClick={() => onFormPatch({ entityType: type.id })}
-                            className={`flex w-full flex-col items-start rounded-xl border px-3 py-2.5 text-left transition ${
-                              selected
-                                ? 'border-[#153551] bg-[#153551]/5'
-                                : 'border-[#e2e8f0] bg-white hover:border-[#94a3b8]'
-                            }`}
-                          >
-                            <span className="text-sm font-medium text-[#1a1a1a]">{type.label}</span>
-                            <span className="mt-0.5 text-xs text-[#64748b]">{type.hint}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <MerchantFieldError message={fieldErrors.entityType} />
-                  </div>
-                  <MerchantAuthField
-                    id="displayName"
-                    label="Business display name"
-                    value={formData.displayName}
-                    onChange={(v) => onFormPatch({ displayName: v })}
-                    placeholder="Name shown on your public profile"
-                    icon={Building2}
-                    maxLength={50}
-                    error={fieldErrors.displayName}
+                  <SearchableSelect
+                    tone="merchant"
+                    id="entityType"
+                    label="Business type"
+                    options={BUSINESS_ENTITY_TYPES.map((type) => ({
+                      value: type.id,
+                      label: type.label,
+                    }))}
+                    value={formData.entityType}
+                    onChange={(id) => onFormPatch({ entityType: id })}
+                    placeholder="Select business type"
+                    icon={<Building2 size={17} />}
+                    error={fieldErrors.entityType}
+                    searchable={false}
                   />
-                  <p className="-mt-2 text-xs leading-relaxed text-[#64748b]">
-                    This is what customers see on FinderB. One language only. Leave blank to use your legal name.
-                  </p>
+                  <div className="rounded-2xl border border-[#e8edf2] bg-[#f8fafc] px-3.5 py-3">
+                    <p className="text-sm font-semibold text-[#153551]">Public name</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#64748b]">
+                      Customers will see {formData.displayName.trim() || formData.businessName.trim() || 'your legal name'}.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomDisplayName((open) => {
+                          if (open) onFormPatch({ displayName: formData.businessName.slice(0, 50) });
+                          return !open;
+                        });
+                      }}
+                      className="mt-2 text-xs font-semibold text-[#215481] hover:underline"
+                    >
+                      {customDisplayName ? 'Use the legal name instead' : 'Use a different public name'}
+                    </button>
+                    {customDisplayName ? (
+                      <div className="mt-3">
+                        <MerchantAuthField
+                          id="displayName"
+                          label="Business display name"
+                          value={formData.displayName}
+                          onChange={(v) => onFormPatch({ displayName: v })}
+                          placeholder="Name shown on your public profile"
+                          icon={Building2}
+                          maxLength={50}
+                          error={fieldErrors.displayName}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                   <SearchableSelect
                     tone="merchant"
                     id="categoryId"
-                    label="Category"
+                    label={categoryLabel}
                     options={categoryOptions}
                     value={formData.categoryId}
                     onChange={onCategoryChange}
-                    placeholder="Select category"
+                    placeholder="Search, like gym or salon"
                     icon={<Briefcase size={17} />}
                     error={fieldErrors.categoryId}
                   />
@@ -701,44 +773,60 @@ export default function BusinessRegisterWizard({
                       error={fieldErrors.nestedSubcategoryId}
                     />
                   )}
+                </div>
+            </div>
+
+            <div className={step === 3 ? 'space-y-6' : 'hidden'} aria-hidden={step !== 3}>
+                <MerchantAuthFormHeader
+                  title="Where is it?"
+                  subtitle="Add the address, set the shop on the map, and upload at least one photo."
+                />
+                <MerchantFormBanner message={fieldErrors._form} />
+                <div className="space-y-3.5">
                   <MerchantAuthField
-                    id="addressLine1"
-                    label="Address line 1"
-                    value={formData.addressLine1}
-                    onChange={(v) => onFormPatch({ addressLine1: v })}
-                    placeholder="Building, street, area"
+                    id="building"
+                    label="Building"
+                    value={formData.building}
+                    onChange={(v) => onFormPatch({ building: v })}
+                    placeholder="Building 12, 2nd floor"
                     icon={MapPin}
-                    error={fieldErrors.addressLine1}
+                    error={fieldErrors.building}
                   />
                   <MerchantAuthField
-                    id="addressLine2"
-                    label="Address line 2"
-                    value={formData.addressLine2}
-                    onChange={(v) => onFormPatch({ addressLine2: v })}
-                    placeholder="Landmark, floor, suite (optional)"
+                    id="street"
+                    label="Street and area"
+                    value={formData.street}
+                    onChange={(v) => onFormPatch({ street: v })}
+                    placeholder="MG Road, Indiranagar"
                     icon={MapPin}
-                    error={fieldErrors.addressLine2}
+                    error={fieldErrors.street}
                   />
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <SearchableSelect
-                      tone="merchant"
-                      id="country"
-                      label="Country"
-                      options={countryOptions}
-                      value={formData.countryCode}
-                      onChange={(val) => {
-                        const country = countryOptions.find((c) => c.value === val);
-                        onFormPatch({
-                          countryCode: val,
-                          country: country?.label || '',
-                          stateCode: '',
-                          state: '',
-                          city: '',
-                        });
-                      }}
-                      placeholder="Select country"
-                      error={fieldErrors.country}
-                    />
+                  <MerchantAuthField
+                    id="landmark"
+                    label="Landmark"
+                    value={formData.landmark}
+                    onChange={(v) => onFormPatch({ landmark: v })}
+                    placeholder="Near Metro station"
+                    icon={MapPin}
+                    error={fieldErrors.landmark}
+                  />
+                  <MerchantAuthField
+                    id="postalPin"
+                    label="PIN code"
+                    value={formData.postalPin}
+                    onChange={(v) => onFormPatch({ postalPin: v.replace(/\D/g, '').slice(0, 6) })}
+                    placeholder="560038"
+                    icon={MapPin}
+                    error={fieldErrors.postalPin}
+                  />
+                  <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                    <div id="field-country">
+                      <p className="merchant-auth-label">Country</p>
+                      <div className="merchant-auth-field flex min-h-[42px] items-center py-2.5 text-[15px] font-semibold text-[#0f273b]">
+                        India
+                      </div>
+                      <MerchantFieldError message={fieldErrors.country} />
+                    </div>
                     <SearchableSelect
                       tone="merchant"
                       id="state"
@@ -773,23 +861,28 @@ export default function BusinessRegisterWizard({
                     country={formData.country}
                     pin={mapPin}
                     onChange={onMapPinChange}
+                    onGpsLocated={onGpsLocated}
+                    error={fieldErrors.mapPin}
+                    active={step === 3}
+                    addressQuery={[formData.building, formData.street, formData.landmark, formData.postalPin]
+                      .map((part) => part.trim())
+                      .filter(Boolean)
+                      .join(', ')}
                   />
-                  <div>
-                    <label htmlFor="publicPhone" className="merchant-auth-label">
-                      Display phone number
-                    </label>
-                    <IndianPhoneInput
-                      id="publicPhone"
-                      value={formData.publicPhone}
-                      onChange={() => {}}
-                      variant="merchant"
-                      placeholder="98765 43210"
-                      error={fieldErrors.publicPhone}
-                      disabled
-                    />
-                    <p className="mt-2 text-xs leading-relaxed text-[#64748b]">
-                      Customers will see the mobile number you verified in the previous step.
+                  <RegisterPhotos
+                    photos={photos}
+                    onChange={onPhotosChange}
+                    error={fieldErrors.photos}
+                  />
+                  <div className="rounded-2xl border border-[#e8edf2] bg-[#f8fafc] px-3.5 py-3">
+                    <p className="text-sm font-semibold text-[#153551]">Display phone</p>
+                    <p className="mt-1 text-sm font-semibold tabular-nums text-[#0f273b]">
+                      +91 {formatIndianMobileDisplay(formData.publicPhone || mobile)}
                     </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#64748b]">
+                      Customers will see the mobile number you verified.
+                    </p>
+                    <MerchantFieldError message={fieldErrors.publicPhone} />
                   </div>
                 </div>
                 <label className="mt-4 flex items-start gap-3 rounded-xl border border-[#e8edf2] bg-white px-3.5 py-3">
@@ -812,7 +905,7 @@ export default function BusinessRegisterWizard({
                 {accuracyError ? <p className="mt-2 text-xs text-red-600">{accuracyError}</p> : null}
             </div>
 
-            {step === 3 && registeredBusiness && (
+            {step === 4 && registeredBusiness && (
               <div className="space-y-8 py-4 text-center">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500 text-white">
                   <CheckCircle2 size={32} strokeWidth={2.25} />
@@ -820,7 +913,8 @@ export default function BusinessRegisterWizard({
                 <div>
                   <h2 className="merchant-auth-form-title text-center text-[1.5rem]">Registration complete</h2>
                   <p className="merchant-auth-form-subtitle mt-2 text-center">
-                    Your business profile has been created. Save your ID below.
+                    Your business profile has been created. Save your ID below. FinderB reviews new
+                    listings, usually within 24 hours. The listing stays hidden until it is approved.
                   </p>
                 </div>
                 <div className="mx-auto max-w-sm rounded-2xl border-2 border-[#dfe6ee] bg-white px-5 py-5">
@@ -843,7 +937,8 @@ export default function BusinessRegisterWizard({
                   </div>
                 </div>
                 <p className="text-sm text-[#64748b]">
-                  You can verify this business later from the dashboard.
+                  You can complete KYC later from the dashboard. Photos and the map location you added
+                  are already saved with this listing.
                 </p>
                 {selectedPlan !== 'free' && selectedPlan !== 'starter' && registeredBusiness?.id ? (
                   <div className="mx-auto max-w-sm rounded-2xl border-2 border-[#dfe6ee] bg-[#f8fafc] px-5 py-5 text-left">
@@ -873,38 +968,10 @@ export default function BusinessRegisterWizard({
               </div>
             )}
 
-            <div className="mt-8 flex flex-col-reverse gap-3 border-t border-[#e8edf2] pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <button
-                type="button"
-                onClick={onPrev}
-                disabled={step === 1 || step === 3}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
-                  step === 1 || step === 3
-                    ? 'invisible pointer-events-none'
-                    : 'text-[#3d4f63] hover:bg-white/80 hover:text-[#153551]'
-                }`}
-              >
-                <ChevronLeft size={16} />
-                Back
-              </button>
-              <MerchantAuthSubmitButton
-                type="button"
-                onClick={() => {
-                  if (step === 2 && !accuracyAccepted) {
-                    setAccuracyError('Confirm that these particulars are accurate before submitting.');
-                    return;
-                  }
-                  onNext();
-                }}
-                disabled={loading}
-                loading={loading}
-              >
-                {step === 3 ? 'Go to dashboard' : step === 2 ? 'Submit listing' : 'Continue'}
-              </MerchantAuthSubmitButton>
-            </div>
           </div>
         </MerchantAuthMain>
       </section>
+      {ctaMounted ? createPortal(ctaBar, document.body) : ctaBar}
     </MerchantAuthPage>
   );
 }

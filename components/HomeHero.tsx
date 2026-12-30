@@ -22,8 +22,10 @@ import {
   type PopularSearchItem,
 } from '@/lib/homeHeroConstants';
 import { useUserLocationState } from '@/hooks/useUserCoords';
-import { useTypewriterCycle } from '@/hooks/useTypewriterCycle';
+import { useCyclingPhrase } from '@/hooks/useCyclingPhrase';
 import { SITE_NAME } from '@/lib/siteSeo';
+import { isNewYearHeroActive } from '@/lib/newYearHero';
+import NewYearHeroDecor from '@/components/home/NewYearHeroDecor';
 
 type HomeHeroProps = {
   variant: 'mobile' | 'desktop';
@@ -35,6 +37,19 @@ type HomeHeroProps = {
   searchHint?: boolean;
   popularSearches?: PopularSearchItem[];
 };
+
+function useNewYearHeroActive() {
+  const [active, setActive] = useState(() => isNewYearHeroActive());
+
+  useEffect(() => {
+    const sync = () => setActive(isNewYearHeroActive());
+    sync();
+    const timer = window.setInterval(sync, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return active;
+}
 
 function SearchInputHint() {
   return (
@@ -74,9 +89,21 @@ function HeroSearchQueryInput({
   disabled?: boolean;
   compact?: boolean;
 }) {
-  const displayText = useTypewriterCycle(HERO_SEARCH_TYPEWRITER_EXAMPLES);
-  const showTypewriter = !value && !disabled;
+  const { phrase } = useCyclingPhrase(HERO_SEARCH_TYPEWRITER_EXAMPLES);
+  const [shownPhrase, setShownPhrase] = useState(phrase);
+  const [hintPhase, setHintPhase] = useState<'in' | 'out'>('in');
+  const showHint = !value && !disabled;
   const textSize = compact ? 'text-[12px]' : 'text-[13px]';
+
+  useEffect(() => {
+    if (phrase === shownPhrase) return;
+    setHintPhase('out');
+    const timer = window.setTimeout(() => {
+      setShownPhrase(phrase);
+      setHintPhase('in');
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [phrase, shownPhrase]);
 
   return (
     <div className="relative min-w-0 flex-1">
@@ -91,13 +118,11 @@ function HeroSearchQueryInput({
         aria-label="Search for local businesses and services"
         className={`min-w-0 w-full border-none bg-transparent ${textSize} text-[#334155] focus:ring-0 disabled:opacity-50`}
       />
-      {showTypewriter ? (
-        <span
-          className={`pointer-events-none absolute inset-y-0 left-0 flex max-w-full items-center truncate ${textSize} text-[#94a3b8]`}
-          aria-hidden
-        >
-          {displayText}
-          <span className="ml-px inline-block h-4 w-px shrink-0 animate-pulse bg-[#94a3b8]/70" />
+      {showHint ? (
+        <span className={`hero-search-hint pointer-events-none absolute inset-y-0 left-0 flex max-w-full items-center ${textSize}`} aria-hidden>
+          <span className={`hero-search-hint-text truncate ${hintPhase === 'out' ? 'is-leaving' : 'is-entering'}`}>
+            {shownPhrase}
+          </span>
         </span>
       ) : null}
     </div>
@@ -399,6 +424,7 @@ export default function HomeHero({
 }: HomeHeroProps) {
   const isDesktop = variant === 'desktop';
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const newYear = useNewYearHeroActive();
 
   useEffect(() => {
     if (!searchHint) return;
@@ -407,15 +433,18 @@ export default function HomeHero({
 
   return (
     <section
-      className={`home-hero relative overflow-visible bg-gradient-to-b from-white via-[#f5f9ff] to-[#e8f2fc] ${
-        isDesktop ? 'hidden lg:block' : 'lg:hidden'
-      } ${isDesktop ? 'pb-10' : 'pb-6'}`}
+      className={`home-hero relative overflow-visible ${
+        newYear
+          ? 'home-hero--ny'
+          : 'bg-gradient-to-b from-white via-[#f5f9ff] to-[#e8f2fc]'
+      } ${isDesktop ? 'hidden lg:block' : 'lg:hidden'} ${isDesktop ? 'pb-10' : 'pb-6'}`}
     >
+      {newYear ? <NewYearHeroDecor /> : null}
       <div
         className={`pointer-events-none absolute right-0 z-[1] ${
           isDesktop
-            ? 'top-28 bottom-0 w-[min(50%,540px)]'
-            : 'top-[6.5rem] bottom-48 w-[min(44vw,188px)]'
+            ? `${newYear ? 'top-24' : 'top-28'} bottom-0 w-[min(50%,540px)]`
+            : `${newYear ? 'top-[4.75rem]' : 'top-[6.5rem]'} bottom-48 w-[min(44vw,188px)]`
         }`}
         aria-hidden
       >
@@ -434,10 +463,27 @@ export default function HomeHero({
       </div>
 
       <div
-        className={`relative z-[2] ${isDesktop ? 'mx-auto max-w-7xl px-8 pb-2 pt-28' : 'pt-[6.5rem]'}`}
+        className={`relative z-[2] ${
+          isDesktop
+            ? `mx-auto max-w-7xl px-8 pb-2 ${newYear ? 'pt-24' : 'pt-28'}`
+            : newYear
+              ? 'pt-[4.75rem]'
+              : 'pt-[6.5rem]'
+        }`}
       >
         <div className={isDesktop ? 'relative max-w-2xl' : 'pl-4 pr-1'}>
           <div className={isDesktop ? '' : 'max-w-[62%]'}>
+            {newYear ? (
+              <p className={`ny-hero-greeting ${isDesktop ? 'ny-hero-greeting--desktop' : ''}`}>
+                <span className="ny-hero-greeting-spark" aria-hidden>
+                  ✦
+                </span>
+                <span className="ny-hero-greeting-text">Happy New Year 2027</span>
+                <span className="ny-hero-greeting-spark" aria-hidden>
+                  ✦
+                </span>
+              </p>
+            ) : null}
             {isDesktop ? (
               <h1 className="text-left text-[36px] font-extrabold leading-tight tracking-tight text-[#0f172a]">
                 <span className="sr-only">{`${SITE_NAME}. `}</span>
@@ -469,25 +515,18 @@ export default function HomeHero({
             </p>
 
             {isDesktop && (
-              <div className="mt-3 flex max-w-md gap-1">
-                {HERO_TRUST_BADGES.map(
-                  ({ title, subtitle, icon: Icon, badgeBg, iconWrap, iconColor }) => (
-                    <div
-                      key={title}
-                      className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 ${badgeBg}`}
-                    >
-                      <div
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${iconWrap}`}
-                      >
-                        <Icon size={14} className={iconColor} strokeWidth={2.5} />
-                      </div>
-                      <div className="min-w-0 leading-[1.05]">
-                        <p className="text-[11px] font-bold text-[#0f172a]">{title}</p>
-                        <p className="text-[10px] text-[#94a3b8]">{subtitle}</p>
-                      </div>
-                    </div>
-                  )
-                )}
+              <div className="home-hero-trust mt-3">
+                {HERO_TRUST_BADGES.map(({ title, subtitle, icon: Icon }) => (
+                  <div key={title} className="home-hero-trust-item">
+                    <span className="home-hero-trust-icon">
+                      <Icon size={15} strokeWidth={2.4} />
+                    </span>
+                    <span className="home-hero-trust-copy">
+                      <span className="home-hero-trust-title">{title}</span>
+                      <span className="home-hero-trust-sub">{subtitle}</span>
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -495,7 +534,7 @@ export default function HomeHero({
 
         <div className={`${isDesktop ? 'mt-4 max-w-4xl' : 'mt-3 px-4'} relative z-30`}>
           {isDesktop ? (
-            <div className="home-search-card relative z-30 flex items-stretch overflow-visible rounded-xl border border-gray-100/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.07)]">
+            <div className="home-search-card relative z-30 flex items-stretch overflow-visible rounded-2xl border border-[#d5dee8] bg-white focus-within:border-[#b7c6d6]">
               <div
                 className={`relative flex min-w-0 flex-[2] items-center gap-2 border-r border-gray-100 px-3.5 py-2.5 transition-colors ${
                   searchHint ? 'rounded-l-xl bg-amber-50/60 ring-2 ring-inset ring-amber-300' : ''
@@ -535,14 +574,14 @@ export default function HomeHero({
               <button
                 type="button"
                 onClick={() => onSearch()}
-                className="home-search-submit flex shrink-0 items-center justify-center gap-1.5 rounded-r-xl bg-[#2563eb] px-5 text-sm font-bold text-white hover:bg-[#1d4ed8]"
+                className="home-search-submit flex shrink-0 items-center justify-center gap-1.5 rounded-r-2xl bg-[#2563eb] px-5 text-sm font-semibold text-white hover:bg-[#1d4ed8]"
               >
                 <Search size={17} strokeWidth={2.5} />
                 Search
               </button>
             </div>
           ) : (
-            <div className="home-search-card relative z-30 overflow-visible rounded-2xl border border-gray-100/80 bg-white text-left shadow-[0_8px_30px_rgba(15,23,42,0.08)]">
+            <div className="home-search-card relative z-30 overflow-visible rounded-2xl border border-[#d5dee8] bg-white text-left focus-within:border-[#b7c6d6]">
               <div
                 className={`relative flex items-center gap-2 border-b border-gray-100 px-3.5 py-3 transition-colors ${
                   searchHint ? 'rounded-t-2xl bg-amber-50/60 ring-2 ring-inset ring-amber-300' : ''
@@ -585,7 +624,7 @@ export default function HomeHero({
               <button
                 type="button"
                 onClick={() => onSearch()}
-                className="home-search-submit flex w-full items-center justify-center gap-2 rounded-b-2xl bg-[#2563eb] py-3.5 text-[15px] font-bold text-white active:bg-[#1d4ed8]"
+                className="home-search-submit flex w-full items-center justify-center gap-2 rounded-b-2xl bg-[#2563eb] py-3.5 text-[15px] font-semibold text-white active:bg-[#1d4ed8]"
               >
                 <Search size={18} strokeWidth={2.5} />
                 Search

@@ -184,15 +184,16 @@ export async function registerBusiness(formData: any) {
     const longitude = parseCoordinate(formData?.longitude);
     const hasMapPin =
       latitude != null && longitude != null && (latitude !== 0 || longitude !== 0);
-    if (hasMapPin) {
-      const pinCheck = await validateMapPinAgainstAddress(latitude, longitude, {
-        city: normalized.city,
-        state: normalized.state,
-        country: normalized.country,
-      });
-      if (!pinCheck.ok) {
-        return { success: false, error: pinCheck.error };
-      }
+    if (!hasMapPin) {
+      return { success: false, error: 'Set your business location on the map.' };
+    }
+    const pinCheck = await validateMapPinAgainstAddress(latitude, longitude, {
+      city: normalized.city,
+      state: normalized.state,
+      country: normalized.country,
+    });
+    if (!pinCheck.ok) {
+      return { success: false, error: pinCheck.error };
     }
 
     console.log('✓ [REGISTER] Validation passed');
@@ -258,6 +259,12 @@ export async function registerBusiness(formData: any) {
       };
     }
 
+    const { storeRegistrationPhotos } = await import('@/lib/registerPhotos.server');
+    const storedPhotos = await storeRegistrationPhotos(formData?.photos);
+    if (!storedPhotos.ok) {
+      return { success: false, error: storedPhotos.error };
+    }
+
     console.log('[REGISTER] Creating business record...');
 
     const now = new Date().toISOString();
@@ -284,7 +291,10 @@ export async function registerBusiness(formData: any) {
         country: normalized.country,
         publicPhone: normalized.mobile,
         businessAddress: normalized.businessAddress,
-        ...(hasMapPin ? { latitude, longitude } : {}),
+        images: syncBusinessImagesWithCover(storedPhotos.urls, storedPhotos.urls[0]),
+        profilePictureUrl: storedPhotos.urls[0],
+        latitude,
+        longitude,
         selectedPlan: normalized.selectedPlan || 'free',
         billingCycle: normalized.billingCycle || 'monthly',
         status: 'Pending',

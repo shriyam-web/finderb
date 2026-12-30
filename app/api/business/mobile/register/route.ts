@@ -3,6 +3,7 @@ import { mobileApiJson, mobileApiOptions } from '@/lib/mobileApiCors';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 export function OPTIONS() {
   return mobileApiOptions();

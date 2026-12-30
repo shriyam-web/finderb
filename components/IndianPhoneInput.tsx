@@ -48,14 +48,14 @@ export default function IndianPhoneInput({
     return (
       <div id={`field-${id}`}>
         <div
-          className={`merchant-auth-phone-field merchant-auth-input-wrap relative flex items-stretch overflow-hidden rounded-[14px] border-2 bg-white transition-[border-color,box-shadow] ${
+          className={`merchant-auth-phone-field merchant-auth-input-wrap relative flex items-stretch ${
             disabled
-              ? 'border-[#e2e8f0] opacity-80'
+              ? 'opacity-80'
               : error
-              ? 'merchant-auth-field-invalid border-rose-400 shadow-[0_0_0_3px_rgba(225,29,72,0.1)]'
+              ? 'merchant-auth-field-invalid'
               : isComplete
-                ? 'border-emerald-500/80 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]'
-                : 'border-[#d4dde8] focus-within:border-[#153551] focus-within:shadow-[0_0_0_3px_rgba(21,53,81,0.1)]'
+                ? 'merchant-auth-phone-field-verified'
+                : ''
           } ${className}`}
         >
           <IndiaPhonePrefix variant="merchant" />
@@ -71,7 +71,7 @@ export default function IndianPhoneInput({
             disabled={disabled}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${id}-error` : undefined}
-            className="min-w-0 flex-1 bg-white px-3.5 py-3.5 disabled:cursor-not-allowed disabled:bg-[#f8fafc] text-[16px] font-semibold tabular-nums tracking-wide text-[#0f273b] outline-none placeholder:font-normal placeholder:text-[#94a3b8] sm:px-4 sm:py-4"
+            className="min-w-0 flex-1 bg-transparent px-0 py-2.5 disabled:cursor-not-allowed text-[16px] font-semibold tabular-nums tracking-wide text-[#0f273b] outline-none placeholder:font-normal placeholder:text-[#94a3b8]"
           />
         </div>
         <MerchantFieldError id={error ? `${id}-error` : undefined} message={error} />

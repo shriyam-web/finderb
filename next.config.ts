@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
     // CVs are accepted up to 5 MB. The server-action default of 1 MB
     // aborts the website apply request before the form handler runs.
     serverActions: {
-      bodySizeLimit: '8mb',
+      bodySizeLimit: '12mb',
     },
   },
   productionBrowserSourceMaps: false,

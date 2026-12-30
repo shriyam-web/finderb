@@ -2,8 +2,11 @@ import { mixedNameLanguageError } from '@/lib/businessAbout';
 import { indianMobileValidationError, normalizeIndianPhoneForStorage } from '@/lib/indianPhone';
 import {
   combineBusinessAddress,
+  combineStructuredRegistrationAddress,
   validateRegistrationAddressLines,
+  validateStructuredRegistrationAddress,
 } from '@/lib/businessAddress';
+import { FREE_LISTING_PHOTO_LIMIT } from '@/lib/pricing/growthPro';
 import {
   validateRegistrationPassword,
 } from '@/lib/security/passwordStrength';
@@ -28,10 +31,16 @@ export type RegistrationStep2Field =
   | 'nestedSubcategoryId'
   | 'addressLine1'
   | 'addressLine2'
+  | 'building'
+  | 'street'
+  | 'landmark'
+  | 'postalPin'
   | 'country'
   | 'state'
   | 'city'
-  | 'publicPhone';
+  | 'publicPhone'
+  | 'photos'
+  | 'mapPin';
 export type RegistrationFieldKey = RegistrationStep1Field | RegistrationStep2Field | '_form';
 export type RegistrationFieldErrors = Partial<Record<RegistrationFieldKey, string>>;
 
@@ -50,10 +59,21 @@ export function mapRegistrationServerError(error: string): RegistrationFieldErro
   if (lower.includes('mobile') || lower.includes('phone')) return { mobile: error };
   if (lower.includes('password')) return { password: error };
   if (lower.includes('full name') || lower.includes('owner')) return { fullName: error };
+  if (lower.includes('business type')) return { entityType: error };
   if (lower.includes('business name') || lower.includes('legal name')) return { businessName: error };
   if (lower.includes('category')) return { categoryId: error };
   if (lower.includes('subcategory')) return { subcategoryId: error };
-  if (lower.includes('address')) return { addressLine1: error };
+  if (lower.includes('photo')) return { photos: error };
+  if (lower.includes('pin code') || lower.includes('postal') || lower.includes('6-digit pin')) {
+    return { postalPin: error };
+  }
+  if (lower.includes('map') || lower.includes('location') || lower.includes('pin is') || lower.includes('map pin')) {
+    return { mapPin: error };
+  }
+  if (lower.includes('building')) return { building: error };
+  if (lower.includes('street')) return { street: error };
+  if (lower.includes('landmark')) return { landmark: error };
+  if (lower.includes('address')) return { building: error };
   if (lower.includes('country')) return { country: error };
   if (lower.includes('state')) return { state: error };
   if (lower.includes('city')) return { city: error };
@@ -68,16 +88,23 @@ const REGISTRATION_FIELD_SCROLL_ORDER: RegistrationFieldKey[] = [
   'confirmPassword',
   'mobile',
   'whatsappNumber',
+  'entityType',
   'businessName',
   'displayName',
   'categoryId',
   'subcategoryId',
   'nestedSubcategoryId',
+  'building',
+  'street',
+  'landmark',
+  'postalPin',
   'addressLine1',
   'addressLine2',
   'country',
   'state',
   'city',
+  'mapPin',
+  'photos',
   'publicPhone',
 ];
 
@@ -124,6 +151,13 @@ export type RegistrationStep2Input = {
   publicPhone: string;
   addressLine1: string;
   addressLine2?: string;
+  building?: string;
+  street?: string;
+  landmark?: string;
+  postalPin?: string;
+  photos?: string[];
+  latitude?: number | null;
+  longitude?: number | null;
   hasSubcategories: boolean;
   hasNestedSubcategories?: boolean;
 };
@@ -275,8 +309,18 @@ export function validateRegistrationBusinessFields(data: {
   );
 }
 
-export function validateRegistrationStep2Fields(
-  input: RegistrationStep2Input,
+export function validateRegistrationBusinessStepFields(
+  input: Pick<
+    RegistrationStep2Input,
+    | 'businessName'
+    | 'displayName'
+    | 'entityType'
+    | 'categoryId'
+    | 'subcategoryId'
+    | 'nestedSubcategoryId'
+    | 'hasSubcategories'
+    | 'hasNestedSubcategories'
+  >,
 ): RegistrationFieldErrors {
   const errors: RegistrationFieldErrors = {};
 
@@ -301,8 +345,33 @@ export function validateRegistrationStep2Fields(
     errors.entityType = 'Please select your business type.';
   }
 
-  const addressError = validateRegistrationAddressLines(input.addressLine1, input.addressLine2);
-  if (addressError) errors.addressLine1 = addressError;
+  return errors;
+}
+
+export function validateRegistrationPlaceStepFields(
+  input: Pick<
+    RegistrationStep2Input,
+    | 'city'
+    | 'state'
+    | 'country'
+    | 'publicPhone'
+    | 'building'
+    | 'street'
+    | 'landmark'
+    | 'postalPin'
+    | 'photos'
+    | 'latitude'
+    | 'longitude'
+  >,
+): RegistrationFieldErrors {
+  const errors: RegistrationFieldErrors = {};
+  const structured = {
+    building: input.building ?? '',
+    street: input.street ?? '',
+    landmark: input.landmark ?? '',
+    postalPin: input.postalPin ?? '',
+  };
+  Object.assign(errors, validateStructuredRegistrationAddress(structured));
 
   if (!input.country.trim()) errors.country = 'Please select your country.';
   if (!input.state.trim()) errors.state = 'Please select your state.';
@@ -311,7 +380,32 @@ export function validateRegistrationStep2Fields(
   const publicPhoneError = validatePublicPhone(input.publicPhone);
   if (publicPhoneError) errors.publicPhone = publicPhoneError;
 
+  const photoCount = input.photos?.filter(Boolean).length ?? 0;
+  if (photoCount < 1) {
+    errors.photos = 'Add at least one photo of your shop, counter, or work.';
+  } else if (photoCount > FREE_LISTING_PHOTO_LIMIT) {
+    errors.photos = `You can add up to ${FREE_LISTING_PHOTO_LIMIT} photos during registration.`;
+  }
+
+  if (
+    input.latitude == null ||
+    input.longitude == null ||
+    !Number.isFinite(input.latitude) ||
+    !Number.isFinite(input.longitude)
+  ) {
+    errors.mapPin = 'Set your business location on the map.';
+  }
+
   return errors;
+}
+
+export function validateRegistrationStep2Fields(
+  input: RegistrationStep2Input,
+): RegistrationFieldErrors {
+  return {
+    ...validateRegistrationBusinessStepFields(input),
+    ...validateRegistrationPlaceStepFields(input),
+  };
 }
 
 export function validateRegistrationStep2(input: RegistrationStep2Input): string | null {
@@ -366,6 +460,13 @@ export function validateAndNormalizeRegistrationPayload(data: {
   publicPhone?: string;
   addressLine1?: string;
   addressLine2?: string;
+  building?: string;
+  street?: string;
+  landmark?: string;
+  postalPin?: string;
+  photos?: string[];
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   businessAddress?: string;
   location?: string;
   selectedPlan?: string;
@@ -379,6 +480,36 @@ export function validateAndNormalizeRegistrationPayload(data: {
   });
   if (step1Error) return { ok: false, error: step1Error };
 
+  const structuredAddress = {
+    building: data.building ?? '',
+    street: data.street ?? '',
+    landmark: data.landmark ?? '',
+    postalPin: data.postalPin ?? '',
+  };
+  const structuredErrors = validateStructuredRegistrationAddress(structuredAddress);
+  const firstStructured = Object.values(structuredErrors)[0];
+  if (firstStructured) return { ok: false, error: firstStructured };
+  const combinedStructured = combineStructuredRegistrationAddress(structuredAddress);
+  const addressLine1 = combinedStructured.addressLine1;
+  const addressLine2 = combinedStructured.addressLine2;
+
+  const photoCount = Array.isArray(data.photos) ? data.photos.filter(Boolean).length : 0;
+  if (photoCount < 1) {
+    return { ok: false, error: 'Add at least one photo of your shop, counter, or work.' };
+  }
+  if (photoCount > FREE_LISTING_PHOTO_LIMIT) {
+    return {
+      ok: false,
+      error: `You can add up to ${FREE_LISTING_PHOTO_LIMIT} photos during registration.`,
+    };
+  }
+
+  const latitude = Number(data.latitude);
+  const longitude = Number(data.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || (latitude === 0 && longitude === 0)) {
+    return { ok: false, error: 'Set your business location on the map.' };
+  }
+
   const step2Error = validateRegistrationBusinessFields({
     businessName: data.businessName ?? '',
     displayName: data.displayName,
@@ -388,8 +519,8 @@ export function validateAndNormalizeRegistrationPayload(data: {
     state: data.state ?? '',
     country: data.country ?? '',
     publicPhone: data.publicPhone ?? '',
-    addressLine1: data.addressLine1 ?? data.businessAddress ?? '',
-    addressLine2: data.addressLine2,
+    addressLine1,
+    addressLine2,
   });
   if (step2Error) return { ok: false, error: step2Error };
 
@@ -412,8 +543,8 @@ export function validateAndNormalizeRegistrationPayload(data: {
     state: data.state ?? '',
     country: data.country ?? '',
     publicPhone: data.publicPhone ?? '',
-    addressLine1: data.addressLine1 ?? data.businessAddress ?? '',
-    addressLine2: data.addressLine2,
+    addressLine1,
+    addressLine2,
     location: data.location,
     categoryId: '',
     subcategoryId: '',

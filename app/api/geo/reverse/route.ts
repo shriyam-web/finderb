@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { resolveCityFromCoordinates } from '@/app/actions/location';
+import { lookupRegistrationAddressFromCoordinates, resolveCityFromCoordinates } from '@/app/actions/location';
 import { mobileApiJson, mobileApiOptions } from '@/lib/mobileApiCors';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +18,19 @@ export async function GET(request: NextRequest) {
   }
 
   const resolved = await resolveCityFromCoordinates(lat, lng);
+  if (params.get('details') === 'address') {
+    const found = await lookupRegistrationAddressFromCoordinates(lat, lng);
+    if (!found.address) {
+      return mobileApiJson({ error: 'Address not found' }, 404);
+    }
+    return mobileApiJson({
+      ...found.address,
+      area: resolved.area ?? null,
+      city: resolved.cityName ?? null,
+      region: resolved.state ?? null,
+    });
+  }
+
   if (!resolved.success || !resolved.cityName) {
     return mobileApiJson({ error: 'Place not found' }, 404);
   }

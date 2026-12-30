@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { CheckCircle2, Crosshair, Link2, Map as MapIcon, MapPin, X } from 'lucide-react';
-import { resolveGoogleMapsLocation, validateMapPinAgainstAddress } from '@/app/actions/location';
+import { geocodePlaceQuery, resolveGoogleMapsLocation, validateMapPinAgainstAddress } from '@/app/actions/location';
 import { mapEmbedSrc } from '@/lib/businessContact';
 
 const GoogleMapPinPicker = dynamic(() => import('@/components/maps/GoogleMapPinPicker'), {
@@ -19,6 +19,10 @@ type RegisterMapPinProps = {
   country: string;
   pin: RegisterPin | null;
   onChange: (pin: RegisterPin | null) => void;
+  error?: string;
+  addressQuery?: string;
+  active?: boolean;
+  onGpsLocated?: (coords: { latitude: number; longitude: number }) => void;
 };
 
 function readCurrentPosition(): Promise<GeolocationPosition> {
@@ -31,12 +35,25 @@ function readCurrentPosition(): Promise<GeolocationPosition> {
   });
 }
 
-export default function RegisterMapPin({ city, state, country, pin, onChange }: RegisterMapPinProps) {
-  const [busy, setBusy] = useState<'gps' | 'link' | 'map' | null>(null);
+export default function RegisterMapPin({
+  city,
+  state,
+  country,
+  pin,
+  onChange,
+  error: fieldError,
+  addressQuery = '',
+  active = true,
+  onGpsLocated,
+}: RegisterMapPinProps) {
+  const [busy, setBusy] = useState<'gps' | 'link' | 'map' | 'address' | null>(null);
   const [error, setError] = useState('');
   const [link, setLink] = useState('');
   const [linkOpen, setLinkOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const gpsTriedFor = useRef('');
+  const addressTriedFor = useRef('');
+  const [gpsSettled, setGpsSettled] = useState(false);
   const ready = Boolean(city.trim());
 
   const acceptPin = async (latitude: number, longitude: number) => {
@@ -51,24 +68,57 @@ export default function RegisterMapPin({ city, state, country, pin, onChange }: 
     return true;
   };
 
-  const pinCurrentLocation = async () => {
+  const pinCurrentLocation = async (showError = true) => {
     if (!ready || busy) return;
     if (!('geolocation' in navigator)) {
-      setError('This browser cannot share your location. Search on Google Maps or paste a link instead.');
+      if (showError) {
+        setError('This browser cannot share your location. Search on Google Maps or paste a link instead.');
+      }
       return;
     }
-    setError('');
+    if (showError) setError('');
     setBusy('gps');
     try {
       const position = await readCurrentPosition();
-      await acceptPin(position.coords.latitude, position.coords.longitude);
+      const accepted = await acceptPin(position.coords.latitude, position.coords.longitude);
+      if (accepted) {
+        onGpsLocated?.({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+      } else if (!showError) {
+        setError('');
+      }
     } catch (reason) {
+      if (!showError) return;
       const denied = (reason as GeolocationPositionError)?.code === 1;
       setError(
         denied
           ? 'Location access was blocked. Allow it in your browser, or search on Google Maps.'
           : 'Could not read your current location. Search on Google Maps or paste a link instead.',
       );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const pinFromAddress = async (showError = true) => {
+    if (!ready || busy) return;
+    const query = [addressQuery, city, state, country].map((part) => part.trim()).filter(Boolean).join(', ');
+    if (!addressQuery.trim()) {
+      if (showError) setError('Add the building and street first, then we can suggest a pin.');
+      return;
+    }
+    if (showError) setError('');
+    setBusy('address');
+    try {
+      const located = await geocodePlaceQuery(query);
+      if (!located) {
+        if (showError) setError('Could not find that address. Use current location or drop a pin on the map.');
+        return;
+      }
+      const accepted = await acceptPin(located.latitude, located.longitude);
+      if (!accepted && !showError) setError('');
     } finally {
       setBusy(null);
     }
@@ -105,20 +155,53 @@ export default function RegisterMapPin({ city, state, country, pin, onChange }: 
     onChange(null);
     setError('');
     setLink('');
+    gpsTriedFor.current = '';
+    addressTriedFor.current = '';
+    setGpsSettled(false);
   };
+
+  useEffect(() => {
+    gpsTriedFor.current = '';
+    addressTriedFor.current = '';
+    setGpsSettled(false);
+  }, [city]);
+
+  useEffect(() => {
+    if (!active || !ready || pin || busy) return;
+    if (gpsTriedFor.current === city) return;
+    gpsTriedFor.current = city;
+    void pinCurrentLocation(false).finally(() => setGpsSettled(true));
+    // First action on Place: try the current location as soon as the city is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, ready, city, pin]);
+
+  useEffect(() => {
+    if (!active || !ready || pin || busy || !gpsSettled) return;
+    const query = addressQuery.trim();
+    if (!query) return;
+    const key = `${city}|${query}`;
+    if (addressTriedFor.current === key) return;
+    const timer = window.setTimeout(() => {
+      addressTriedFor.current = key;
+      void pinFromAddress(false);
+    }, 700);
+    return () => window.clearTimeout(timer);
+    // If GPS did not set a pin, suggest one from the address.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, ready, city, pin, addressQuery, gpsSettled, busy]);
 
   const embedUrl = pin ? mapEmbedSrc({ latitude: pin.latitude, longitude: pin.longitude }) : undefined;
   const placeQuery = [city, state, country].map((part) => part.trim()).filter(Boolean).join(', ');
 
   return (
-    <div className="rounded-2xl border-2 border-[#dfe6ee] bg-white p-4">
+    <div id="field-mapPin" className="rounded-2xl border-2 border-[#dfe6ee] bg-white p-4">
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-[#153551]">
           <MapPin size={16} />
           Business location on map
         </p>
-        <span className="rounded-full bg-[#f1f5f9] px-2 py-0.5 text-[11px] font-semibold text-[#64748b]">
-          Optional
+        <span className="rounded-full bg-[#e8f1fb] px-2 py-0.5 text-[11px] font-semibold text-[#215481]">
+          Required
         </span>
       </div>
 
@@ -149,19 +232,28 @@ export default function RegisterMapPin({ city, state, country, pin, onChange }: 
         <div className="mt-3 space-y-3">
           <p className="text-xs leading-relaxed text-[#64748b]">
             {ready
-              ? `Add the exact spot so customers can find you. The pin has to sit inside ${city}.`
-              : 'Select a city first. The written address is enough if you skip this.'}
+              ? `Set the exact spot so customers can find you. The pin has to sit inside ${city}.`
+              : 'Select a city first, then set the shop location on the map.'}
           </p>
-          <div className="grid gap-2 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => void pinCurrentLocation()}
-              disabled={!ready || busy !== null}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#cfe0f1] bg-[#f3f8fd] px-3 py-2.5 text-sm font-semibold text-[#215481] transition-colors hover:bg-[#e7f1fb] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Crosshair size={16} />
-              {busy === 'gps' ? 'Checking…' : 'Current location'}
-            </button>
+          <button
+            type="button"
+            onClick={() => void pinCurrentLocation()}
+            disabled={!ready || busy !== null}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#153551] px-3 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#215481] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Crosshair size={16} />
+            {busy === 'gps' ? 'Checking…' : 'Use current location'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void pinFromAddress()}
+            disabled={!ready || busy !== null}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[#cfe0f1] bg-[#f3f8fd] px-3 py-2.5 text-sm font-semibold text-[#215481] transition-colors hover:bg-[#e7f1fb] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <MapPin size={16} />
+            {busy === 'address' ? 'Finding address…' : 'Suggest pin from address'}
+          </button>
+          <div className="grid gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => {
@@ -222,7 +314,9 @@ export default function RegisterMapPin({ city, state, country, pin, onChange }: 
         </div>
       )}
 
-      {error ? <p className="mt-3 text-xs leading-relaxed text-red-600">{error}</p> : null}
+      {error || fieldError ? (
+        <p className="mt-3 text-xs leading-relaxed text-red-600">{error || fieldError}</p>
+      ) : null}
     </div>
   );
 }

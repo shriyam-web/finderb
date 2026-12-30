@@ -220,9 +220,11 @@ export default function BusinessLoginScreen() {
 
           <Pressable
             onPress={() => router.push('/(tabs)/business-register')}
-            style={styles.switch}
+            style={({ pressed }) => [styles.registerBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Register a new business"
           >
-            <Text style={styles.switchText}>New business? Register</Text>
+            <Text style={styles.registerBtnText}>Register a new business</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -324,10 +326,19 @@ const useStyles = createThemedStyles((colors) => {
   },
   pressed: { opacity: 0.9 },
   disabled: { opacity: 0.7 },
-  switch: { alignItems: 'center', paddingVertical: 18 },
-  switchText: {
+  registerBtn: {
+    marginTop: 14,
+    minHeight: 52,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: b.blue,
+    backgroundColor: '#FFFFFF',
+  },
+  registerBtnText: {
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: 16,
     color: b.blue,
   },
 };

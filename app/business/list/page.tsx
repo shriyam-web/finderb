@@ -65,7 +65,7 @@ export default function BusinessListLandingPage() {
   const faqs = [
     {
       q: 'What are the benefits of listing a business on FinderB?',
-      a: 'Listing on FinderB helps you reach millions of potential customers, build trust, and grow your business online with a professional presence and verified leads.'
+      a: 'Listing on FinderB helps local customers find you when they search your category, build trust, and grow your business online with a professional presence.'
     },
     {
       q: 'Can I list my business on FinderB?',

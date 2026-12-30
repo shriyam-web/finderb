@@ -36,7 +36,7 @@ export default function MerchantPasswordField({
     PASSWORD_MIN_LENGTH_MERCHANT,
   );
   const strengthLabel = getPasswordStrengthLabel(level);
-  const showMeter = showStrength && value.length > 0;
+  const showMeter = showStrength;
 
   return (
     <div id={`field-${id}`}>
@@ -47,7 +47,7 @@ export default function MerchantPasswordField({
         <Lock
           size={17}
           strokeWidth={2}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94a3b8] transition-colors group-focus-within:text-[#153551]"
+          className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-[#94a3b8] transition-colors group-focus-within:text-[#153551]"
         />
         <input
           id={id}
@@ -61,12 +61,12 @@ export default function MerchantPasswordField({
               .filter(Boolean)
               .join(' ') || undefined
           }
-          className={`${merchantAuthFieldClass} pr-11 ${error ? 'merchant-auth-field-invalid' : ''}`}
+          className={`${merchantAuthFieldClass} pr-8 ${error ? 'merchant-auth-field-invalid' : ''}`}
         />
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#94a3b8] transition-colors hover:text-[#153551]"
+          className="absolute right-0 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#94a3b8] transition-colors hover:text-[#153551]"
           aria-label={visible ? 'Hide password' : 'Show password'}
         >
           {visible ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -75,29 +75,35 @@ export default function MerchantPasswordField({
 
       {showMeter ? (
         <div id={`${id}-strength`} className="mt-2.5 space-y-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e8edf2]">
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${getPasswordStrengthBarClass(level)}`}
-                style={{ width: `${Math.max(score, 8)}%` }}
-              />
+          {value.length > 0 ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e8edf2]">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${getPasswordStrengthBarClass(level)}`}
+                  style={{ width: `${Math.max(score, 8)}%` }}
+                />
+              </div>
+              {strengthLabel ? (
+                <span
+                  className={`shrink-0 text-[11px] font-bold uppercase tracking-wide ${
+                    level === 'weak'
+                      ? 'text-rose-600'
+                      : level === 'fair'
+                        ? 'text-amber-600'
+                        : level === 'good'
+                          ? 'text-sky-700'
+                          : 'text-emerald-600'
+                  }`}
+                >
+                  {strengthLabel}
+                </span>
+              ) : null}
             </div>
-            {strengthLabel ? (
-              <span
-                className={`shrink-0 text-[11px] font-bold uppercase tracking-wide ${
-                  level === 'weak'
-                    ? 'text-rose-600'
-                    : level === 'fair'
-                      ? 'text-amber-600'
-                      : level === 'good'
-                        ? 'text-sky-700'
-                        : 'text-emerald-600'
-                }`}
-              >
-                {strengthLabel}
-              </span>
-            ) : null}
-          </div>
+          ) : (
+            <p className="text-[12px] leading-relaxed text-[#64748b]">
+              Use at least {PASSWORD_MIN_LENGTH_MERCHANT} characters. A capital letter, number, or symbol makes it stronger.
+            </p>
+          )}
           <ul className="grid gap-1 sm:grid-cols-2">
             {requirements.map((req) => (
               <li

@@ -85,6 +85,7 @@ export default function RegisterHero({
                     onSubmit={onStart}
                     error={mobileError}
                     placeholder="Enter your mobile number"
+                    tone="go"
                   />
 
                   <MerchantAuthFormLegal />

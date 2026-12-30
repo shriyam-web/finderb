@@ -1,5 +1,6 @@
 'use server';
 
+import { foundAddressFromGoogleResults } from '@/lib/businessAddress';
 import {
   formatResolvedAddressLabel,
   hasResolvedMapAddress,
@@ -339,6 +340,37 @@ export async function resolveGoogleMapsLocation(input: string) {
     normalizedUrl: buildGoogleMapsUrl(coords.latitude, coords.longitude),
     resolvedUrl,
   };
+}
+
+export async function lookupRegistrationAddressFromCoordinates(
+  latitude: number,
+  longitude: number,
+) {
+  const geocodeLimit = await enforceRateLimit('geocode', 'lookup-register-address');
+  if (!geocodeLimit.ok) {
+    return { success: false as const, address: null };
+  }
+  if (latitude == null || longitude == null || (latitude === 0 && longitude === 0)) {
+    return { success: false as const, address: null };
+  }
+
+  const googleKey = getGoogleMapsServerKeyOrFallback();
+  if (!googleKey) return { success: false as const, address: null };
+
+  try {
+    const params = new URLSearchParams({
+      latlng: `${latitude},${longitude}`,
+      key: googleKey,
+    });
+    const response = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`);
+    const data = await response.json();
+    const results = Array.isArray(data?.results) ? data.results : [];
+    const address = foundAddressFromGoogleResults(results);
+    return { success: Boolean(address), address };
+  } catch (error) {
+    console.error('Google registration address lookup failed:', error);
+    return { success: false as const, address: null };
+  }
 }
 
 export async function lookupPlaceNameFromCoordinates(

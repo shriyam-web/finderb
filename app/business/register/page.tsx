@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useOtpCooldown } from '@/hooks/useOtpCooldown';
+import { useState, useEffect, useRef } from 'react';
+import { otpWaitSecondsFromError, useOtpCooldown } from '@/hooks/useOtpCooldown';
 import { useSearchParams } from 'next/navigation';
 import {
   CheckCircle2,
@@ -15,6 +15,12 @@ import { Country, State, City } from 'country-state-city';
 import BusinessRegisterLanding from '@/components/business/BusinessRegisterLanding';
 import BusinessRegisterWizard from '@/components/business/BusinessRegisterWizard';
 import type { RegisterPin } from '@/components/business/RegisterMapPin';
+import FoundAddressConfirmDialog from '@/components/business/FoundAddressConfirmDialog';
+import { lookupRegistrationAddressFromCoordinates } from '@/app/actions/location';
+import {
+  registrationAddressIsBlank,
+  type FoundRegistrationAddress,
+} from '@/lib/businessAddress';
 import CategoryIcon from '@/components/CategoryIcon';
 import { MerchantAuthPage } from '@/components/business/MerchantAuthShell';
 import {
@@ -35,16 +41,24 @@ import {
   validateRegistrationMobile,
   validateRegistrationStep1Fields,
   validateRegistrationStep2Fields,
+  validateRegistrationBusinessStepFields,
+  validateRegistrationPlaceStepFields,
   mapRegistrationServerError,
   scrollToFirstRegistrationError,
   type RegistrationFieldErrors,
   type RegistrationFieldKey,
 } from '@/lib/merchantRegistrationValidation';
 import CountryFlagPrefix from '@/components/CountryFlagPrefix';
-import { combineBusinessAddress } from '@/lib/businessAddress';
+import { combineStructuredRegistrationAddress } from '@/lib/businessAddress';
 import { markNewBusinessOnboarding } from '@/lib/businessOnboarding';
 import AuthRedirectScreen from '@/components/auth/AuthRedirectScreen';
 import { useAlreadyLoggedInRedirect } from '@/hooks/useAlreadyLoggedInRedirect';
+import {
+  clearRegisterDraft,
+  readRegisterDraft,
+  writeRegisterDraft,
+} from '@/lib/registerDraft';
+import { isValidIndianMobileDigits } from '@/lib/indianPhone';
 type LiveCategory = {
   id: string;
   name: string;
@@ -167,8 +181,46 @@ function RegisterFormContent() {
     publicPhone: '',
     addressLine1: '',
     addressLine2: '',
+    building: '',
+    street: '',
+    landmark: '',
+    postalPin: '',
   });
   const [mapPin, setMapPin] = useState<RegisterPin | null>(null);
+  const [foundAddress, setFoundAddress] = useState<FoundRegistrationAddress | null>(null);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [draftReady, setDraftReady] = useState(false);
+  const autoSentMobile = useRef('');
+  const autoSentEmail = useRef('');
+  const autoSentWhatsapp = useRef('');
+  const restoredCategory = useRef<{ categoryId: string; subcategoryId: string; nestedSubcategoryId: string } | null>(null);
+
+  useEffect(() => {
+    const draft = readRegisterDraft();
+    if (draft?.showForm) {
+      setMobile(draft.mobile || '');
+      setShowForm(true);
+      setStep(Math.min(Math.max(draft.step || 1, 1), 3));
+      setFormData((prev) => ({ ...prev, ...draft.formData }));
+      setEmailVerified(Boolean(draft.emailVerified && draft.emailVerificationToken));
+      setEmailVerificationToken(draft.emailVerificationToken || '');
+      setMobileProof(draft.mobileProof || '');
+      setMobileProofFor(draft.mobileProofFor || '');
+      setUseMobileForWhatsApp(draft.useMobileForWhatsApp !== false);
+      setWhatsapp(draft.whatsapp || '');
+      setWhatsappProof(draft.whatsappProof || '');
+      setWhatsappProofFor(draft.whatsappProofFor || '');
+      setMapPin(draft.mapPin || null);
+      setPhotos(Array.isArray(draft.photos) ? draft.photos.slice(0, 3) : []);
+      setFieldErrors({});
+      restoredCategory.current = {
+        categoryId: draft.formData.categoryId || '',
+        subcategoryId: draft.formData.subcategoryId || '',
+        nestedSubcategoryId: draft.formData.nestedSubcategoryId || '',
+      };
+    }
+    setDraftReady(true);
+  }, []);
 
   const countryOptions = Country.getAllCountries().map((c) => ({
     label: c.name,
@@ -280,7 +332,13 @@ function RegisterFormContent() {
       if (!reuseConfirmed && (await needsReuseConfirm({ kind: 'email', value: emailKey }))) return;
       const result = await sendMerchantRegisterEmailOtp(email);
       if (!result.success) {
-        const mapped = mapRegistrationServerError(result.error);
+        const wait = otpWaitSecondsFromError(result.error);
+        if (wait) {
+          emailOtpCooldown.markWait(emailKey, wait);
+          setFieldErrors({});
+          return;
+        }
+        const mapped = { emailOtp: result.error };
         setFieldErrors(mapped);
         scrollToFirstRegistrationError(mapped);
         return;
@@ -343,6 +401,12 @@ function RegisterFormContent() {
       if (!reuseConfirmed && (await needsReuseConfirm({ kind: 'mobile', value: mobileDigits }))) return;
       const result = await sendMerchantRegisterPhoneOtp(mobileDigits);
       if (!result.success) {
+        const wait = otpWaitSecondsFromError(result.error);
+        if (wait) {
+          mobileOtpCooldown.markWait(mobileDigits, wait);
+          setFieldErrors({});
+          return;
+        }
         const mapped = { mobile: result.error };
         setFieldErrors(mapped);
         scrollToFirstRegistrationError(mapped);
@@ -411,6 +475,12 @@ function RegisterFormContent() {
     try {
       const result = await sendMerchantRegisterPhoneOtp(whatsappDigits);
       if (!result.success) {
+        const wait = otpWaitSecondsFromError(result.error);
+        if (wait) {
+          whatsappOtpCooldown.markWait(whatsappDigits, wait);
+          setFieldErrors({});
+          return;
+        }
         const mapped = { whatsappNumber: result.error };
         setFieldErrors(mapped);
         scrollToFirstRegistrationError(mapped);
@@ -518,7 +588,21 @@ function RegisterFormContent() {
     });
   };
 
-  const stepLabels = ['Basic Details', 'Business Info', 'Success'];
+  useEffect(() => {
+    const saved = restoredCategory.current;
+    if (!draftReady || !saved?.categoryId) return;
+    restoredCategory.current = null;
+    void (async () => {
+      await handleCategoryChange(saved.categoryId);
+      if (saved.subcategoryId) {
+        await handleSubcategoryChange(saved.subcategoryId);
+        if (saved.nestedSubcategoryId) handleNestedSubcategoryChange(saved.nestedSubcategoryId);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftReady]);
+
+  const stepLabels = ['Verify', 'Business', 'Place', 'Success'];
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -568,23 +652,44 @@ function RegisterFormContent() {
     }
 
     if (step === 2) {
-      const errors = validateRegistrationStep2Fields({
+      const errors = validateRegistrationBusinessStepFields({
         businessName: formData.businessName,
-        displayName: formData.displayName,
+        displayName: formData.displayName || formData.businessName,
         entityType: formData.entityType,
         categoryId: formData.categoryId,
         subcategoryId: formData.subcategoryId,
         nestedSubcategoryId: formData.nestedSubcategoryId,
+        hasSubcategories: subCategories.length > 0,
+        hasNestedSubcategories: nestedSubCategories.length > 0,
+      });
+      if (Object.keys(errors).length > 0) {
+        setFieldErrors(errors);
+        scrollToFirstRegistrationError(errors);
+        return;
+      }
+      setFieldErrors({});
+      setFormData((prev) => ({
+        ...prev,
+        displayName: prev.displayName.trim() || prev.businessName.trim(),
+        publicPhone: mobile,
+      }));
+      setStep(3);
+      return;
+    }
+
+    if (step === 3) {
+      const errors = validateRegistrationPlaceStepFields({
         city: formData.city,
         state: formData.state,
         country: formData.country,
-        countryCode: formData.countryCode,
-        stateCode: formData.stateCode,
         publicPhone: mobile,
-        addressLine1: formData.addressLine1,
-        addressLine2: formData.addressLine2,
-        hasSubcategories: subCategories.length > 0,
-        hasNestedSubcategories: nestedSubCategories.length > 0,
+        building: formData.building,
+        street: formData.street,
+        landmark: formData.landmark,
+        postalPin: formData.postalPin,
+        photos,
+        latitude: mapPin?.latitude ?? null,
+        longitude: mapPin?.longitude ?? null,
       });
       if (Object.keys(errors).length > 0) {
         setFieldErrors(errors);
@@ -595,13 +700,41 @@ function RegisterFormContent() {
       return;
     }
 
-    if (step === 3) {
+    if (step === 4) {
       markNewBusinessOnboarding();
       window.location.href = '/business/dashboard?welcome=1';
     }
   };
 
-  const prevStep = () => setStep((s) => Math.max(s - 1, 1));
+  const prevStep = () => {
+    setFieldErrors({});
+    setStep((s) => Math.max(s - 1, 1));
+  };
+
+  const offerFoundAddress = async (coords: { latitude: number; longitude: number }) => {
+    if (
+      !registrationAddressIsBlank({
+        building: formData.building,
+        street: formData.street,
+        landmark: formData.landmark,
+        postalPin: formData.postalPin,
+      })
+    ) {
+      return;
+    }
+    const found = await lookupRegistrationAddressFromCoordinates(coords.latitude, coords.longitude);
+    if (
+      found.address &&
+      registrationAddressIsBlank({
+        building: formData.building,
+        street: formData.street,
+        landmark: formData.landmark,
+        postalPin: formData.postalPin,
+      })
+    ) {
+      setFoundAddress(found.address);
+    }
+  };
 
   const handleRegistration = async () => {
     const step1Errors = validateRegistrationStep1Fields({
@@ -652,7 +785,7 @@ function RegisterFormContent() {
 
     const step2Errors = validateRegistrationStep2Fields({
       businessName: formData.businessName,
-      displayName: formData.displayName,
+      displayName: formData.displayName || formData.businessName,
       entityType: formData.entityType,
       categoryId: formData.categoryId,
       subcategoryId: formData.subcategoryId,
@@ -664,10 +797,21 @@ function RegisterFormContent() {
       publicPhone: mobile,
       addressLine1: formData.addressLine1,
       addressLine2: formData.addressLine2,
+      building: formData.building,
+      street: formData.street,
+      landmark: formData.landmark,
+      postalPin: formData.postalPin,
+      photos,
+      latitude: mapPin?.latitude ?? null,
+      longitude: mapPin?.longitude ?? null,
       hasSubcategories: subCategories.length > 0,
+      nestedSubcategoryId: formData.nestedSubcategoryId,
+      hasNestedSubcategories: nestedSubCategories.length > 0,
     });
     if (Object.keys(step2Errors).length > 0) {
       setFieldErrors(step2Errors);
+      const placeKeys = ['building', 'street', 'landmark', 'postalPin', 'city', 'state', 'country', 'photos', 'mapPin', 'publicPhone'];
+      setStep(placeKeys.some((key) => step2Errors[key as keyof typeof step2Errors]) ? 3 : 2);
       scrollToFirstRegistrationError(step2Errors);
       return;
     }
@@ -686,16 +830,26 @@ function RegisterFormContent() {
           : sub && parent
             ? `${parent.name} › ${sub.name}`
             : parent?.name || formData.category;
+      const combinedAddress = combineStructuredRegistrationAddress({
+        building: formData.building,
+        street: formData.street,
+        landmark: formData.landmark,
+        postalPin: formData.postalPin,
+      });
       const registrationData = {
         ...formData,
         confirmPassword: undefined,
         category: draftLabel,
         mobile,
         publicPhone: mobile,
-        addressLine1: formData.addressLine1,
-        addressLine2: formData.addressLine2,
-        businessAddress: combineBusinessAddress(formData.addressLine1, formData.addressLine2),
-        ...(mapPin ? { latitude: mapPin.latitude, longitude: mapPin.longitude } : {}),
+        country: 'India',
+        countryCode: 'IN',
+        addressLine1: combinedAddress.addressLine1,
+        addressLine2: combinedAddress.addressLine2,
+        businessAddress: `${combinedAddress.addressLine1}, ${combinedAddress.addressLine2}`,
+        photos,
+        latitude: mapPin?.latitude,
+        longitude: mapPin?.longitude,
         selectedPlan,
         billingCycle,
         emailVerificationToken,
@@ -714,8 +868,11 @@ function RegisterFormContent() {
         city: registrationData.city,
         state: registrationData.state,
         publicPhone: registrationData.publicPhone,
-        addressLine1: registrationData.addressLine1,
-        addressLine2: registrationData.addressLine2,
+        building: registrationData.building,
+        street: registrationData.street,
+        landmark: registrationData.landmark,
+        postalPin: registrationData.postalPin,
+        photoCount: photos.length,
         selectedPlan: registrationData.selectedPlan,
         billingCycle: registrationData.billingCycle,
       });
@@ -725,7 +882,8 @@ function RegisterFormContent() {
       if (result.success) {
         setRegisteredBusiness(result.business);
         setFieldErrors({});
-        setStep(3);
+        clearRegisterDraft();
+        setStep(4);
       } else {
         console.error('Registration failed:', result.error);
         const message = result.error || 'Registration failed. Please try again.';
@@ -739,6 +897,10 @@ function RegisterFormContent() {
         }
         if (isStep1RegistrationError(message)) {
           setStep(1);
+        } else if (/address|city|state|photo|map|pin|building|street|landmark/i.test(message)) {
+          setStep(3);
+        } else {
+          setStep(2);
         }
         setFieldErrors(mappedErrors);
         scrollToFirstRegistrationError(mappedErrors);
@@ -763,6 +925,69 @@ function RegisterFormContent() {
     }
   };
 
+  useEffect(() => {
+    if (!draftReady || !showForm || registeredBusiness) return;
+    writeRegisterDraft({
+      mobile,
+      showForm,
+      step,
+      formData,
+      emailVerified,
+      emailVerificationToken,
+      mobileProof,
+      mobileProofFor,
+      useMobileForWhatsApp,
+      whatsapp,
+      whatsappProof,
+      whatsappProofFor,
+      mapPin,
+      photos,
+      customDisplayName: Boolean(formData.displayName && formData.displayName !== formData.businessName),
+    });
+  }, [
+    draftReady,
+    showForm,
+    registeredBusiness,
+    mobile,
+    step,
+    formData,
+    emailVerified,
+    emailVerificationToken,
+    mobileProof,
+    mobileProofFor,
+    useMobileForWhatsApp,
+    whatsapp,
+    whatsappProof,
+    whatsappProofFor,
+    mapPin,
+    photos,
+  ]);
+
+  useEffect(() => {
+    if (!showForm || mobileVerified || mobileOtpSending) return;
+    if (!isValidIndianMobileDigits(mobileDigits)) return;
+    if (autoSentMobile.current === mobileDigits) return;
+    autoSentMobile.current = mobileDigits;
+    void handleSendMobileOtp();
+  }, [showForm, mobileDigits, mobileVerified, mobileOtpSending]);
+
+  useEffect(() => {
+    const email = formData.email.trim().toLowerCase();
+    if (!showForm || emailVerified || emailOtpSending) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    if (autoSentEmail.current === email) return;
+    autoSentEmail.current = email;
+    void handleSendEmailOtp();
+  }, [showForm, formData.email, emailVerified, emailOtpSending]);
+
+  useEffect(() => {
+    if (!showForm || useMobileForWhatsApp || whatsappVerified || whatsappOtpSending) return;
+    if (!isValidIndianMobileDigits(whatsappDigits)) return;
+    if (autoSentWhatsapp.current === whatsappDigits) return;
+    autoSentWhatsapp.current = whatsappDigits;
+    void handleSendWhatsappOtp();
+  }, [showForm, useMobileForWhatsApp, whatsappDigits, whatsappVerified, whatsappOtpSending]);
+
   const handleStartNow = () => {
     const error = validateRegistrationMobile(mobile);
     if (error) {
@@ -772,6 +997,7 @@ function RegisterFormContent() {
       return;
     }
     setLandingMobileError('');
+    setFieldErrors({});
     setShowForm(true);
   };
 
@@ -834,19 +1060,19 @@ function RegisterFormContent() {
     {
       step: 1,
       title: 'Verify & register',
-      desc: 'Enter your mobile number and set up your partner account. Takes about two minutes.',
+      desc: 'Verify your mobile and email, then add the business name, address, map pin, and photos.',
       icon: Smartphone,
     },
     {
       step: 2,
       title: 'Add business details',
-      desc: 'Add your business name, category, city, phone number, and address for your public listing.',
+      desc: 'Add the legal name, business type, and category, then the address, map pin, and photos.',
       icon: Building2,
     },
     {
       step: 3,
-      title: 'Go live on FinderB',
-      desc: 'Your listing goes live in search. Complete KYC verification later from your dashboard.',
+      title: 'Review and go live',
+      desc: 'FinderB reviews new listings, usually within 24 hours. The listing stays hidden until it is approved.',
       icon: CheckCircle2,
     },
   ];
@@ -854,7 +1080,7 @@ function RegisterFormContent() {
   const faqs = [
     {
       q: 'What are the benefits of listing a business on FinderB?',
-      a: 'Listing on FinderB helps you reach millions of potential customers, build trust, and grow your business online with a professional presence and verified leads.'
+      a: 'Listing on FinderB helps local customers find you when they search your category, build trust, and grow your business online with a professional presence.'
     },
     {
       q: 'Can I list my business on FinderB?',
@@ -907,11 +1133,27 @@ function RegisterFormContent() {
   const reuseDialog = reuseContact ? (
     <UserContactReuseDialog contact={reuseContact} onUseSame={approveReuse} onUseDifferent={declineReuse} />
   ) : null;
+  const addressDialog = foundAddress ? (
+    <FoundAddressConfirmDialog
+      address={foundAddress}
+      onUseSame={() => {
+        patchFormData({
+          building: foundAddress.building || formData.building,
+          street: foundAddress.street || formData.street,
+          landmark: foundAddress.landmark || formData.landmark,
+          postalPin: foundAddress.postalPin || formData.postalPin,
+        });
+        setFoundAddress(null);
+      }}
+      onEnterManually={() => setFoundAddress(null)}
+    />
+  ) : null;
 
   if (showForm) {
     return (
       <div className="finderb-register-page contents">
       {reuseDialog}
+      {addressDialog}
       <BusinessRegisterWizard
         step={step}
         stepLabels={stepLabels}
@@ -934,13 +1176,25 @@ function RegisterFormContent() {
         onCategoryChange={handleCategoryChange}
         onSubcategoryChange={handleSubcategoryChange}
         onNestedSubcategoryChange={handleNestedSubcategoryChange}
+        categoryLabel={rootIsGroup ? 'Parent category' : 'Category'}
         subcategoryLabel={rootIsGroup ? 'Category' : 'Subcategory'}
         nestedSubcategoryLabel="Subcategory"
+        onGpsLocated={(coords) => {
+          void offerFoundAddress(coords);
+        }}
         countryOptions={countryOptions}
         stateOptions={stateOptions}
         cityOptions={cityOptions}
         mapPin={mapPin}
-        onMapPinChange={setMapPin}
+        onMapPinChange={(pin) => {
+          setMapPin(pin);
+          clearFieldErrors('mapPin');
+        }}
+        photos={photos}
+        onPhotosChange={(next) => {
+          setPhotos(next);
+          clearFieldErrors('photos');
+        }}
         registeredBusiness={registeredBusiness}
         selectedPlan={selectedPlan}
         billingCycle={billingCycle as 'monthly' | 'annual'}

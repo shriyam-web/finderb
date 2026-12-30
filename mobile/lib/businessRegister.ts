@@ -17,8 +17,13 @@ export type RegisterPayload = {
   whatsappNumber: string;
   addressLine1: string;
   addressLine2?: string;
-  latitude?: number;
-  longitude?: number;
+  building: string;
+  street: string;
+  landmark: string;
+  postalPin: string;
+  photos: string[];
+  latitude: number;
+  longitude: number;
   selectedPlan: 'free';
   billingCycle: 'monthly';
 };

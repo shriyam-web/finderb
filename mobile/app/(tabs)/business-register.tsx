@@ -22,7 +22,7 @@ import { AuthAlert, AuthField, PasswordToggle } from '../../components/AuthField
 import { bizColors, useBizColors } from '../../constants/businessColors';
 import { fonts } from '../../constants/typography';
 import { useTabScrollPadding } from '../../hooks/useAppSafeArea';
-import { otpSendLabel, useOtpCooldown } from '../../hooks/useOtpCooldown';
+import { otpSendLabel, otpWaitMessage, otpWaitSecondsFromError, useOtpCooldown } from '../../hooks/useOtpCooldown';
 import { createThemedStyles } from '../../hooks/useThemedStyles';
 import { goBackOrHome } from '../../lib/navigation';
 import { fetchAllCategories, type HomeCategory } from '../../lib/api';
@@ -39,14 +39,29 @@ import {
 } from '../../lib/businessRegister';
 import { citiesInState, INDIAN_STATES } from '../../lib/indianPlaces';
 import { checkPinInsideCity, type MapPin } from '../../lib/mapPlace';
+import {
+  foundAddressFromDevicePlace,
+  registrationAddressIsBlank,
+  type FoundRegistrationAddress,
+} from '../../lib/businessAddress';
+import { SITE_URL } from '../../lib/supabase';
 import { mobileInputDigits, PHONE_INPUT_MAX_LENGTH } from '../../lib/phoneInput';
 import { ShopMapPicker } from '../../components/ShopMapPicker';
+import * as Location from 'expo-location';
+import {
+  clearMobileRegisterDraft,
+  readMobileRegisterDraft,
+  writeMobileRegisterDraft,
+} from '../../lib/registerDraft';
+import { searchMapPlaces } from '../../lib/mapPlace';
+import { RegisterPhotos, REGISTER_PHOTO_LIMIT } from '../../components/RegisterPhotos';
 import { OtpCodeBoxes } from '../../components/OtpCodeBoxes';
 import { useAuth } from '../../context/AuthContext';
 import { mixedNameLanguageError, NAME_SINGLE_LANGUAGE_HINT } from '../../lib/aboutFormat';
 import {
   BUSINESS_ENTITY_TYPES,
   KYC_AUTHENTIC_NAME_HINT,
+  businessEntityTypeLabel,
   normalizeBusinessEntityType,
 } from '../../lib/businessEntityType';
 
@@ -55,24 +70,7 @@ const METER_LABEL = ['', 'Risky', 'Fair', 'Good', 'Strong'];
 
 type Country = { iso: string; name: string; dial: string };
 
-const COUNTRIES: Country[] = [
-  { iso: 'IN', name: 'India', dial: '91' },
-  { iso: 'AE', name: 'United Arab Emirates', dial: '971' },
-  { iso: 'US', name: 'United States', dial: '1' },
-  { iso: 'GB', name: 'United Kingdom', dial: '44' },
-  { iso: 'SG', name: 'Singapore', dial: '65' },
-  { iso: 'AU', name: 'Australia', dial: '61' },
-  { iso: 'CA', name: 'Canada', dial: '1' },
-  { iso: 'NP', name: 'Nepal', dial: '977' },
-  { iso: 'BD', name: 'Bangladesh', dial: '880' },
-  { iso: 'LK', name: 'Sri Lanka', dial: '94' },
-  { iso: 'SA', name: 'Saudi Arabia', dial: '966' },
-  { iso: 'QA', name: 'Qatar', dial: '974' },
-  { iso: 'MY', name: 'Malaysia', dial: '60' },
-  { iso: 'DE', name: 'Germany', dial: '49' },
-  { iso: 'FR', name: 'France', dial: '33' },
-  { iso: 'NZ', name: 'New Zealand', dial: '64' },
-];
+const INDIA: Country = { iso: 'IN', name: 'India', dial: '91' };
 
 function flagEmoji(iso: string) {
   return iso
@@ -113,7 +111,18 @@ export default function BusinessRegisterScreen() {
   const [reached, setReached] = useState<1 | 2 | 3>(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [whatsappError, setWhatsappError] = useState('');
+  const [customDisplayName, setCustomDisplayName] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const autoSentMobile = useRef('');
+  const autoSentEmail = useRef('');
+  const autoSentWhatsapp = useRef('');
+  const autoGpsCity = useRef('');
+  const autoAddressKey = useRef('');
+  const offeredAddressFor = useRef('');
+  const [gpsSettled, setGpsSettled] = useState(false);
+  const restoredCats = useRef<{ parentId: string | null; subId: string | null; leafId: string | null } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordStep, setPasswordStep] = useState<'password' | 'confirm'>('password');
   const [catalogState, setCatalogState] = useState<{ categories: HomeCategory[]; error?: string } | null>(null);
@@ -123,6 +132,7 @@ export default function BusinessRegisterScreen() {
   const [categoryQuery, setCategoryQuery] = useState('');
   const [placeMenu, setPlaceMenu] = useState<null | 'state' | 'city'>(null);
   const [placeQuery, setPlaceQuery] = useState('');
+  const [entityMenu, setEntityMenu] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [mapLive, setMapLive] = useState(false);
   const mapCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -130,11 +140,11 @@ export default function BusinessRegisterScreen() {
   const [pinNote, setPinNote] = useState('');
   const [pinOk, setPinOk] = useState<boolean | null>(null);
   const [pinChecking, setPinChecking] = useState(false);
+  const [foundAddress, setFoundAddress] = useState<FoundRegistrationAddress | null>(null);
   const [declared, setDeclared] = useState(false);
   const [declareError, setDeclareError] = useState(false);
-  const [country, setCountry] = useState(COUNTRIES[0]);
-  const [countryOpen, setCountryOpen] = useState(false);
-  const [countryQuery, setCountryQuery] = useState('');
+  const country = INDIA;
+  const [photos, setPhotos] = useState<string[]>([]);
   const [emailCode, setEmailCode] = useState('');
   const [emailProof, setEmailProof] = useState('');
   const [emailProofFor, setEmailProofFor] = useState('');
@@ -165,6 +175,7 @@ export default function BusinessRegisterScreen() {
     password: '',
     confirmPassword: '',
     businessName: '',
+    displayName: '',
     entityType: '',
     building: '',
     street: '',
@@ -197,8 +208,20 @@ export default function BusinessRegisterScreen() {
   };
 
   const set = (key: keyof typeof form, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === 'businessName' && !customDisplayName) {
+        next.displayName = value.slice(0, 50);
+      }
+      return next;
+    });
     setError('');
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -210,6 +233,86 @@ export default function BusinessRegisterScreen() {
       live = false;
     };
   }, []);
+
+  useEffect(() => {
+    let live = true;
+    void readMobileRegisterDraft().then((draft) => {
+      if (!live || !draft) {
+        setDraftReady(true);
+        return;
+      }
+      setForm((prev) => ({ ...prev, ...draft.form }));
+      setStep(draft.step);
+      setReached(draft.reached);
+      setEmailProof(draft.emailProof || '');
+      setEmailProofFor(draft.emailProofFor || '');
+      setMobileProof(draft.mobileProof || '');
+      setMobileProofFor(draft.mobileProofFor || '');
+      setUseMobileForWhatsApp(draft.useMobileForWhatsApp !== false);
+      setWhatsapp(draft.whatsapp || '');
+      setWhatsappProof(draft.whatsappProof || '');
+      setWhatsappProofFor(draft.whatsappProofFor || '');
+      setPin(draft.pin);
+      setPhotos(Array.isArray(draft.photos) ? draft.photos.slice(0, 3) : []);
+      setCustomDisplayName(Boolean(draft.customDisplayName));
+      setCategoryQuery(draft.categoryQuery || '');
+      setFieldErrors({});
+      setError('');
+      restoredCats.current = {
+        parentId: draft.parentId,
+        subId: draft.subId,
+        leafId: draft.leafId,
+      };
+      setDraftReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady || step > 3) return;
+    void writeMobileRegisterDraft({
+      step: step as 1 | 2 | 3,
+      reached,
+      form,
+      emailProof,
+      emailProofFor,
+      mobileProof,
+      mobileProofFor,
+      useMobileForWhatsApp,
+      whatsapp,
+      whatsappProof,
+      whatsappProofFor,
+      pin,
+      photos,
+      customDisplayName,
+      parentId: parent?.id ?? null,
+      subId: sub?.id ?? null,
+      leafId: leaf?.id ?? null,
+      categoryQuery,
+    });
+  }, [
+    draftReady,
+    step,
+    reached,
+    form,
+    emailProof,
+    emailProofFor,
+    mobileProof,
+    mobileProofFor,
+    useMobileForWhatsApp,
+    whatsapp,
+    whatsappProof,
+    whatsappProofFor,
+    pin,
+    photos,
+    customDisplayName,
+    parent,
+    sub,
+    leaf,
+    categoryQuery,
+  ]);
 
   const retryCatalog = () => {
     setCatalogState(null);
@@ -233,6 +336,17 @@ export default function BusinessRegisterScreen() {
   const subs = parent ? (childrenOf.get(parent.id) ?? []) : [];
   const leaves = sub ? (childrenOf.get(sub.id) ?? []) : [];
 
+  useEffect(() => {
+    const saved = restoredCats.current;
+    if (!draftReady || !saved?.parentId || catalog.length === 0) return;
+    const parentItem = categoryById.get(saved.parentId);
+    if (!parentItem) return;
+    restoredCats.current = null;
+    setParent(parentItem);
+    setSub(saved.subId ? categoryById.get(saved.subId) ?? null : null);
+    setLeaf(saved.leafId ? categoryById.get(saved.leafId) ?? null : null);
+  }, [draftReady, catalog.length, categoryById]);
+
   const chooseCategory = (item: HomeCategory) => {
     const chain: HomeCategory[] = [item];
     let cursor = item.parentId ? categoryById.get(item.parentId) : undefined;
@@ -254,16 +368,6 @@ export default function BusinessRegisterScreen() {
   };
 
   const meter = passwordMeter(form.password.trim());
-  const countryMatches = useMemo(() => {
-    const q = countryQuery.trim().toLowerCase();
-    if (!q) return COUNTRIES;
-    return COUNTRIES.filter(
-      (item) =>
-        item.name.toLowerCase().includes(q) ||
-        item.dial.includes(q) ||
-        item.iso.toLowerCase().includes(q),
-    );
-  }, [countryQuery]);
   const mobileOk =
     country.iso === 'IN'
       ? /^[6-9]\d{9}$/.test(form.mobile)
@@ -325,7 +429,17 @@ export default function BusinessRegisterScreen() {
     const result = await requestBusinessEmailOtp(workEmail);
     setEmailOtpSending(false);
     if (!result.success) {
-      setError(result.error);
+      const wait = otpWaitSecondsFromError(result.error);
+      if (wait) {
+        emailOtp.markWait(workEmail, wait);
+        setFieldErrors((prev) => {
+          const next = { ...prev };
+          delete next.email;
+          return next;
+        });
+        return;
+      }
+      setFieldErrors((prev) => ({ ...prev, email: result.error }));
       return;
     }
     emailOtp.markSent(workEmail);
@@ -361,6 +475,27 @@ export default function BusinessRegisterScreen() {
   const whatsappCodeOpen = whatsappOtp.isSentTo(whatsappDigits);
   const whatsappCodeWaiting = whatsappOtp.isWaiting(whatsappDigits);
 
+  useEffect(() => {
+    if (!draftReady || mobileVerified || mobileOtpSending || !mobileOk || country.iso !== 'IN') return;
+    if (autoSentMobile.current === form.mobile) return;
+    autoSentMobile.current = form.mobile;
+    void sendMobileCode();
+  }, [draftReady, form.mobile, mobileOk, mobileVerified, mobileOtpSending, country.iso]);
+
+  useEffect(() => {
+    if (!draftReady || emailVerified || emailOtpSending || !emailOk) return;
+    if (autoSentEmail.current === workEmail) return;
+    autoSentEmail.current = workEmail;
+    void sendWorkEmailCode();
+  }, [draftReady, workEmail, emailOk, emailVerified, emailOtpSending]);
+
+  useEffect(() => {
+    if (!draftReady || useMobileForWhatsApp || whatsappVerified || whatsappOtpSending || !whatsappOk) return;
+    if (autoSentWhatsapp.current === whatsappDigits) return;
+    autoSentWhatsapp.current = whatsappDigits;
+    void sendWhatsappCode();
+  }, [draftReady, useMobileForWhatsApp, whatsappDigits, whatsappOk, whatsappVerified, whatsappOtpSending]);
+
   const setSameWhatsApp = (same: boolean) => {
     setUseMobileForWhatsApp(same);
     setError('');
@@ -379,6 +514,12 @@ export default function BusinessRegisterScreen() {
     const result = await requestBusinessPhoneOtp(whatsappDigits);
     setWhatsappOtpSending(false);
     if (!result.success) {
+      const wait = otpWaitSecondsFromError(result.error);
+      if (wait) {
+        whatsappOtp.markWait(whatsappDigits, wait);
+        setWhatsappError('');
+        return;
+      }
       setWhatsappError(result.error);
       return;
     }
@@ -410,7 +551,17 @@ export default function BusinessRegisterScreen() {
     const result = await requestBusinessPhoneOtp(form.mobile);
     setMobileOtpSending(false);
     if (!result.success) {
-      setError(result.error);
+      const wait = otpWaitSecondsFromError(result.error);
+      if (wait) {
+        mobileOtp.markWait(form.mobile, wait);
+        setFieldErrors((prev) => {
+          const next = { ...prev };
+          delete next.mobile;
+          return next;
+        });
+        return;
+      }
+      setFieldErrors((prev) => ({ ...prev, mobile: result.error }));
       return;
     }
     mobileOtp.markSent(form.mobile);
@@ -481,7 +632,145 @@ export default function BusinessRegisterScreen() {
     setPinOk(null);
     setPinNote('');
     setPinChecking(Boolean(next));
+    if (next) {
+      setFieldErrors((prev) => {
+        if (!prev.mapPin) return prev;
+        const nextErrors = { ...prev };
+        delete nextErrors.mapPin;
+        return nextErrors;
+      });
+    }
   };
+
+  const offerFoundAddress = async (lat: number, lng: number) => {
+    if (!registrationAddressIsBlank(form)) return;
+    try {
+      const res = await fetch(`${SITE_URL}/api/geo/reverse?lat=${lat}&lng=${lng}&details=address`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const body = (await res.json()) as FoundRegistrationAddress;
+        if (body.building || body.street || body.landmark || body.postalPin) {
+          setFoundAddress(body);
+          return;
+        }
+      }
+    } catch {
+      /* fall through to the phone geocoder */
+    }
+    try {
+      const places = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
+      const found = places[0] ? foundAddressFromDevicePlace(places[0]) : null;
+      if (found) setFoundAddress(found);
+    } catch {
+      /* leave the address blank for manual entry */
+    }
+  };
+
+  const pinCurrentLocation = async (showError = true) => {
+    if (!form.city) {
+      if (showError) {
+        setFieldErrors((prev) => ({ ...prev, mapPin: 'Select a city first, then use your current location.' }));
+      }
+      return;
+    }
+    const current = await Location.getForegroundPermissionsAsync();
+    const granted = current.granted || (await Location.requestForegroundPermissionsAsync()).granted;
+    if (!granted) {
+      if (showError) {
+        setFieldErrors((prev) => ({ ...prev, mapPin: 'Allow location access, or set the pin on the map.' }));
+      }
+      return;
+    }
+    try {
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const next = { lat: position.coords.latitude, lng: position.coords.longitude };
+      if (!showError && form.state) {
+        const check = await checkPinInsideCity(next, form.city, form.state);
+        if (!check.ok) return;
+      }
+      placePin(next);
+    } catch {
+      if (!showError) return;
+      setFieldErrors((prev) => ({
+        ...prev,
+        mapPin: 'Could not read your current location. Set the pin on the map instead.',
+      }));
+    }
+  };
+
+  const suggestPinFromAddress = async (showError = true) => {
+    if (!form.city) {
+      if (showError) {
+        setFieldErrors((prev) => ({ ...prev, mapPin: 'Select a city first, then we can suggest a pin from the address.' }));
+      }
+      return;
+    }
+    const query = [form.building, form.street, form.landmark, form.pin, form.city, form.state]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(', ');
+    if (!form.building.trim() || !form.street.trim()) {
+      if (showError) {
+        setFieldErrors((prev) => ({ ...prev, mapPin: 'Add the building and street first, then we can suggest a pin.' }));
+      }
+      return;
+    }
+    try {
+      const places = await searchMapPlaces(query, form.city, form.state);
+      const first = places[0];
+      if (!first) {
+        if (showError) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            mapPin: 'Could not find that address. Use current location or set the pin on the map.',
+          }));
+        }
+        return;
+      }
+      placePin({ lat: first.lat, lng: first.lng });
+    } catch {
+      if (!showError) return;
+      setFieldErrors((prev) => ({
+        ...prev,
+        mapPin: 'Could not look up that address. Use current location or set the pin on the map.',
+      }));
+    }
+  };
+
+  useEffect(() => {
+    autoGpsCity.current = '';
+    autoAddressKey.current = '';
+    setGpsSettled(false);
+  }, [form.city]);
+
+  useEffect(() => {
+    if (step !== 3 || !form.city || pin) return;
+    if (autoGpsCity.current === form.city) return;
+    autoGpsCity.current = form.city;
+    void pinCurrentLocation(false).finally(() => setGpsSettled(true));
+  }, [step, form.city, pin]);
+
+  useEffect(() => {
+    if (step !== 3 || !form.city || !gpsSettled || pinChecking) return;
+    if (pin && pinOk !== false) return;
+    if (!form.building.trim() || !form.street.trim()) return;
+    const key = `${form.city}|${form.building.trim()}|${form.street.trim()}|${form.landmark.trim()}|${form.pin.trim()}`;
+    if (autoAddressKey.current === key) return;
+    const timer = setTimeout(() => {
+      autoAddressKey.current = key;
+      void suggestPinFromAddress(false);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [step, form.city, form.building, form.street, form.landmark, form.pin, pin, pinOk, pinChecking, gpsSettled]);
+
+  useEffect(() => {
+    if (step !== 3 || !pin || pinOk !== true) return;
+    const key = `${pin.lat},${pin.lng}`;
+    if (offeredAddressFor.current === key) return;
+    offeredAddressFor.current = key;
+    void offerFoundAddress(pin.lat, pin.lng);
+  }, [step, pin, pinOk]);
 
   const pickState = (name: string) => {
     set('state', name);
@@ -557,54 +846,34 @@ export default function BusinessRegisterScreen() {
 
   const goBack = () => {
     setError('');
+    setFieldErrors({});
     if (step === 2) setStep(1);
     else if (step === 3) setStep(2);
     else goBackOrHome(router, '/(tabs)/business');
   };
 
   const continueOwner = async () => {
-    if (!nameOk) {
-      setError('Enter the owner’s full name.');
-      return;
+    const nextErrors: Record<string, string> = {};
+    if (!nameOk) nextErrors.fullName = 'Enter the owner’s full name.';
+    if (country.iso !== 'IN') nextErrors.mobile = 'Choose India, then enter the owner’s mobile number.';
+    else if (!mobileOk) nextErrors.mobile = 'Enter a 10-digit mobile starting with 6, 7, 8, or 9.';
+    else if (!mobileVerified) nextErrors.mobile = 'Verify your mobile number with the WhatsApp OTP before continuing.';
+    if (!whatsappOk) nextErrors.whatsapp = 'Enter a 10-digit WhatsApp number starting with 6, 7, 8, or 9.';
+    else if (!whatsappVerified) {
+      nextErrors.whatsapp = useMobileForWhatsApp
+        ? 'Verify your mobile number first — it will be used as your WhatsApp number.'
+        : 'Verify your WhatsApp number with the OTP before continuing.';
     }
-    if (country.iso !== 'IN') {
-      setError('Choose India, then enter the owner’s mobile number.');
-      return;
-    }
-    if (!mobileOk) {
-      setError('Enter a 10-digit mobile starting with 6, 7, 8, or 9.');
-      return;
-    }
-    if (!mobileVerified) {
-      setError('Verify your mobile number with the WhatsApp OTP before continuing.');
-      return;
-    }
-    if (!emailOk) {
-      setError('Enter a valid work email.');
-      return;
-    }
-    if (!emailVerified) {
-      setError('Verify your work email with the 6-digit code before continuing.');
-      return;
-    }
-    if (mobileTaken === 'taken') {
-      setError(MOBILE_TAKEN);
-      return;
-    }
-    if (emailTaken === 'taken') {
-      setError(EMAIL_TAKEN);
-      return;
-    }
-    if (!meter.ready) {
-      setError('Password needs at least 8 characters.');
-      return;
-    }
-    if (!form.confirmPassword.trim()) {
-      setError('Confirm your password.');
-      return;
-    }
-    if (form.confirmPassword.trim() !== form.password.trim()) {
-      setError('Passwords do not match.');
+    if (!emailOk) nextErrors.email = 'Enter a valid work email.';
+    else if (!emailVerified) nextErrors.email = 'Verify your work email with the 6-digit code before continuing.';
+    if (mobileTaken === 'taken') nextErrors.mobile = MOBILE_TAKEN;
+    if (emailTaken === 'taken') nextErrors.email = EMAIL_TAKEN;
+    if (!meter.ready) nextErrors.password = 'Password needs at least 8 characters.';
+    if (!form.confirmPassword.trim()) nextErrors.confirmPassword = 'Confirm your password.';
+    else if (form.confirmPassword.trim() !== form.password.trim()) nextErrors.confirmPassword = 'Passwords do not match.';
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setError('');
       return;
     }
     const settled = (state: TakenState) => state === 'free' || state === 'user';
@@ -626,49 +895,36 @@ export default function BusinessRegisterScreen() {
       }
     }
     setError('');
+    setFieldErrors({});
     if (!form.publicPhone) set('publicPhone', form.mobile);
+    if (!form.displayName.trim()) set('displayName', form.businessName);
     visit(2);
   };
 
   const continueShop = () => {
-    if (!normalizeBusinessEntityType(form.entityType)) {
-      setError('Select your business type.');
-      return;
-    }
-    if (form.businessName.trim().length < 2) {
-      setError('Enter the name on the signboard.');
-      return;
-    }
-    if (form.businessName.trim().length > 50) {
-      setError('Business name must be 50 characters or fewer.');
-      return;
-    }
+    const nextErrors: Record<string, string> = {};
+    if (!normalizeBusinessEntityType(form.entityType)) nextErrors.entityType = 'Select your business type.';
+    if (form.businessName.trim().length < 2) nextErrors.businessName = 'Enter the legal business name.';
+    else if (form.businessName.trim().length > 50) nextErrors.businessName = 'Business name must be 50 characters or fewer.';
     const mixedName = mixedNameLanguageError(form.businessName);
-    if (mixedName) {
-      setError(mixedName);
-      return;
+    if (mixedName) nextErrors.businessName = mixedName;
+    if (form.displayName.trim() && form.displayName.trim().length < 2) {
+      nextErrors.displayName = 'Business display name must be at least 2 characters.';
     }
-    if (!parent) {
-      setError('Pick a category.');
-      return;
-    }
-    if (subs.length > 0 && !sub) {
-      setError('Pick a subcategory.');
-      return;
-    }
-    if (!whatsappOk) {
-      setError('Enter a 10-digit WhatsApp number starting with 6, 7, 8, or 9.');
-      return;
-    }
-    if (!whatsappVerified) {
-      setError(
-        useMobileForWhatsApp
-          ? 'Verify your mobile number first — it will be used as your WhatsApp number.'
-          : 'Verify your WhatsApp number with the OTP before continuing.',
-      );
+    if (form.displayName.trim().length > 50) nextErrors.displayName = 'Business display name must be 50 characters or fewer.';
+    const mixedDisplay = mixedNameLanguageError(form.displayName);
+    if (form.displayName.trim() && mixedDisplay) nextErrors.displayName = mixedDisplay;
+    if (!parent) nextErrors.category = 'Pick a category.';
+    if (subs.length > 0 && !sub) nextErrors.category = 'Pick a subcategory.';
+    if (leaves.length > 0 && !leaf) nextErrors.nestedSubcategory = 'Pick a subcategory.';
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setError('');
       return;
     }
     setError('');
+    setFieldErrors({});
+    if (!form.displayName.trim()) set('displayName', form.businessName.trim());
     visit(3);
   };
 
@@ -679,32 +935,28 @@ export default function BusinessRegisterScreen() {
     const landmark = form.landmark.trim();
     const postalPin = form.pin.trim();
     const savedPin = pin && pinOk === true ? pin : null;
-    if (building.length < 2) {
-      setError('Enter the building number.');
+    if (!normalizeBusinessEntityType(form.entityType)) {
+      setError('Select your business type.');
+      setStep(2);
       return;
     }
-    if (street.length < 3) {
-      setError('Enter the street and area.');
+    const nextErrors: Record<string, string> = {};
+    if (building.length < 2) nextErrors.building = 'Enter the building number.';
+    if (street.length < 3) nextErrors.street = 'Enter the street and area.';
+    if (landmark.length < 2) nextErrors.landmark = 'Enter a nearby landmark.';
+    if (!/^[1-9]\d{5}$/.test(postalPin)) nextErrors.pin = 'Enter a 6-digit PIN code.';
+    if (!form.state || !cityChoices.includes(form.city)) nextErrors.city = 'Pick a state, then choose a city from that state.';
+    if (pin && pinChecking) nextErrors.mapPin = `Still checking that this pin is inside ${form.city}.`;
+    else if (!savedPin) nextErrors.mapPin = pin ? pinNote || `Move the pin inside ${form.city}.` : 'Set your business location on the map.';
+    if (photos.length < 1) nextErrors.photos = 'Add at least one photo of your shop, counter, or work.';
+    if (photos.length > REGISTER_PHOTO_LIMIT) nextErrors.photos = `You can add up to ${REGISTER_PHOTO_LIMIT} photos during registration.`;
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setError('');
       return;
     }
-    if (landmark.length < 2) {
-      setError('Enter a nearby landmark.');
-      return;
-    }
-    if (!/^[1-9]\d{5}$/.test(postalPin)) {
-      setError('Enter a 6-digit PIN code.');
-      return;
-    }
-    if (!form.state || !cityChoices.includes(form.city)) {
-      setError('Pick a state, then choose a city from that state.');
-      return;
-    }
-    if (pin && pinChecking) {
-      setError(`Still checking that this pin is inside ${form.city}.`);
-      return;
-    }
-    if (pin && pinOk !== true) {
-      setError(pinNote || `Move the pin inside ${form.city}, or clear it.`);
+    if (!savedPin) {
+      setError('Set your business location on the map.');
       return;
     }
     if (country.iso !== 'IN' || !/^[6-9]\d{9}$/.test(phone)) {
@@ -733,16 +985,22 @@ export default function BusinessRegisterScreen() {
       whatsappNumber: whatsappDigits,
       whatsappVerificationToken: useMobileForWhatsApp ? undefined : whatsappProof,
       businessName: form.businessName.trim(),
-      displayName: form.businessName.trim(),
+      displayName: form.displayName.trim() || form.businessName.trim(),
       entityType: form.entityType,
       category: categoryLabel,
       city: form.city.trim(),
       state: form.state,
       country: 'India',
       publicPhone: phone,
+      building,
+      street,
+      landmark,
+      postalPin,
+      photos,
       addressLine1: `${building}, ${street}`,
       addressLine2: `${landmark}, ${postalPin}`,
-      ...(savedPin ? { latitude: savedPin.lat, longitude: savedPin.lng } : {}),
+      latitude: savedPin.lat,
+      longitude: savedPin.lng,
       selectedPlan: 'free',
       billingCycle: 'monthly',
     });
@@ -751,8 +1009,10 @@ export default function BusinessRegisterScreen() {
       if (result.taken) {
         takenCache.set(takenKey(result.taken, result.taken === 'email' ? form.email : form.mobile), 'taken');
         setStep(1);
-      } else if (/whatsapp number/i.test(result.error || '')) {
+      } else if (/business type/i.test(result.error || '')) {
         setStep(2);
+      } else if (/whatsapp number/i.test(result.error || '')) {
+        setStep(1);
       } else if (/whatsapp otp|mobile verification/i.test(result.error || '')) {
         setMobileProof('');
         setStep(1);
@@ -766,15 +1026,16 @@ export default function BusinessRegisterScreen() {
     if (signedInUser && !signedInUser.isBusinessAccount && (sameEmail || samePhone)) {
       await signOut();
     }
+    void clearMobileRegisterDraft();
     setStep(4);
   };
 
   const bottomPad = useTabScrollPadding(16);
   const steps = [
     {
-      key: 'You',
-      title: 'Who runs this business?',
-      line: 'Your name and mobile, so FinderB can reach the owner. The password stays private.',
+      key: 'Verify',
+      title: 'Verify your details',
+      line: 'Confirm mobile, WhatsApp, and email first.',
     },
     {
       key: 'Business',
@@ -784,7 +1045,7 @@ export default function BusinessRegisterScreen() {
     {
       key: 'Place',
       title: 'Where is it?',
-      line: 'Choose the state and city from the lists. A map pin is optional.',
+      line: 'Add the address, set the shop on the map, and upload at least one photo.',
     },
   ];
   return (
@@ -874,6 +1135,7 @@ export default function BusinessRegisterScreen() {
                 onChangeText={(v) => set('fullName', v)}
                 placeholder="Owner name"
                 autoComplete="name"
+                error={fieldErrors.fullName}
               />
               <Text style={styles.searchHint}>{KYC_AUTHENTIC_NAME_HINT}</Text>
               <Status ok={nameOk} show={form.fullName.length > 0} label="Name looks good" />
@@ -882,14 +1144,13 @@ export default function BusinessRegisterScreen() {
                 value={form.mobile}
                 onChangeText={(v) => set('mobile', mobileInputDigits(v, form.mobile, country.dial))}
                 placeholder="Mobile number"
+                error={fieldErrors.mobile}
                 keyboardType="phone-pad"
                 autoComplete="tel"
                 textContentType="telephoneNumber"
                 maxLength={PHONE_INPUT_MAX_LENGTH}
                 onBlur={checkMobileTaken}
-                leftSlot={
-                  <CountryCodeButton country={country} onPress={() => setCountryOpen(true)} />
-                }
+                leftSlot={<CountryCodeButton country={country} />}
                 rightSlot={
                   mobileVerified ? (
                     <Ionicons name="checkmark-circle" size={22} color={biz.success} />
@@ -936,6 +1197,8 @@ export default function BusinessRegisterScreen() {
               />
               {mobileVerified ? (
                 <Text style={styles.otpHint}>Mobile verified on WhatsApp.</Text>
+              ) : mobileCodeWaiting && !mobileCodeOpen ? (
+                <Text style={styles.passwordMismatch}>{otpWaitMessage(mobileOtp.secondsLeft)}</Text>
               ) : mobileCodeOpen ? (
                 <View style={styles.otpBox}>
                   <Text style={styles.otpSentText}>
@@ -971,7 +1234,7 @@ export default function BusinessRegisterScreen() {
                   </Pressable>
                 </View>
               ) : mobileOk && country.iso === 'IN' ? (
-                <Text style={styles.otpLead}>Tap Send OTP to get a 6-digit code on this number’s WhatsApp.</Text>
+                <Text style={styles.otpLead}>We send a 6-digit code to WhatsApp as soon as the number looks valid.</Text>
               ) : null}
               <AuthField fontFamily={UI}
                 label="Work email"
@@ -1007,6 +1270,7 @@ export default function BusinessRegisterScreen() {
                 onEndEditing={(event) => set('email', event.nativeEvent.text.trim().toLowerCase())}
                 onBlur={checkEmailTaken}
                 placeholder="you@business.com"
+                error={fieldErrors.email}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
@@ -1035,6 +1299,8 @@ export default function BusinessRegisterScreen() {
               />
               {emailVerified ? (
                 <Text style={styles.otpHint}>Work email verified. You can continue.</Text>
+              ) : emailCodeWaiting && !emailCodeOpen ? (
+                <Text style={styles.passwordMismatch}>{otpWaitMessage(emailOtp.secondsLeft)}</Text>
               ) : emailCodeOpen ? (
                 <View style={styles.otpBox}>
                   <Text style={styles.otpSentText}>
@@ -1076,6 +1342,7 @@ export default function BusinessRegisterScreen() {
                 onChangeText={(v) => set('password', v)}
                 onEndEditing={(event) => set('password', event.nativeEvent.text.trim())}
                 placeholder="Create a password"
+                error={fieldErrors.password}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -1088,6 +1355,9 @@ export default function BusinessRegisterScreen() {
                 }
                 footer={
                   <>
+                {form.password.length === 0 ? (
+                  <Text style={styles.searchHint}>Use at least 8 characters. A capital letter, number, or symbol makes it stronger.</Text>
+                ) : null}
                 <View style={styles.strengthHead}>
                   <Text style={styles.strengthTitle}>Strength</Text>
                   <View style={styles.meterRow}>
@@ -1117,20 +1387,9 @@ export default function BusinessRegisterScreen() {
                     </View>
                   ))}
                 </View>
-                {meter.tips.length > 0 ? (
-                  <View style={styles.tips}>
-                    <Text style={styles.tipsTitle}>
-                      {form.password.length === 0 ? 'A stronger password' : 'To make it stronger'}
-                    </Text>
-                    {meter.tips.map((tip) => (
-                      <Text key={tip} style={styles.tip}>
-                        {tip}
-                      </Text>
-                    ))}
-                  </View>
-                ) : (
+                {meter.ready && meter.level === 4 ? (
                   <Text style={styles.tipDone}>Nothing else. This password is strong.</Text>
-                )}
+                ) : null}
                   </>
                 }
               />
@@ -1140,6 +1399,7 @@ export default function BusinessRegisterScreen() {
                 onChangeText={(v) => set('confirmPassword', v)}
                 onEndEditing={(event) => set('confirmPassword', event.nativeEvent.text.trim())}
                 placeholder="Re-enter your password"
+                error={fieldErrors.confirmPassword}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -1150,31 +1410,13 @@ export default function BusinessRegisterScreen() {
                   ) : undefined
                 }
                 footer={
-                  form.confirmPassword && form.confirmPassword.trim() !== form.password.trim() ? (
-                    <Text style={styles.passwordMismatch}>Passwords do not match.</Text>
+                  form.confirmPassword ? (
+                    <Text style={form.confirmPassword.trim() === form.password.trim() ? styles.otpHint : styles.passwordMismatch}>
+                      {form.confirmPassword.trim() === form.password.trim() ? 'Passwords match' : 'Passwords do not match.'}
+                    </Text>
                   ) : undefined
                 }
               />
-              <Pressable
-                style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed, busy && styles.disabled]}
-                onPress={() => void continueOwner()}
-                disabled={busy}
-              >
-                {busy ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <View style={styles.btnRow}>
-                    <Text style={styles.primaryText}>Continue</Text>
-                    <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-                  </View>
-                )}
-              </Pressable>
-              <Text style={styles.nextHint}>Next: the name on your signboard.</Text>
-            </>
-          ) : null}
-
-          {step === 2 ? (
-            <>
               {Platform.OS === 'ios' ? (
                 <Pressable
                   style={styles.toggle}
@@ -1220,6 +1462,7 @@ export default function BusinessRegisterScreen() {
                 editable={!useMobileForWhatsApp && !whatsappVerified}
                 dimmed={useMobileForWhatsApp || whatsappVerified}
                 maxLength={PHONE_INPUT_MAX_LENGTH}
+                error={fieldErrors.whatsapp}
                 leftSlot={
                   <View style={dialStyles.btn}>
                     <Text style={dialStyles.flag}>{flagEmoji('IN')}</Text>
@@ -1252,6 +1495,9 @@ export default function BusinessRegisterScreen() {
                 <View style={styles.alert}>
                   <AuthAlert message={whatsappError} />
                 </View>
+              ) : null}
+              {whatsappCodeWaiting && !whatsappCodeOpen && !whatsappVerified && !useMobileForWhatsApp ? (
+                <Text style={styles.passwordMismatch}>{otpWaitMessage(whatsappOtp.secondsLeft)}</Text>
               ) : null}
               {whatsappVerified ? (
                 <Text style={styles.otpHint}>
@@ -1301,9 +1547,29 @@ export default function BusinessRegisterScreen() {
                 </View>
               ) : (
                 <Text style={styles.otpLead}>
-                  Customers will message this number. Tap Send OTP to confirm it on WhatsApp.
+                  Customers will message this number. We send a code as soon as the number looks valid.
                 </Text>
               )}
+              <Pressable
+                style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed, busy && styles.disabled]}
+                onPress={() => void continueOwner()}
+                disabled={busy}
+              >
+                {busy ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <View style={styles.btnRow}>
+                    <Text style={styles.primaryText}>Continue</Text>
+                    <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                  </View>
+                )}
+              </Pressable>
+              <Text style={styles.nextHint}>Next: the name on your signboard.</Text>
+            </>
+          ) : null}
+
+          {step === 2 ? (
+            <>
               <AuthField fontFamily={UI}
                 label="Legal business name"
                 value={form.businessName}
@@ -1313,25 +1579,44 @@ export default function BusinessRegisterScreen() {
               />
               <Text style={styles.searchHint}>{KYC_AUTHENTIC_NAME_HINT}</Text>
               <Text style={[styles.searchHint, { marginTop: 4 }]}>{NAME_SINGLE_LANGUAGE_HINT}</Text>
-              <Text style={styles.entityHeading}>Business type</Text>
-              <View style={styles.entityWrap}>
-                {BUSINESS_ENTITY_TYPES.map((type) => {
-                  const on = form.entityType === type.id;
-                  return (
-                    <Pressable
-                      key={type.id}
-                      onPress={() => set('entityType', type.id)}
-                      style={[styles.entityChip, on && styles.entityChipOn]}
-                    >
-                      <Text style={[styles.entityChipTitle, on && styles.entityChipTitleOn]}>{type.label}</Text>
-                      <Text style={styles.entityChipHint}>{type.hint}</Text>
-                    </Pressable>
-                  );
-                })}
+              {fieldErrors.businessName ? <Text style={styles.passwordMismatch}>{fieldErrors.businessName}</Text> : null}
+              <View style={styles.publicNameBox}>
+                <Text style={styles.entityHeading}>Public name</Text>
+                <Text style={styles.searchHint}>
+                  Customers will see {form.displayName.trim() || form.businessName.trim() || 'your legal name'}.
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    setCustomDisplayName((open) => {
+                      if (open) set('displayName', form.businessName.slice(0, 50));
+                      return !open;
+                    });
+                  }}
+                >
+                  <Text style={styles.quiet}>{customDisplayName ? 'Use the legal name instead' : 'Use a different public name'}</Text>
+                </Pressable>
+                {customDisplayName ? (
+                  <AuthField
+                    fontFamily={UI}
+                    label="Business display name"
+                    value={form.displayName}
+                    onChangeText={(v) => set('displayName', v)}
+                    placeholder="Name shown on your public profile"
+                    maxLength={50}
+                    error={fieldErrors.displayName}
+                  />
+                ) : null}
               </View>
+              <PlaceSelect
+                label="Business type"
+                value={normalizeBusinessEntityType(form.entityType) ? businessEntityTypeLabel(form.entityType) : ''}
+                placeholder="Select business type"
+                onPress={() => setEntityMenu(true)}
+              />
+              {fieldErrors.entityType ? <Text style={styles.passwordMismatch}>{fieldErrors.entityType}</Text> : null}
               <AuthField
                 fontFamily={UI}
-                label="Category"
+                label={parent?.level === 0 ? 'Parent category' : 'Category'}
                 value={categoryQuery}
                 onChangeText={(text) => {
                   setCategoryQuery(text);
@@ -1342,6 +1627,7 @@ export default function BusinessRegisterScreen() {
                   }
                 }}
                 placeholder="Search, like gym or salon"
+                error={fieldErrors.category}
               />
               <View style={styles.chipWrap}>
                 {!catalogState ? <ActivityIndicator color={biz.blue} /> : null}
@@ -1375,7 +1661,7 @@ export default function BusinessRegisterScreen() {
               ) : null}
               {subs.length > 0 ? (
                 <>
-                  <Text style={styles.fieldLabel}>Which kind?</Text>
+                  <Text style={styles.fieldLabel}>{parent?.level === 0 ? 'Category' : 'Subcategory'}</Text>
                   <View style={styles.chipWrap}>
                     {subs.map((item) => {
                       const on = sub?.id === item.id;
@@ -1394,14 +1680,14 @@ export default function BusinessRegisterScreen() {
               ) : null}
               {leaves.length > 0 ? (
                 <>
-                  <Text style={styles.fieldLabel}>More specific (optional)</Text>
+                  <Text style={styles.fieldLabel}>Subcategory</Text>
                   <View style={styles.chipWrap}>
                     {leaves.map((item) => {
                       const on = leaf?.id === item.id;
                       return (
                         <Pressable
                           key={item.id}
-                          onPress={() => setLeaf(on ? null : item)}
+                          onPress={() => setLeaf(item)}
                           style={[styles.chip, on && styles.chipTeal]}
                         >
                           <Text style={[styles.chipText, on && styles.chipTextOn]}>{item.name}</Text>
@@ -1410,6 +1696,9 @@ export default function BusinessRegisterScreen() {
                     })}
                   </View>
                 </>
+              ) : null}
+              {fieldErrors.nestedSubcategory ? (
+                <Text style={styles.passwordMismatch}>{fieldErrors.nestedSubcategory}</Text>
               ) : null}
               <Pressable
                 style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
@@ -1440,18 +1729,21 @@ export default function BusinessRegisterScreen() {
                 value={form.building}
                 onChangeText={(v) => set('building', v)}
                 placeholder="Building 12, 2nd floor"
+                error={fieldErrors.building}
               />
               <AuthField fontFamily={UI}
                 label="Street and area"
                 value={form.street}
                 onChangeText={(v) => set('street', v)}
                 placeholder="MG Road, Indiranagar"
+                error={fieldErrors.street}
               />
               <AuthField fontFamily={UI}
                 label="Landmark"
                 value={form.landmark}
                 onChangeText={(v) => set('landmark', v)}
                 placeholder="Near Metro station"
+                error={fieldErrors.landmark}
               />
               <AuthField fontFamily={UI}
                 label="PIN code"
@@ -1460,7 +1752,23 @@ export default function BusinessRegisterScreen() {
                 placeholder="560038"
                 keyboardType="number-pad"
                 maxLength={6}
+                error={fieldErrors.pin}
               />
+              {fieldErrors.city ? <Text style={styles.passwordMismatch}>{fieldErrors.city}</Text> : null}
+              <Pressable
+                style={[styles.primaryBtn, !form.city && styles.disabled]}
+                onPress={() => void pinCurrentLocation()}
+                disabled={!form.city}
+              >
+                <Text style={styles.primaryText}>Use current location</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.secondaryMapBtn, !form.city && styles.disabled]}
+                onPress={() => void suggestPinFromAddress()}
+                disabled={!form.city}
+              >
+                <Text style={styles.secondaryMapBtnText}>Suggest pin from address</Text>
+              </Pressable>
               <Pressable
                 style={[styles.mapLaunch, !form.city && styles.mapLaunchOff]}
                 onPress={openMap}
@@ -1471,27 +1779,28 @@ export default function BusinessRegisterScreen() {
                   <Text style={styles.mapLaunchTitle}>Set location on map</Text>
                   <Text style={styles.mapLaunchSub}>
                     {!form.city
-                      ? 'Select a city first. This step is optional.'
+                      ? 'Select a city first, then set the shop location on the map.'
                       : pin && pinOk === true
                         ? `Pin set in ${form.city}. Tap to change.`
                         : pin
-                          ? pinNote || 'Pin needs to sit inside the city, or clear it.'
-                          : 'Search Google Maps, paste a Maps link, or drop a pin.'}
+                          ? pinNote || 'Pin needs to sit inside the city.'
+                          : 'Required. Search Google Maps, paste a Maps link, or drop a pin.'}
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={biz.faint} />
               </Pressable>
-              <AuthField fontFamily={UI}
-                label="Display phone number"
-                value={`+91 ${form.mobile}`}
-                editable={false}
-                dimmed
-                footer={
-                  <Text style={styles.toggleText}>
-                    Customers will see the mobile number you verified in the previous step.
-                  </Text>
-                }
+              {fieldErrors.mapPin ? <Text style={styles.passwordMismatch}>{fieldErrors.mapPin}</Text> : null}
+              <RegisterPhotos
+                photos={photos}
+                onChange={setPhotos}
+                onError={(message) => setFieldErrors((prev) => ({ ...prev, photos: message }))}
+                error={fieldErrors.photos}
               />
+              <View style={styles.publicNameBox}>
+                <Text style={styles.entityHeading}>Display phone</Text>
+                <Text style={styles.mapLaunchTitle}>+91 {form.mobile}</Text>
+                <Text style={styles.searchHint}>Customers will see the mobile number you verified.</Text>
+              </View>
               <Pressable
                 style={styles.declare}
                 onPress={() => {
@@ -1528,9 +1837,9 @@ export default function BusinessRegisterScreen() {
               <View style={styles.doneIcon}>
                 <Ionicons name="checkmark" size={28} color="#FFFFFF" />
               </View>
-              <Text style={styles.doneTitle}>You’re listed.</Text>
+              <Text style={styles.doneTitle}>Registration complete</Text>
               <Text style={styles.doneBody}>
-                {form.businessName} is registered. Open the in-app dashboard to manage the listing, photos, and leads.
+                {form.businessName} is registered. Open the in-app dashboard to manage the listing and leads.
               </Text>
               <View style={styles.doneNote}>
                 <Ionicons name="time-outline" size={18} color={biz.blueDeep} />
@@ -1549,6 +1858,69 @@ export default function BusinessRegisterScreen() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      <Modal
+        visible={Boolean(foundAddress)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFoundAddress(null)}
+      >
+        <Pressable style={styles.countryBackdrop} onPress={() => setFoundAddress(null)} />
+        <View style={styles.entitySheet}>
+          <Text style={styles.countryTitle}>We found these address details</Text>
+          <Text style={styles.searchHint}>
+            Do you want to use the same details, or enter the address manually? You can still edit anything after this.
+          </Text>
+          {foundAddress?.building ? <Text style={styles.foundAddressLine}>Building: {foundAddress.building}</Text> : null}
+          {foundAddress?.street ? <Text style={styles.foundAddressLine}>Street and area: {foundAddress.street}</Text> : null}
+          {foundAddress?.landmark ? <Text style={styles.foundAddressLine}>Landmark: {foundAddress.landmark}</Text> : null}
+          {foundAddress?.postalPin ? <Text style={styles.foundAddressLine}>PIN code: {foundAddress.postalPin}</Text> : null}
+          <Pressable
+            style={styles.primaryBtn}
+            onPress={() => {
+              if (!foundAddress) return;
+              if (foundAddress.building) set('building', foundAddress.building);
+              if (foundAddress.street) set('street', foundAddress.street);
+              if (foundAddress.landmark) set('landmark', foundAddress.landmark);
+              if (foundAddress.postalPin) set('pin', foundAddress.postalPin);
+              setFoundAddress(null);
+            }}
+          >
+            <Text style={styles.primaryText}>Use these details</Text>
+          </Pressable>
+          <Pressable style={styles.secondaryMapBtn} onPress={() => setFoundAddress(null)}>
+            <Text style={styles.secondaryMapBtnText}>Enter manually</Text>
+          </Pressable>
+        </View>
+      </Modal>
+      <Modal
+        visible={entityMenu}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEntityMenu(false)}
+      >
+        <Pressable style={styles.countryBackdrop} onPress={() => setEntityMenu(false)} />
+        <View style={styles.entitySheet}>
+          <Text style={styles.countryTitle}>Business type</Text>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {BUSINESS_ENTITY_TYPES.map((type) => {
+              const selected = form.entityType === type.id;
+              return (
+                <Pressable
+                  key={type.id}
+                  style={styles.placeRow}
+                  onPress={() => {
+                    set('entityType', type.id);
+                    setEntityMenu(false);
+                  }}
+                >
+                  <Text style={styles.placeRowText}>{type.label}</Text>
+                  {selected ? <Ionicons name="checkmark" size={18} color={biz.blue} /> : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </Modal>
       <Modal
         visible={placeMenu !== null}
         transparent
@@ -1598,7 +1970,7 @@ export default function BusinessRegisterScreen() {
             </Pressable>
             <View style={styles.mapBarCopy}>
               <Text style={styles.mapBarTitle}>Location on map</Text>
-              <Text style={styles.mapBarSub}>Optional. A pin has to sit inside {form.city}.</Text>
+              <Text style={styles.mapBarSub}>Required. A pin has to sit inside {form.city}.</Text>
             </View>
             <Pressable onPress={closeMap} hitSlop={10}>
               <Text style={styles.mapDone}>Done</Text>
@@ -1621,45 +1993,6 @@ export default function BusinessRegisterScreen() {
             </View>
           )}
         </SafeAreaView>
-      </Modal>
-      <Modal
-        visible={countryOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCountryOpen(false)}
-      >
-        <Pressable style={styles.countryBackdrop} onPress={() => setCountryOpen(false)} />
-        <View style={styles.countrySheet}>
-          <Text style={styles.countryTitle}>Country</Text>
-          <TextInput
-            value={countryQuery}
-            onChangeText={setCountryQuery}
-            placeholder="Search country"
-            placeholderTextColor={biz.faint}
-            style={styles.countrySearch}
-          />
-          <ScrollView keyboardShouldPersistTaps="handled" style={styles.countryList}>
-            {countryMatches.map((item) => {
-              const selected = item.iso === country.iso;
-              return (
-                <Pressable
-                  key={item.iso}
-                  style={styles.countryRow}
-                  onPress={() => {
-                    setCountry(item);
-                    setCountryOpen(false);
-                    setCountryQuery('');
-                  }}
-                >
-                  <Text style={styles.countryFlag}>{flagEmoji(item.iso)}</Text>
-                  <Text style={styles.countryName}>{item.name}</Text>
-                  <Text style={styles.countryDial}>+{item.dial}</Text>
-                  {selected ? <Ionicons name="checkmark" size={18} color={biz.blue} /> : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
       </Modal>
       </SafeAreaView>
     </View>
@@ -1702,14 +2035,13 @@ function PlaceSelect({
   );
 }
 
-function CountryCodeButton({ country, onPress }: { country: Country; onPress: () => void }) {
+function CountryCodeButton({ country }: { country: Country }) {
   const biz = useBizColors();
   return (
-    <Pressable onPress={onPress} style={dialStyles.btn} hitSlop={6}>
+    <View style={dialStyles.btn}>
       <Text style={dialStyles.flag}>{flagEmoji(country.iso)}</Text>
       <Text style={[dialStyles.code, { color: biz.ink }]}>+{country.dial}</Text>
-      <Ionicons name="chevron-down" size={14} color={biz.body} />
-    </Pressable>
+    </View>
   );
 }
 
@@ -2042,6 +2374,31 @@ const useStyles = createThemedStyles((colors) => {
     fontSize: 12,
     color: b.danger,
   },
+  publicNameBox: {
+    marginTop: 8,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: b.line,
+    backgroundColor: b.card,
+    gap: 4,
+  },
+  secondaryMapBtn: {
+    marginTop: 8,
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: b.blue,
+    backgroundColor: '#FFFFFF',
+  },
+  secondaryMapBtnText: {
+    fontFamily: UI,
+    fontSize: 15,
+    color: b.blue,
+  },
   fieldLabel: {
     marginTop: 4,
     marginBottom: 8,
@@ -2098,22 +2455,22 @@ const useStyles = createThemedStyles((colors) => {
     fontSize: 13.5,
     color: b.ink,
   },
-  entityWrap: { gap: 8, marginBottom: 14 },
-  entityChip: {
-    borderWidth: 1,
-    borderColor: b.lineStrong,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+  entitySheet: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    top: 120,
+    maxHeight: 460,
+    borderRadius: 16,
     backgroundColor: b.card,
+    padding: 14,
   },
-  entityChipOn: {
-    borderColor: b.blue,
-    backgroundColor: b.blueFill,
+  foundAddressLine: {
+    marginTop: 8,
+    fontFamily: UI,
+    fontSize: 14,
+    color: b.ink,
   },
-  entityChipTitle: { fontFamily: fonts.semiBold, fontSize: 13.5, color: b.ink },
-  entityChipTitleOn: { color: b.onFill },
-  entityChipHint: { marginTop: 2, fontFamily: UI, fontSize: 12, color: b.faint, lineHeight: 16 },
   quiet: {
     marginBottom: 10,
     fontFamily: UI,
@@ -2383,7 +2740,7 @@ const useStyles = createThemedStyles((colors) => {
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: b.blueFill,
+    backgroundColor: '#157A3A',
   },
   primaryText: {
     fontFamily: UI,

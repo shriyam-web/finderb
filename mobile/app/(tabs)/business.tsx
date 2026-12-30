@@ -30,8 +30,8 @@ const LEGAL = [
 const STEPS = [
   {
     n: '1',
-    title: 'Your page goes live',
-    body: 'Register once. People can see the shop name, photos, hours, and offers.',
+    title: 'Your listing is reviewed',
+    body: 'Register once. FinderB reviews new listings, usually within 24 hours, then people can see the shop.',
   },
   {
     n: '2',
