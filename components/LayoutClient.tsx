@@ -1,8 +1,9 @@
 'use client';
 
 import { Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import Navbar from "@/components/Navbar";
+import HomeSectionTabsBar from "@/components/home/HomeSectionTabsBar";
 import Footer from "@/components/Footer";
 import Loader from "@/components/Loader";
 import BusinessWorkspaceLoader from "@/components/business/BusinessWorkspaceLoader";
@@ -188,10 +189,87 @@ export default function LayoutClient({
         near you") and missing the H1, copy, and links underneath.
       */}
       <Suspense
-        fallback={businessDashboardRoute ? <BusinessWorkspaceLoader /> : null}
+        fallback={
+          businessDashboardRoute ? (
+            <BusinessWorkspaceLoader />
+          ) : (
+            <LayoutShell
+              loading={loading}
+              hideTopNavFooter={hideTopNavFooter}
+              showBottomNav={showBottomNav}
+              showBottomNavPadding={showBottomNavPadding}
+              showLocationPrompt={showLocationPrompt}
+              merchantAppShell={merchantAppShell}
+              userDashboardRoute={userDashboardRoute}
+              ecommercePreviewRoute={ecommercePreviewRoute}
+              pathname={pathname}
+              storeTab={false}
+            >
+              {children}
+            </LayoutShell>
+          )
+        }
       >
+        <LayoutShellWithSearchParams
+          loading={loading}
+          hideTopNavFooter={hideTopNavFooter}
+          showBottomNav={showBottomNav}
+          showBottomNavPadding={showBottomNavPadding}
+          showLocationPrompt={showLocationPrompt}
+          merchantAppShell={merchantAppShell}
+          userDashboardRoute={userDashboardRoute}
+          ecommercePreviewRoute={ecommercePreviewRoute}
+          pathname={pathname}
+        >
+          {children}
+        </LayoutShellWithSearchParams>
+      </Suspense>
+    </UserLocationProvider>
+    </SiteConfigProvider>
+  );
+}
+
+function LayoutShellWithSearchParams(
+  props: Omit<LayoutShellProps, 'storeTab' | 'children'> & { children: React.ReactNode },
+) {
+  const searchParams = useSearchParams();
+  const storeTab = props.pathname === '/' && searchParams.get('tab') === 'store';
+  return <LayoutShell {...props} storeTab={storeTab} />;
+}
+
+type LayoutShellProps = {
+  children: React.ReactNode;
+  loading: boolean;
+  hideTopNavFooter: boolean;
+  showBottomNav: boolean;
+  showBottomNavPadding: boolean;
+  showLocationPrompt: boolean;
+  merchantAppShell: boolean;
+  userDashboardRoute: boolean;
+  ecommercePreviewRoute: boolean;
+  pathname: string | null;
+  storeTab: boolean;
+};
+
+function LayoutShell({
+  children,
+  loading,
+  hideTopNavFooter,
+  showBottomNav,
+  showBottomNavPadding,
+  showLocationPrompt,
+  merchantAppShell,
+  userDashboardRoute,
+  ecommercePreviewRoute,
+  pathname,
+  storeTab,
+}: LayoutShellProps) {
+  const hideFinderBChrome = hideTopNavFooter || storeTab;
+  const showFinderBBottomNav = showBottomNav && !storeTab;
+
+  return (
       <div
-        className={`flex flex-col min-h-svh ${showBottomNavPadding ? 'pb-[6.75rem] lg:pb-0' : ''}`}
+        className={`flex flex-col min-h-svh ${showBottomNavPadding && !storeTab ? 'pb-[6.75rem] lg:pb-0' : ''}`}
         aria-busy={loading || undefined}
         inert={loading ? true : undefined}
       >
@@ -201,29 +279,28 @@ export default function LayoutClient({
         <Suspense fallback={null}>
           <LoginRoleToast />
         </Suspense>
-        {!hideTopNavFooter && <Navbar />}
+        <HomeSectionTabsBar />
+        {!hideFinderBChrome && <Navbar />}
         <main className="min-w-0 flex-1 overflow-x-hidden">
           {children}
         </main>
-        {!hideTopNavFooter && <Footer />}
+        {!hideFinderBChrome && <Footer />}
         {!merchantAppShell &&
         !userDashboardRoute &&
         !ecommercePreviewRoute &&
+        !storeTab &&
         pathname !== '/business/register' &&
         pathname !== '/business/login' ? (
           <PlayStoreCelebration />
         ) : null}
-        {showBottomNav && <BottomNavbar />}
-        {showLocationPrompt && <LocationPermissionPrompt appReady={!loading} />}
+        {showFinderBBottomNav && <BottomNavbar />}
+        {showLocationPrompt && !storeTab && <LocationPermissionPrompt appReady={!loading} />}
         {!isBusinessOnboardingPreview(pathname) && !ecommercePreviewRoute && (
           <ScrollToTopButton
-            showBottomNav={showBottomNav}
+            showBottomNav={showFinderBBottomNav}
             raisedForRegisterBar={pathname === '/business/register'}
           />
         )}
       </div>
-      </Suspense>
-    </UserLocationProvider>
-    </SiteConfigProvider>
   );
 }

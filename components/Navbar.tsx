@@ -266,9 +266,8 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
     { name: 'Tourist Places', href: '/tourist-places', icon: Globe },
     { name: 'Blog', href: '/blog', icon: BookOpen },
     { name: 'FinderB News', href: '/news', icon: Newspaper },
-    { name: 'FinderB Job', href: '/categories/job', icon: ClipboardList },
-    { name: 'Pricing', href: '/pricing', icon: Briefcase },
-  ];
+    { name: 'Find Jobs', href: '/categories/job', icon: ClipboardList },
+  ].filter((item) => !(pathname === '/' && item.href === '/'));
 
   const languages = ['English', 'Hindi', 'Bengali', 'Tamil', 'Telugu'];
 
@@ -293,13 +292,13 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
         type="button"
         aria-label="Close menu"
         onClick={() => setIsOpen(false)}
-        className={`site-nav-backdrop lg:hidden fixed inset-0 z-[10050] transition-opacity duration-300 ${
+        className={`site-nav-backdrop xl:hidden fixed inset-0 z-[10050] transition-opacity duration-300 ${
           isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       />
 
       <div
-        className={`site-nav-drawer lg:hidden fixed inset-y-0 right-0 z-[10051] flex w-[min(86vw,20rem)] flex-col overflow-hidden transition-transform duration-300 ease-out ${plusJakarta.className} ${
+        className={`site-nav-drawer xl:hidden fixed inset-y-0 right-0 z-[10051] flex w-[min(86vw,20rem)] flex-col overflow-hidden transition-transform duration-300 ease-out ${plusJakarta.className} ${
           isOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'
         }`}
       >
@@ -480,7 +479,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
   );
 
   return (
-    <nav className={`fixed top-0 w-full z-[9999] transition-all duration-700 ${
+    <nav className={`site-top-nav fixed top-0 w-full z-[9999] transition-all duration-700 ${
       isBusinessProfile
         ? 'border-b border-stone-200 bg-white py-3 shadow-sm sm:py-3.5'
         : scrolled
@@ -493,7 +492,7 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
           <Link
             href={showBusinessLogo ? '/business/register' : '/'}
             aria-label={showBusinessLogo ? 'FinderB Business' : 'FinderB'}
-            className={`relative z-[10002] flex items-center gap-2 shrink-0 ${isOpen ? 'max-lg:hidden' : ''}`}
+            className={`relative z-[10002] flex items-center gap-2 shrink-0 ${isOpen ? 'max-xl:hidden' : ''}`}
           >
             <Image
               src="/brands/finderb-logo.png"
@@ -516,14 +515,15 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
             </span>
           </Link>
 
-          {/* Desktop Menu - Right aligned */}
-          <div className="hidden lg:flex w-full items-center justify-between">
-            <div className="ml-8 flex items-center gap-2">
+          {/* Desktop menu items, centered with even spacing */}
+          <div className="mx-8 hidden min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center xl:grid">
+            <div aria-hidden />
+            <div className="flex items-center justify-center gap-7">
               {menuItems.map((item) => (
                 <Link
                   key={item.name}
                   href={item.href}
-                  className={`rounded-lg px-3 py-2 text-[12.6px] font-medium transition-colors ${
+                  className={`whitespace-nowrap py-2 text-[12.6px] font-medium transition-colors ${
                     pathname === item.href
                       ? 'text-primary'
                       : 'text-slate-700 hover:text-primary'
@@ -533,9 +533,12 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                 </Link>
               ))}
             </div>
-
-            <div className="flex items-center gap-3 ml-2">
+            <div className="flex items-center pl-7">
               <SiteThemeSwitch compact />
+            </div>
+          </div>
+
+          <div className="ml-auto hidden shrink-0 items-center gap-3 xl:flex">
               {!isBusinessLoggedIn && (
                 <Link
                   href="/business/register"
@@ -631,10 +634,9 @@ function NavbarContent({ whiteText: initialWhiteText = false }: { whiteText?: bo
                   <span>{loginLabel}</span>
                 </Link>
               )}
-            </div>
           </div>
 
-          <div className="flex lg:hidden shrink-0 items-center gap-1 max-[380px]:gap-1 min-[380px]:gap-1.5">
+          <div className="flex xl:hidden shrink-0 items-center gap-1 max-[380px]:gap-1 min-[380px]:gap-1.5">
             <div className="flex shrink-0 items-center gap-1 min-[380px]:gap-1.5">
               {!isBusinessLoggedIn && (
                 <Link

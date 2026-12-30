@@ -54,6 +54,7 @@ type MobileHomeProps = {
   trendingThisWeek?: TrendingWeekItem[];
   showFeaturedVerified?: boolean;
   popularSearches?: PopularSearchItem[];
+  belowSectionTabs?: boolean;
 };
 
 export default function MobileHome({
@@ -70,6 +71,7 @@ export default function MobileHome({
   trendingThisWeek = [],
   showFeaturedVerified = true,
   popularSearches = [],
+  belowSectionTabs = false,
 }: MobileHomeProps) {
   const gridCategories = categories.slice(0, 7);
   const featured = businesses.slice(0, 6);
@@ -127,6 +129,7 @@ export default function MobileHome({
         voiceActive={voiceActive}
         searchHint={searchHint}
         popularSearches={popularSearches}
+        belowSectionTabs={belowSectionTabs}
       />
 
       {/* Popular Categories */}

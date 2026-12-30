@@ -58,6 +58,7 @@ import { recordSearchAnalytics } from '@/lib/searchAnalytics';
 import { stripHtml } from '@/lib/stripHtml';
 import { SHOW_HOME_LATEST_MOVIES_SECTION } from '@/lib/featureFlags';
 import FinderBTutorialsSection from '@/components/home/FinderBTutorialsSection';
+import StoreComingSoon from '@/components/home/StoreComingSoon';
 import { getBusinessOpenStatus } from '@/lib/businessHours';
 import BusinessListingImage from '@/components/business/BusinessListingImage';
 
@@ -396,7 +397,8 @@ function HomeClientView({
     }));
   }, [sortedCategories, effectiveSearchLocation]);
 
-  const isAiSearchOpen = activeMobileTab === 'AI Search';
+  const isStoreTab = activeTabFromUrl === 'store';
+  const isAiSearchOpen = !isStoreTab && activeMobileTab === 'AI Search';
 
   useEffect(() => {
     if (!isAiSearchOpen) return;
@@ -450,7 +452,7 @@ function HomeClientView({
     >
       {/* AI Search View */}
       {isAiSearchOpen && (
-        <div className="fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[#f7f9fc] pt-[6.5rem] sm:pt-24">
+        <div className="fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[#f7f9fc] pt-[calc(var(--home-tabs-height,0px)+6.5rem)] sm:pt-[calc(var(--home-tabs-height,0px)+6rem)]">
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
             <div className="absolute top-0 left-0 h-full w-full bg-[radial-gradient(circle_at_50%_20%,rgba(37,99,235,0.06),transparent_55%)]" />
             <div className="absolute top-1/4 -left-20 h-64 w-64 animate-pulse rounded-full bg-[#2563eb]/5 blur-[100px]" />
@@ -595,8 +597,12 @@ function HomeClientView({
         </div>
       )}
 
-      {!(activeMobileTab === 'AI Search' || (activeMobileTab === 'FinderB AI' && isAiLoading)) && (
+      {!(isAiSearchOpen || (activeMobileTab === 'FinderB AI' && isAiLoading)) && (
         <>
+          {isStoreTab ? (
+            <StoreComingSoon />
+          ) : (
+          <>
           <HomeHero
             variant="desktop"
             manualQuery={manualQuery}
@@ -606,6 +612,7 @@ function HomeClientView({
             voiceActive={voiceActive}
             searchHint={searchHint}
             popularSearches={heroPopularSearches}
+            belowSectionTabs
           />
 
               <div className="mx-auto mt-4 hidden max-w-[1280px] px-8 lg:block">
@@ -835,6 +842,7 @@ function HomeClientView({
             trendingThisWeek={trendingThisWeek}
             showFeaturedVerified={showFeaturedVerified}
             popularSearches={heroPopularSearches}
+            belowSectionTabs
           />
 
       {/* Featured categories — Parent → category tabs → subcategories → listings */}
@@ -1095,6 +1103,8 @@ function HomeClientView({
           </div>
         </div>
       </section>
+          </>
+          )}
         </>
       )}
 

@@ -36,6 +36,7 @@ type HomeHeroProps = {
   voiceActive?: boolean;
   searchHint?: boolean;
   popularSearches?: PopularSearchItem[];
+  belowSectionTabs?: boolean;
 };
 
 function useNewYearHeroActive() {
@@ -421,6 +422,7 @@ export default function HomeHero({
   voiceActive = false,
   searchHint = false,
   popularSearches = [],
+  belowSectionTabs = false,
 }: HomeHeroProps) {
   const isDesktop = variant === 'desktop';
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -443,8 +445,8 @@ export default function HomeHero({
       <div
         className={`pointer-events-none absolute right-0 z-[1] ${
           isDesktop
-            ? `${newYear ? 'top-24' : 'top-28'} bottom-0 w-[min(50%,540px)]`
-            : `${newYear ? 'top-[4.75rem]' : 'top-[6.5rem]'} bottom-48 w-[min(44vw,188px)]`
+            ? `${belowSectionTabs ? 'top-[calc(var(--home-tabs-height,4.75rem)+6rem)]' : newYear ? 'top-24' : 'top-28'} bottom-0 w-[min(50%,540px)]`
+            : `${belowSectionTabs ? 'top-[calc(var(--home-tabs-height,4.75rem)+4.75rem)]' : newYear ? 'top-[4.75rem]' : 'top-[6.5rem]'} bottom-48 w-[min(44vw,188px)]`
         }`}
         aria-hidden
       >
@@ -465,10 +467,12 @@ export default function HomeHero({
       <div
         className={`relative z-[2] ${
           isDesktop
-            ? `mx-auto max-w-7xl px-8 pb-2 ${newYear ? 'pt-24' : 'pt-28'}`
-            : newYear
-              ? 'pt-[4.75rem]'
-              : 'pt-[6.5rem]'
+            ? `mx-auto max-w-7xl px-8 pb-2 ${belowSectionTabs ? 'pt-[calc(var(--home-tabs-height,4.75rem)+5.75rem)]' : newYear ? 'pt-24' : 'pt-28'}`
+            : belowSectionTabs
+              ? 'pt-[calc(var(--home-tabs-height,4.75rem)+4.5rem)]'
+              : newYear
+                ? 'pt-[4.75rem]'
+                : 'pt-[6.5rem]'
         }`}
       >
         <div className={isDesktop ? 'relative max-w-2xl' : 'pl-4 pr-1'}>

@@ -92,7 +92,7 @@ export default async function RootLayout({
         ) : null}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem('finderb-site-theme')==='dark')document.documentElement.setAttribute('data-site-theme','dark');}catch(e){}})();`,
+            __html: `(function(){try{if(localStorage.getItem('finderb-site-theme')==='dark')document.documentElement.setAttribute('data-site-theme','dark');}catch(e){}try{if(location.pathname==='/'){var t=new URLSearchParams(location.search).get('tab')==='store'?'store':'finderb';document.documentElement.setAttribute('data-home-tabs',t);document.documentElement.style.setProperty('--home-tabs-height',window.matchMedia('(max-width: 767px)').matches?'34px':'37px');}}catch(e){}})();`,
           }}
         />
         <script
